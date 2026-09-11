@@ -1,0 +1,18 @@
+node_modules/
+
+dist/
+
+bundles/
+
+__pycache__/
+
+release/
+
+# copied into each package by `npm pack`
+packages/*/LICENSE
+packages/*/THIRD-PARTY.md
+apps/*/LICENSE
+apps/*/THIRD-PARTY.md
+
+# written by `npm run api`
+docs/api/

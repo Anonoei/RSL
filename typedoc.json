@@ -1,0 +1,9 @@
+{
+    "$schema": "https://typedoc.org/schema.json",
+    "name": "RSL API",
+    "entryPoints": ["packages/content", "packages/ndarray", "packages/fft", "packages/dsp", "packages/block", "packages/modem", "packages/rf", "packages/satellite"],
+    "entryPointStrategy": "packages",
+    "packageOptions": { "entryPoints": ["src/index.ts"], "excludePrivate": true },
+    "out": "docs/api",
+    "readme": "README.md"
+}
