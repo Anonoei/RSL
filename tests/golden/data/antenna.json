@@ -1,0 +1,64 @@
+{
+ "offsetReflector": [
+  {
+   "diameterM": 1.2,
+   "fOverD": 0.6,
+   "offsetDeg": 40.0,
+   "freqHz": 12000000000.0,
+   "lhcp": {
+    "squintRad": -0.0017744835062258523,
+    "fedBy": "feedRight"
+   },
+   "rhcp": {
+    "squintRad": 0.0017744835062258523,
+    "fedBy": "feedLeft"
+   },
+   "formulaRad": 0.0017748629398851462,
+   "linear": {
+    "crossPeakDb": -22.135452221281206,
+    "crossPeakRad": 0.016613498714166668,
+    "crossOnAxisDb": -240.0
+   }
+  },
+  {
+   "diameterM": 0.9,
+   "fOverD": 0.8,
+   "offsetDeg": 35.0,
+   "freqHz": 20000000000.0,
+   "lhcp": {
+    "squintRad": -0.0009503272524729685,
+    "fedBy": "feedRight"
+   },
+   "rhcp": {
+    "squintRad": 0.0009503272524729685,
+    "fedBy": "feedLeft"
+   },
+   "formulaRad": 0.0009502540155924056,
+   "linear": {
+    "crossPeakDb": -25.44681129452003,
+    "crossPeakRad": 0.013190868151999997,
+    "crossOnAxisDb": -240.0
+   }
+  },
+  {
+   "diameterM": 2.4,
+   "fOverD": 0.5,
+   "offsetDeg": 50.0,
+   "freqHz": 12000000000.0,
+   "lhcp": {
+    "squintRad": -0.001267434579380539,
+    "fedBy": "feedRight"
+   },
+   "rhcp": {
+    "squintRad": 0.001267434579380539,
+    "fedBy": "feedLeft"
+   },
+   "formulaRad": 0.0012691192453526579,
+   "linear": {
+    "crossPeakDb": -19.215239713176732,
+    "crossPeakRad": 0.00843166288125,
+    "crossOnAxisDb": -240.0
+   }
+  }
+ ]
+}
