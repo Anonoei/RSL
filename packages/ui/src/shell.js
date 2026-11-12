@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anonoei
+/* The page frame: the header's behaviour, and the run loop. */
+import { aboutDialog } from "./about.js";
+import { element } from "./dom.js";
+
+/**
+ * Sets up the header (see the markup in the pages): on a narrow screen the elements marked `data-more` move into the
+ * menu behind the ⋯ button, and back again when the screen is wide. Adds the About button to the header's tools.
+ */
+export function header() {
+    const tools = document.querySelector("header.appbar .tools");
+    if (tools) {
+        const about = element("button", "About"), dialog = aboutDialog();
+        about.id = "about-button"; about.onclick = () => dialog.showModal();
+        tools.append(about);
+    }
+    const body = document.getElementById("more-body"), button = document.getElementById("more-button");
+    if (!body || !button) return;
+    const movers = [...document.querySelectorAll("[data-more]")].map(e => { const home = document.createComment(""); e.before(home); return { e, home }; });
+    const narrow = matchMedia("(max-width: 700px)");
+    const close = () => { body.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
+    const place = () => { for (const { e, home } of movers) { if (narrow.matches) body.appendChild(e); else home.after(e); } close(); };
+    button.onclick = () => { const open = body.classList.toggle("open"); button.setAttribute("aria-expanded", open); };
+    document.addEventListener("pointerdown", (e) => { if (body.classList.contains("open") && !body.contains(e.target) && !button.contains(e.target) && !e.target.closest?.(".menu")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && body.classList.contains("open") && !document.querySelector(".menu")) { close(); button.focus(); } });
+    narrow.addEventListener("change", place);
+    place();
+}
+
+/** the Pause / Run button: an icon, and its word (which a narrow screen leaves out) */
+export function setPaused(button, paused) {
+    button.innerHTML = `<span class="ic" aria-hidden="true">${paused ? "▶" : "⏸"}</span><span class="tx">${paused ? "Run" : "Pause"}</span>`;
+    button.setAttribute("aria-label", paused ? "Run" : "Pause");
+    button.classList.add("primary");
+}
+
+// ------------------------------------------------------------------ time and updates
+/** a time scale (simulated seconds per real second) as text: "10×", "0.1×", "100 µs/s" */
+export function formatTime(scale) {
+    if (scale >= 0.1) return `${+scale.toPrecision(3)}×`;
+    for (const [unit, size] of [["ms", 1e-3], ["µs", 1e-6], ["ns", 1e-9]]) if (scale >= size * 0.999) return `${+(scale / size).toPrecision(3)} ${unit}/s`;
+    return `${scale.toExponential(0)}×`;
+}
+
+/** the scales offered when a page has no ranges of its own: 1, 2, 5 per decade from 1 µs/s to 30× */
+export const TIMES = [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 0.1, 0.2, 0.5, 1, 2, 5, 10, 30];
+export const UPDATES = [1, 2, 4, 8, 12, 20];
+
+/** the entry of `list` closest to `v` on a logarithmic scale */
+export const nearest = (list, v) => list.reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
+
+/**
+ * The two controls that set how fast a simulation runs, in the page's selects #time and #updates:
+ * Time is the scale (simulated seconds per real second: 0.1 means one real second simulates 0.1 s) and Updates is how
+ * many times a second the model advances and the plots are redrawn. Each update advances time()/updates() seconds.
+ * o: {times (the scales offered), time (default), updates (list), rate (default updates), legacy(query) -> scale or null}
+ * Returns {time(), updates(), setTime(scale), step(by), write(query), onChange(fn)}.
+ */
+export function pace(o = {}) {
+    const q = new URLSearchParams(location.search), times = o.times ?? TIMES, ups = o.updates ?? UPDATES;
+    const tSel = document.getElementById("time"), uSel = document.getElementById("updates"), listeners = [];
+    tSel.replaceChildren(...times.map(v => new Option(formatTime(v), v)));
+    uSel.replaceChildren(...ups.map(v => new Option(`${v}/s`, v)));
+    const asked = q.has("time") ? Number(q.get("time")) : o.legacy?.(q) ?? null;
+    tSel.value = nearest(times, asked > 0 ? asked : o.time ?? times[0]);
+    const u = Number(q.get("updates"));
+    uSel.value = ups.includes(u) ? u : o.rate ?? ups[0];
+    for (const sel of [tSel, uSel]) sel.onchange = () => listeners.forEach(f => f());
+    return {
+        time: () => Number(tSel.value), updates: () => Number(uSel.value),
+        setTime(scale) { tSel.value = nearest(times, scale); },
+        /** a new default (for a page whose natural speed depends on what it shows); also selected */
+        setDefault(scale) { o.time = scale; tSel.value = nearest(times, scale); },
+        /** the next or previous scale on offer */
+        step(by) { const i = Math.max(0, Math.min(times.length - 1, tSel.selectedIndex + by)); if (i !== tSel.selectedIndex) { tSel.selectedIndex = i; listeners.forEach(f => f()); } },
+        /** writes the settings that differ from the page's defaults into a URLSearchParams */
+        write(query) {
+            for (const name of ["time", "updates", "speed", "rate"]) query.delete(name);
+            if (Number(tSel.value) !== nearest(times, o.time ?? times[0])) query.set("time", tSel.value);
+            if (Number(uSel.value) !== (o.rate ?? ups[0])) query.set("updates", uSel.value);
+        },
+        onChange: (f) => listeners.push(f),
+    };
+}
+
+/**
+ * The run loop. Every 1/updates() seconds it advances the model by the simulated time that has passed (time() simulated
+ * seconds per real second), in slices of slice() seconds, drops what does not fit in the time budget rather than fall ever
+ * further behind, and then redraws if anything changed. Once a second it reports, if the machine cannot keep up, the
+ * time scale it did reach.
+ * o: {time(), updates(), slice(), paused(), busy(), advance(seconds), draw(), report(text)}
+ * Returns {markDirty(), stop()}.
+ */
+export function clock(o) {
+    let last = performance.now(), asked = 0, done = 0, dirty = true, period = 0, id = 0, reported = last;
+    const run = () => {
+        const now = performance.now(), elapsed = Math.min(now - last, 4 * period) / 1000;
+        last = now;
+        if (o.paused() || document.hidden || o.busy()) return;
+        const want = elapsed * o.time(), slice = o.slice(), budget = Math.min(70, 0.7 * period);
+        let got = 0;
+        while (want - got > 1e-12 && performance.now() - now < budget) {
+            const t = Math.min(slice, want - got);
+            o.advance(t);
+            got += t; dirty = true;
+        }
+        asked += want; done += got;
+        if (now - reported >= 1000) {
+            o.report?.(done < 0.9 * asked ? `(this machine manages ${formatTime(done / asked * o.time())})` : "");
+            asked = done = 0; reported = now;
+        }
+        if (dirty) { dirty = false; o.draw(); }
+    };
+    // the period follows the Updates control
+    const timer = setInterval(() => {
+        const want = 1000 / o.updates();
+        if (want !== period) { period = want; clearInterval(id); id = setInterval(run, period); }
+    }, 100);
+    return { markDirty: () => { dirty = true; }, stop: () => { clearInterval(id); clearInterval(timer); } };
+}
