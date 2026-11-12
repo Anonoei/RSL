@@ -1,0 +1,26 @@
+{
+    "name": "modem",
+    "private": true,
+    "version": "0.1.0",
+    "description": "RSL Modem: a digital link from bits to bits",
+    "license": "GPL-3.0-or-later",
+    "author": "Anonoei",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Anonoei/RSL.git",
+        "directory": "apps/modem"
+    },
+    "type": "module",
+    "scripts": {
+        "test": "node --test tests/*.test.js",
+        "prepack": "node ../../tools/copy-license.js"
+    },
+    "dependencies": {
+        "rsl": "0.1.0"
+    },
+    "files": [
+        "web",
+        "content",
+        "THIRD-PARTY.md"
+    ]
+}
