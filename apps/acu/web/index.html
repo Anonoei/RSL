@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Anonoei -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSL ACU</title>
+<link rel="stylesheet" href="../../../packages/ui/dist/ui.css">
+<style>
+    /* this page: a fixed console. Colors, controls and cards come from ui.css; the grid is the page's own */
+    .panel, #task, #log-card { padding: 8px 12px; }
+    .panel > h2 { margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+    .panel > h2 .tick { text-transform: none; letter-spacing: 0; }
+    .panel.key { border-color: var(--key); box-shadow: 0 0 0 1px var(--key); }
+    .panel.key > h2::before { content: "★"; color: var(--key); }
+    .panel > h2 .lock { margin: 0; }
+    .panel > h2 select { text-transform: none; letter-spacing: 0; font-size: 12px; padding: 1px 4px; }
+    /* the pages, and beside them what they share: the satellite, the receive settings and the transmitter */
+    #steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding-block: 6px; }
+    #context, #mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; }
+    #context label { display: flex; align-items: center; gap: 6px; color: var(--dim); }
+    #context select, #context button, #mini button { font-size: 12px; padding: 2px 6px; }
+    #context select { max-width: 100%; }
+    #satname { font-weight: 600; }
+    #tpinfo { color: var(--dim); }
+    #mini { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+    main { grid-template-columns: 300px minmax(0, 1fr); gap: 10px; padding: 10px 16px; }
+    .col, .page { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+    /* a column that a short window cannot hold scrolls by itself */
+    .col { overflow-y: auto; overscroll-behavior: contain; }
+    .col > .card { flex: none; }
+    main > #rail { grid-column: 1; }
+    main > .page { grid-column: 2; display: grid; grid-template-rows: minmax(0, 1fr); gap: 10px; }
+    .page[data-page="antenna"] { grid-template-columns: minmax(0, 1fr) 320px; }
+    .page[data-page="receive"] { grid-template-columns: minmax(0, 1fr) 380px; }
+    .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 320px; }
+    .page[data-page="setup"] { grid-template-columns: 360px minmax(0, 1fr); }
+    .slot { display: flex; flex-direction: column; min-height: 320px; }
+
+    /* a card that takes the height there is, and a plot that takes what its card has left */
+    .col > .card.grow, .slot > .card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 240px; }
+    .plot { position: relative; flex: 1 1 0; min-height: 100px; }
+    .plot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    canvas { display: block; }
+    #belt { cursor: pointer; }
+
+    /* the sky is a strip above the spectrum, which gets the rest of the column */
+    .col > .card.grow[data-panel="sky"] { flex: 0 0 clamp(210px, 32%, 340px); min-height: 0; }
+    #slot-antenna { flex: 1 0 auto; }
+    /* the rail: satellites (on the setup and antenna pages), the task and the messages */
+    .col > #sats-card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 170px; }
+    main:is([data-page="receive"], [data-page="transmit"]) #sats-card { display: none; }
+    #sats { flex: 1; min-height: 0; overflow: auto; }
+    #sats th { position: sticky; top: 0; background: var(--panel); }
+    #sats tr[data-id] { cursor: pointer; }
+    #sats tr[data-id]:hover { background: var(--grid); }
+    #sats tr.selected, #sats tr.selected:hover { background: var(--accent); color: var(--panel); }
+    #sats tr.selected .warn { color: inherit; }
+    .col > #task { max-height: 40%; overflow-y: auto; flex: 0 1 auto; min-height: 90px; font-size: 13px; }
+    #log { height: 90px; overflow: auto; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+    main:is([data-page="receive"], [data-page="transmit"]) .col > #log-card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 130px; }
+    main:is([data-page="receive"], [data-page="transmit"]) #log { flex: 1; height: auto; min-height: 0; }
+    #task::before { content: "Task"; display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+    td:first-child, th:first-child { text-align: left; }
+    td, th { padding: 2px 4px; }
+
+    /* the antenna's controls */
+    input[type=number] { width: 100px; }
+    #mode { margin-left: auto; color: var(--fg); }
+    #position td { font: 15px ui-monospace, monospace; padding-block: 0; }
+    #position td:first-child { font: 12px system-ui, sans-serif; color: var(--dim); }
+    #position td.target { color: var(--warn); }
+    #position td.delta { font-size: 12px; }
+    #lastmsg { font-size: 12px; color: var(--dim); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 2.8em; margin-bottom: 2px; }
+    #drive { width: 100%; margin: 6px 0; }
+    .pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .pad button { height: 30px; padding-block: 0; touch-action: none; user-select: none; }
+    #stop, #stop2 { color: var(--bad); border-color: var(--bad); font-weight: 700; }
+    #stop:active, #stop2:active { background: var(--bad); color: var(--panel); }
+    #speed-label { align-self: center; justify-self: center; }
+    #speed { font-size: 12px; padding: 2px 4px; width: 100%; }
+    #routines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+    #routines button { font-size: 12px; padding: 3px 4px; }
+    #goto-box { margin-top: 6px; font-size: 12px; }
+    #goto-box input { width: 72px; }
+    /* the beacon receiver and the beam close-up share a place */
+    .col > #peaking { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; min-height: 210px; }
+    #peaking > .side button { flex: 1; }
+    #peaking > .card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    #peaking .plot { min-height: 80px; }
+    #pattern { display: block; width: 100%; height: 110px; flex: none; }
+    #truth { margin-top: 4px; }
+    /* the instructor's close-up holds more than the column has left: it takes what it needs, and the column scrolls */
+    .col > #peaking:has(#pattern:not([hidden])) { flex: none; }
+    #peaking:has(#pattern:not([hidden])) .plot { flex: none; height: 180px; }
+    #alarms .acked { opacity: 0.6; }
+    #alarms button, #remedies button { font-size: 11px; padding: 0 5px; }
+    #testout, #alarms { font-size: 12px; }
+    .bar select, .bar input, .bar button { font-size: 12px; padding: 2px 6px; }
+    #analyzer-bar input[type=number] { width: 90px; }
+    #analyzer-bar input#ref { width: 64px; }
+
+    #carriers td { padding: 2px 3px; text-align: left; }
+    #carriers input[type=number] { width: 100px; } #carriers input.short { width: 60px; }
+    #carriers select, #carriers input, #carriers button { font-size: 12px; padding: 2px 4px; }
+    .scroll { overflow-x: auto; }
+    .kv .kvh { color: var(--fg); font-weight: 600; margin-top: 8px; }
+    .kv .kvh:first-child { margin-top: 0; }
+    .col > #receiver-card .plot { flex: none; height: 300px; }
+    #clock { color: var(--dim); font-variant-numeric: tabular-nums; }
+    #station .ctl select { width: 100%; }
+
+    /* room for one line: the position stays on the antenna page, the mode and STOP stay everywhere */
+    @media (max-width: 1500px) { #tpinfo, #minipos { display: none; } }
+    /* a short window: everything on the antenna page closes up, so that the beacon stays in sight */
+    @media (max-height: 850px) and (min-width: 901px) {
+        .bar2 { padding-block: 3px 4px; }
+        main { padding-block: 8px; gap: 8px; }
+        .col, main > .page { gap: 8px; }
+        .panel, #task, #log-card { padding: 6px 10px; }
+        .panel > h2 { margin-bottom: 3px; }
+        #lastmsg { height: 1.4em; -webkit-line-clamp: 1; margin: 0; }
+        #position td { font-size: 13px; line-height: 1.3; }
+        #drive { margin: 4px 0; padding-block: 2px; }
+        .pad { gap: 3px; }
+        .pad button { height: 25px; font-size: 12px; }
+        #routines { margin-top: 5px; gap: 3px; }
+        #routines button { padding-block: 1px; }
+        #goto-box { margin-top: 3px; }
+        .col > #peaking { min-height: 185px; }
+        #peaking .plot { min-height: 70px; }
+        #peaking .bar { margin-top: 3px; }
+        .col > #receiver-card .plot { height: 220px; }
+    }
+    @media (max-width: 1200px) {
+        main { grid-template-columns: 230px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
+        #sats table { font-size: 11px; }
+        #sats th:nth-child(2), #sats td:nth-child(2) { display: none; }
+        #position td { font-size: 12px; padding-inline: 2px; }
+        #position td.delta { font-size: 11px; }
+        main > .page { gap: 8px; }
+        .page[data-page="antenna"] { grid-template-columns: minmax(0, 1fr) 290px; }
+        .page[data-page="receive"], .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 280px; }
+        .page[data-page="setup"] { grid-template-columns: 300px minmax(0, 1fr); }
+    }
+    @media (max-width: 900px) {
+        /* one column, and the page scrolls as a whole */
+        main { display: flex; flex-direction: column; overflow: visible; padding-inline: 16px; gap: 10px; }
+        .col, main > .page { display: contents; }
+        .col > .card, .col > .card.grow, .col > .card.grow[data-panel="sky"], .col > #sats-card, .col > #task, .col > #peaking, .col > #log-card { flex: none; max-height: none; }
+        .slot, .slot > .card { flex: none; }
+        #sats { max-height: 220px; }
+        #sats table, #position td { font-size: 13px; }
+        #sats th:nth-child(2), #sats td:nth-child(2) { display: table-cell; }
+        .plot, .col > #receiver-card .plot { flex: none; height: 280px; }
+        #peaking .plot { flex: none; height: 180px; }
+        [data-panel="sky"] .plot { height: 220px; }
+        #sats-card { order: 1; }
+        [data-panel="controller"] { order: 2; }
+        [data-panel="sky"], [data-panel="uplink"], #station-card { order: 3; }
+        .slot { order: 4; }
+        #peaking, #receiver-card, #noc-card, #summary-card, [data-panel="footprint"] { order: 5; }
+        main[data-page="setup"] #sats-card { order: 4; }
+        #task { order: 6; }
+        main > #rail > #log-card { order: 7; }
+        main:is([data-page="receive"], [data-page="transmit"]) #log { flex: none; height: 110px; }
+    }
+</style>
+</head>
+<body>
+<header class="appbar">
+    <div class="bar1">
+        <h1>RSL ACU</h1>
+        <label class="pick"><span class="tx">Lesson</span> <select id="lesson" aria-label="Lesson"></select></label>
+        <div class="hgroup tools" data-more>
+            <button id="keys-button" aria-keyshortcuts="?">Keys (?)</button>
+        </div>
+        <button id="more-button" aria-expanded="false" aria-controls="more-body" aria-label="More">⋯</button>
+        <div id="more-body"></div>
+    </div>
+    <div class="bar2">
+        <div class="hgroup run" role="group" aria-label="Run">
+            <span class="glabel">Run</span>
+            <label title="How much simulated time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>
+            <label title="How often the station advances and the console is drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>
+            <span id="clock"></span><span id="achieved"></span>
+        </div>
+    </div>
+    <div id="instructor" class="strip" hidden><b>Instructor mode</b> <button id="share">Copy student link</button> <input id="link" readonly hidden aria-label="Student link"> <span id="copied" role="status"></span></div>
+</header>
+<nav class="stages" id="steps" aria-label="Pages">
+    <div class="side" id="stepbar"></div>
+    <div id="context">
+        <label>Satellite <button id="satname" title="Choose another satellite (Antenna page)"></button></label>
+        <label title="Receive polarization">Rx pol <select id="rxpol"></select></label>
+        <label>Transponder <select id="tp"></select></label>
+        <span id="tpinfo"></span>
+        <span id="txstate" role="status"></span>
+        <button id="txreset" title="Acknowledge the alarm; the transmitter stays off until switched on again" hidden>Reset inhibit</button>
+    </div>
+    <div id="mini"><span id="minipos"></span> <span id="minimode"></span> <button id="stop2" title="Space">STOP</button></div>
+</nav>
+<main>
+<div class="col" id="rail">
+    <section class="card panel" id="sats-card" data-panel="satellites">
+        <h2><span class="t">Satellites</span></h2>
+        <div id="sats"></div>
+    </section>
+    <section class="card panel" id="ops-card" data-panel="operations">
+        <h2><span class="t">Operations</span> <span id="opslevel"></span></h2>
+        <div class="bar" id="login-row"><label>Code <input id="code" type="password" autocomplete="off" size="6" aria-label="Access code"></label>
+            <button id="login">Log in</button> <button id="logout">Log out</button></div>
+        <div class="bar"><label>Mode <select id="opsmode" aria-label="Operating mode"></select></label> <button id="selftest" title="Run the built-in test">Self-test</button></div>
+        <div id="alarms" aria-live="polite"></div>
+        <div class="bar" id="remedies"></div>
+        <div id="testout"></div>
+        <div class="bar" id="faultbar" hidden><label>Fault <select id="faultpick" aria-label="Fault to put on"></select></label> <button id="faultadd">Put on</button> <button id="faultclear">Take all off</button></div>
+    </section>
+    <div id="task-slot"></div>
+    <section class="card" id="log-card"><h2>Messages</h2><div id="log"></div></section>
+</div>
+
+<div class="page" data-page="antenna">
+    <div class="col">
+        <section class="card panel grow" data-panel="sky">
+            <h2><span class="t">Sky</span></h2>
+            <div class="plot" title="Click a satellite to select it. Hollow: no payload in this band."><canvas id="belt"></canvas></div>
+        </section>
+        <div class="slot" id="slot-antenna">
+            <section class="card panel" data-panel="analyzer">
+                <h2><span class="t">Spectrum analyzer</span></h2>
+                <div class="plot"><canvas id="spectrum"></canvas></div>
+                <div class="bar" id="analyzer-bar">
+                    <label>Port <select id="port"><option value="X">X (receive)</option><option value="Y">Y (cross-pol)</option></select></label>
+                    <label>Center MHz <input id="center" type="number" step="1"></label>
+                    <label>Span <select id="span"></select></label>
+                    <label>RBW <select id="rbw"></select></label>
+                    <label>Avg <select id="avg"><option>1</option><option>4</option><option>16</option><option selected>64</option></select></label>
+                    <label>Ref dBm <input id="ref" type="number" step="5" value="-30"></label>
+                    <label>dB/div <select id="perdiv"><option>1</option><option>2</option><option selected>5</option><option>10</option></select></label>
+                    <label><input id="lband" type="checkbox"> L-band axis</label>
+                    <button id="full">Full band</button><button id="tobeacon">Beacon</button><button id="auto">Auto level</button>
+                </div>
+            </section>
+        </div>
+    </div>
+    <div class="col">
+        <section class="card panel" data-panel="controller">
+            <h2><span class="t">Antenna position</span> <span id="mode"></span></h2>
+            <div id="lastmsg" aria-live="polite"></div>
+            <table id="position">
+                <tr><th></th><th>Actual</th><th>Target</th><th title="Still to go to the target">Δ</th></tr>
+                <tr><td>Azimuth</td><td id="az"></td><td id="taz" class="target"></td><td id="daz" class="delta"></td></tr>
+                <tr><td>Elevation</td><td id="el"></td><td id="tel" class="target"></td><td id="del" class="delta"></td></tr>
+                <tr><td>Polarization</td><td id="pol"></td><td id="tpol" class="target"></td><td id="dpol" class="delta"></td></tr>
+            </table>
+            <button id="drive" class="primary" title="Move to where the ephemeris says the selected satellite is">Drive to target</button>
+            <div class="pad">
+                <button data-jog="pol,-1" title="[">Pol −</button><button data-jog="el,1" title="Up arrow">El ▲</button><button data-jog="pol,1" title="]">Pol +</button>
+                <button data-jog="az,-1" title="Left arrow">◀ Az</button><button id="stop" title="Space">STOP</button><button data-jog="az,1" title="Right arrow">Az ▶</button>
+                <span></span><button data-jog="el,-1" title="Down arrow">El ▼</button><label id="speed-label"><select id="speed" aria-label="Jog speed" title="Jog speed"><option value="slow">Slow</option><option value="fast">Fast</option></select></label>
+            </div>
+            <div id="routines" role="group" aria-label="Automatic"></div>
+            <details id="goto-box">
+                <summary>Go to a position</summary>
+                <form id="goto" class="bar">
+                    <label>Az bearing <input id="gaz" type="number" step="any"></label>
+                    <label>El <input id="gel" type="number" step="any"></label>
+                    <label>Pol <input id="gpol" type="number" step="any"></label>
+                    <button>Go</button>
+                </form>
+            </details>
+        </section>
+        <div id="peaking">
+            <div class="side" id="peakbar" role="group" aria-label="Peaking aid"></div>
+            <section class="card panel" data-panel="beacon">
+                <h2><span class="t">Beacon receiver</span></h2>
+                <div class="plot"><canvas id="strip"></canvas></div>
+                <div class="bar"><button id="mark" title="Store the present beacon level as the peak (arms the TX interlock)">Mark peak</button></div>
+            </section>
+            <section class="card panel" data-panel="beam">
+                <h2><span class="t">Beam close-up</span> <select id="zoom" aria-label="Zoom"><option value="1">±1°</option><option value="3">±3°</option><option value="5" selected>±5°</option><option value="10">±10°</option><option value="45">±45°</option></select></h2>
+                <div class="plot"><canvas id="sky"></canvas></div>
+                <canvas id="pattern" hidden></canvas>
+                <div class="kv" id="truth"></div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<div class="page" data-page="receive" hidden>
+    <div class="col"><div class="slot" id="slot-receive" style="flex: 1"></div></div>
+    <div class="col">
+        <section class="card panel" id="receiver-card" data-panel="receiver">
+            <h2><span class="t">Receiver</span></h2>
+            <div class="bar"><label>Signal <select id="signal"></select></label></div>
+            <div class="plot"><canvas id="constellation"></canvas></div>
+            <div class="kv" id="readouts"></div>
+        </section>
+    </div>
+</div>
+
+<div class="page" data-page="transmit" hidden>
+    <div class="col">
+        <section class="card panel" data-panel="uplink">
+            <h2><span class="t">Uplink</span></h2>
+            <div class="bar">
+                <button id="tx">Transmit</button>
+                <button id="addcarrier">Add carrier</button>
+                <label id="overridebox" hidden><input id="override" type="checkbox"> Override interlock</label>
+            </div>
+            <div class="scroll"><table id="carriers"></table></div>
+        </section>
+        <div class="slot" id="slot-transmit" style="flex: 1"></div>
+    </div>
+    <div class="col">
+        <section class="card panel" id="noc-card">
+            <h2>Network operations (NOC)</h2>
+            <div class="kv" id="noc"></div>
+        </section>
+    </div>
+</div>
+
+<div class="page" data-page="setup" hidden>
+    <div class="col">
+        <section class="card panel" id="station-card"><h2>Station</h2><div id="station"></div></section>
+        <section class="card panel" id="summary-card"><h2>Antenna</h2><div class="kv" id="summary"></div></section>
+    </div>
+    <div class="col">
+        <section class="card panel grow" data-panel="footprint"><h2><span class="t">Footprint</span></h2><div class="plot"><canvas id="map"></canvas></div></section>
+    </div>
+</div>
+</main>
+<script src="../../../packages/rsl/dist/rsl.iife.js"></script>
+<script src="../dist/acu.iife.js"></script>
+<script src="../content/sites.js"></script>
+<script src="../content/antennas.js"></script>
+<script src="../content/lessons.js"></script>
+<script src="plots.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
