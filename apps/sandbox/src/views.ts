@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anonoei
+/** Plot data for what a node puts out, in the shapes that `rsl.ui.plots.view` draws. Plain arrays, no drawing. */
+import type { UnitReference, UnitState } from "@rsl/block";
+import type { Built } from "./doc";
+import { inputsOf, ioOf, referenceStatus } from "./doc";
+import { powerOf, measure } from "./measure";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type View = { id: string; type: string; title: string; [k: string]: any };
+/** what of a node's views and readings to give: those whose item `sees` allows, named after `owner` (the node itself) */
+export interface Viewer { sees?: (item: string) => boolean; owner?: string }
+export interface Options extends Viewer { passband?: boolean }
+
+/** the views whose plot items the viewer sees; `name` tells the item from the view's own name */
+const visible = (views: View[], prefix: string, opts: Options, owner: string, name: (view: string) => string): View[] =>
+    opts.sees ? views.filter(v => opts.sees!(`${owner}/plot/${name(v.id.slice(prefix.length + 1))}`)) : views;
+
+const db = (v: number) => 10 * Math.log10(Math.max(v, 1e-30));
+const prefixed = (prefix: string, v: View[]): View[] => v.map(x => ({ ...x, id: `${prefix}:${x.id}` }));
+
+/** every view of one node's output; ids start with `prefix`, so that the views of a pinned graph can be laid over them */
+export function nodeViews(built: Built, id: string, prefix = "out", opts: Options = {}): View[] {
+    return visible(allViews(built, id, prefix, opts), prefix, opts, opts.owner ?? id, v => `out.${v}`);
+}
+
+/** the plots of the graph's input or output column: the first two of its first block */
+export function columnViews(built: Built, column: "in" | "out", opts: Options = {}): View[] {
+    const id = ioOf(built.doc)[column === "in" ? "inputs" : "outputs"][0];
+    return id ? visible(allViews(built, id, column, opts).slice(0, 2), column, opts, `@${column}`, v => v) : [];
+}
+
+function allViews(built: Built, id: string, prefix: string, opts: Options): View[] {
+    const p = built.probes.get(id);
+    if (!p || !p.count) return [];
+    const m = p.meta!, title = built.doc.nodes.find(n => n.id === id)?.label ?? id;
+    try {
+        switch (m.domain) {
+            case "bits": return prefixed(prefix, bitViews(p, title));
+            case "soft": return prefixed(prefix, softViews(p, title));
+            case "symbols": return prefixed(prefix, symbolViews(p, title));
+            default: return prefixed(prefix, waveViews(p, title, opts));
+        }
+    } catch (e) {
+        return [{ id: `${prefix}:error`, type: "line", title: `${title}: ${(e as Error).message}`, xlabel: "", ylabel: "", series: [{ x: [0, 1], y: [0, 0] }] }];
+    }
+}
+
+/** the views of what goes into a node: one set per input, `in0`, `in1`, ... */
+export function inputViews(built: Built, id: string, opts: Options = {}): { from: string; views: View[] }[] {
+    return inputsOf(built.doc, id).map((e, i) => ({ from: e.from,
+        views: visible(allViews(built, e.from, `in${i}`, opts), `in${i}`, opts, id, v => `in.${v}`) }));
+}
+
+type P = NonNullable<ReturnType<Built["probes"]["get"]>>;
+
+function spectrumView(p: P): View {
+    return { id: "spectrum", type: "spectrum", title: "Spectrum", segments: p.spectrum({ nfft: 512, segments: 8 }) };
+}
+
+function timeView(p: P, passband?: boolean): View {
+    const m = p.meta!, n = Math.min(p.count, 240);
+    if (passband && m.domain === "baseband") {
+        const w = p.passband(n);
+        return { id: "time", type: "line", title: "Passband waveform (scaled-down carrier)", xlabel: "us", ylabel: "amplitude",
+            series: [{ name: "y", x: w.t.map((t: number) => (t - w.t[0]!) * 1e6), y: w.y }] };
+    }
+    const t = p.time(n), x = t.t.map((v: number) => (v - t.t[0]!) * 1e6), real = m.domain === "real-if";
+    return { id: "time", type: "line", title: m.domain === "symbols" ? "Symbols in time" : "Waveform", xlabel: "us", ylabel: "amplitude",
+        series: real ? [{ name: "signal", x, y: t.i }] : [{ name: "I", x, y: t.i }, { name: "Q", x, y: t.q }] };
+}
+
+function waveViews(p: P, _title: string, opts: Options): View[] {
+    const m = p.meta!, out: View[] = [spectrumView(p), timeView(p, opts.passband)], sps = m.sps;
+    if (m.domain === "baseband" && sps && Number.isInteger(sps) && p.count > 40 * sps) {
+        // the sampling phase with the most energy gives the symbol instants
+        const x = p.latest(Math.min(p.count, 1500 * sps)), e = new Float64Array(sps);
+        for (let k = 0; k < x.size; k++) e[k % sps]! += x.data[2 * k]! ** 2 + x.data[2 * k + 1]! ** 2;
+        const phase = e.indexOf(Math.max(...e)), i: number[] = [], q: number[] = [];
+        for (let k = phase; k < x.size; k += sps) { i.push(x.data[2 * k]!); q.push(x.data[2 * k + 1]!); }
+        const scale = Math.sqrt(i.reduce((a, v, k) => a + v * v + q[k]! * q[k]!, 0) / i.length) || 1;
+        out.push({ id: "constellation", type: "scatter", title: "One sample per symbol", x: i.map(v => v / scale), y: q.map(v => v / scale), ideal: [] });
+        const traces: { i: Float64Array }[] = [];
+        for (let s = phase; s + 2 * sps < x.size && traces.length < 150; s += sps) {
+            const row = new Float64Array(2 * sps + 1);
+            for (let k = 0; k <= 2 * sps; k++) row[k] = x.data[2 * (s + k)]!;
+            traces.push({ i: row });
+        }
+        out.push({ id: "eye", type: "eye", title: "Eye diagram (I), two symbols", traces, length: 2 * sps + 1 });
+    }
+    return out;
+}
+
+function symbolViews(p: P, title: string): View[] {
+    const x = p.latest(Math.min(p.count, 600)), i = new Float64Array(x.size), q = new Float64Array(x.size);
+    for (let k = 0; k < x.size; k++) { i[k] = x.data[2 * k]!; q[k] = x.data[2 * k + 1]!; }
+    const out: View[] = [{ id: "constellation", type: "scatter", title: `${title}: constellation`, x: i, y: q, ideal: [] }, timeView(p)];
+    if (p.count >= 512) out.push(spectrumView(p));
+    return out;
+}
+
+function softViews(p: P, title: string): View[] {
+    const x = p.latest(Math.min(p.count, 8192)), v = new Float64Array(x.size);
+    let big = 0;
+    for (let i = 0; i < x.size; i++) { v[i] = x.data[2 * i]!; big += Math.abs(v[i]!); }
+    const lim = 3 * big / (x.size || 1) || 1, nb = 61, hist = new Float64Array(nb), cols = 64, rows = 40;
+    for (const a of v) hist[Math.max(0, Math.min(nb - 1, Math.floor((a + lim) / (2 * lim) * nb)))]! += 1 / v.length;
+    return [
+        { id: "raster", type: "raster", title: `${title}: soft values (shade: confidence)`, cols, rows,
+          values: Float64Array.from(v.slice(-cols * rows), a => Math.max(0, Math.min(1, 0.5 - a / lim))) },
+        { id: "llr", type: "bars", title: "Distribution of the soft values (positive: 0, negative: 1)", xlabel: "log-likelihood ratio", ylabel: "share",
+          x: Array.from({ length: nb }, (_, i) => -lim + (i + 0.5) * 2 * lim / nb), y: Array.from(hist) },
+    ];
+}
+
+function bitViews(p: P, title: string): View[] {
+    const x = p.latest(Math.min(p.count, 16384)), bits = new Uint8Array(x.size), cols = 64, rows = 40;
+    for (let i = 0; i < x.size; i++) bits[i] = x.data[2 * i]! > 0.5 ? 1 : 0;
+    return [{ id: "raster", type: "raster", title: `${title}: the newest ${Math.min(bits.length, cols * rows)} bits`, cols, rows, values: bits.slice(-cols * rows) }];
+}
+
+// ------------------------------------------------------------------ readings
+
+const REFERENCE_TEXT: Record<UnitState, string> = {
+    internal: "own oscillator", locked: "locked to 10 MHz", holdover: "10 MHz in holdover", "free-running": "10 MHz free-running",
+    "no-reference": "no reference: off frequency", muted: "no reference: output muted",
+};
+/** a unit's reference state in words. How far off it is, is a true value (see `truths`). */
+export const referenceText = (r: UnitReference): string => REFERENCE_TEXT[r.state];
+
+/** a node's readings as [label, value, key] */
+export function readings(built: Built, id: string, viewer: Viewer = {}): [string, string, string][] {
+    const all = allReadings(built, id), owner = viewer.owner ?? id;
+    return viewer.sees ? all.filter(([, , key]) => viewer.sees!(`${owner}/reading/${key}`)) : all;
+}
+
+function allReadings(built: Built, id: string): [string, string, string][] {
+    const p = built.probes.get(id), b = built.blocks.get(id), out: [string, string, string][] = [];
+    const ref = referenceStatus(built, id);
+    if (ref) out.push(["Reference", referenceText(ref), "reference"]);
+    if (!p || !p.count) return [...out, ["Signal", "nothing yet", "signal"]];
+    const m = p.meta!;
+    out.push(["Data", m.domain, "data"]);
+    const w = powerOf(built, id);
+    if (w && w.watts > 0) out.push(["Power", `${w.dbm.toFixed(1)} dBm`, "power"], ["Peak / average", `${w.paprDb.toFixed(1)} dB`, "papr"]);
+    else if (w) out.push(["Power", "no signal", "power"]);
+    if (m.domain === "baseband" || m.domain === "real-if") {
+        out.push(["Sample rate", `${(m.Fs / 1e6).toPrecision(4)} MHz`, "rate"]);
+        if (m.fc) out.push(["Center", m.fc >= 1e9 ? `${(m.fc / 1e9).toPrecision(5)} GHz` : `${(m.fc / 1e6).toPrecision(5)} MHz`, "center"]);
+        if (m.noiseTemp) out.push(["Noise temperature", `${m.noiseTemp.toFixed(0)} K`, "noiseTemp"]);
+    }
+    const stats = (b as unknown as { stats?: { bits: number; errors: number; blocks: number; badBlocks: number; lost: number } } | undefined)?.stats;
+    if (stats && "errors" in stats) {
+        out.push(["Bit errors", stats.bits ? `${stats.errors} / ${stats.bits}` : "waiting", "bitErrors"],
+            ["BER", stats.bits ? (stats.errors / stats.bits).toExponential(2) : "-", "ber"],
+            ["Bad frames", `${stats.badBlocks} / ${stats.blocks}`, "badFrames"], ["Lost bits", String(stats.lost), "lost"]);
+    }
+    const own = (b as unknown as { readings?: () => [string, string, string][] } | undefined)?.readings?.();
+    if (own) out.push(...own);
+    const lockups = (b as unknown as { adverseEvents?: number } | undefined)?.adverseEvents;
+    if (lockups !== undefined) out.push(["Scrambler lock-ups", String(lockups), "lockups"]);
+    if ((b as unknown as { merDb?: number } | undefined)?.merDb !== undefined) {
+        const mer = measure(built, id, "merDb");
+        out.push(["MER", mer === null ? "-" : `${mer.toFixed(1)} dB`, "mer"]);
+    }
+    return out;
+}
+
+/** a short label for a node's output in the overview */
+export const summary = (built: Built, id: string): string => {
+    const w = powerOf(built, id);
+    return w ? `${w.dbm.toFixed(1)} dBm` : "";
+};
+void db;
