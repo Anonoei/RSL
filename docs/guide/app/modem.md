@@ -34,6 +34,10 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Decision regions and I histogram | at carrier recovery and the demapper: which point each symbol is taken for, the close calls, and how the I values spread about the thresholds. The tail past a threshold is the errors |
 | Detector curves | at Expert, at timing and carrier recovery: what each loop's detector reads for every offset. A loop settles where the curve crosses zero going up |
 | Frame | at the framer: how much of a frame is data, check bits, parity, sync word and padding |
+| Q eye and power peaks | beside the I eye, and a curve of how often the power is far above its mean (CCDF), at pulse shaping and the amplifier. High peaks are what make an amplifier back off |
+| Persistence and MER over time | at carrier recovery: where thousands of symbols fell, and how the modulation error ratio changes, which shows bursts of noise |
+| Sync word fit | at frame sync: how well the sync word fits at each position. One tall peak each frame |
+| Error timeline and bursts | at bit errors: where the wrong bits are and how long the bursts are, which is what interleaving is chosen against |
 | Efficiency and the Shannon limit | at bit errors, with noise on: data bits per symbol against Eb/N0, with this link as a dot. Nothing can work to the left of the curve |
 | MER | modulation error ratio: how close the symbols are to where they should be, in dB |
 | IF, L band | intermediate frequency between modem and radio; L band is about 1 to 2 GHz |

@@ -418,6 +418,28 @@ draw.waterfall = (ctx, w, h, view, pin, at) => {
     });
 };
 
+/** how often each place is hit, {x, y, ideal}: a scatter for more points than dots can show */
+draw.density = (ctx, w, h, view) => {
+    const side = Math.min(w, h), lim = 1.8, xr = lim * w / side, yr = lim * h / side;
+    const f = framed(ctx, w, h, [-xr, xr], [-yr, yr], { title: view.title, xlabel: "I", ylabel: "Q" });
+    const cell = 3, cols = Math.max(1, Math.ceil(f.pw / cell)), rows = Math.max(1, Math.ceil(f.ph / cell)), count = new Uint32Array(cols * rows);
+    let most = 0;
+    for (let k = 0; k < view.x.length; k++) {
+        const c = Math.floor((view.x[k] + xr) / (2 * xr) * cols), r = Math.floor((yr - view.y[k]) / (2 * yr) * rows);
+        if (c >= 0 && c < cols && r >= 0 && r < rows) most = Math.max(most, ++count[r * cols + c]);
+    }
+    ctx.fillStyle = `rgb(${heat[0].join()})`; ctx.fillRect(f.m.l, f.m.t, f.pw, f.ph);
+    for (let k = 0; k < count.length; k++) {
+        if (!count[k]) continue;
+        // a log scale, so that the rare far ones show
+        ctx.fillStyle = `rgb(${heat[Math.round(64 + 191 * Math.log(count[k]) / Math.log(most || 2))].join()})`;
+        ctx.fillRect(f.m.l + (k % cols) * cell, f.m.t + Math.floor(k / cols) * cell, cell, cell);
+    }
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1;
+    for (let k = 0; k < view.ideal.length; k += 2) { ctx.beginPath(); ctx.arc(f.X(view.ideal[k]), f.Y(view.ideal[k + 1]), 4, 0, 6.2832); ctx.stroke(); }
+    f.restore();
+};
+
 /**
  * Rows of spans along a shared axis, such as the parts of a frame: {rows: [{label, spans: [{from, to, label, kind}]}],
  * xlabel}. `kind` (0 to 3) picks the shade.

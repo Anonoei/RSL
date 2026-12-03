@@ -49,7 +49,7 @@
     const advanced = (names) => Object.fromEntries(names.map((n) => [n, "advanced"]));
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
-        ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
+        ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "eye q", "ccdf", "persistence", "mer history", "sync peak", "error timeline", "bursts", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
             "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
         ...expert(["acf", "carrier phase", "eq delay", "timing s-curve", "phase s-curve"]),
     };
@@ -454,6 +454,14 @@
                     traces.push({ i: row });
                 }
                 out.push({ id: "eye", type: "eye", title: `Eye diagram (I), two symbols${openingText(traces, sps)}`, traces, length: 2 * sps + 1 });
+                const quadrature = [];
+                for (let s = phase; s + 2 * sps < x.size && quadrature.length < 150; s += sps) {
+                    const row = new Float64Array(2 * sps + 1);
+                    for (let k = 0; k <= 2 * sps; k++) row[k] = x.data[2 * (s + k) + 1];
+                    quadrature.push({ i: row });
+                }
+                if (m.domain === "baseband" && link.constellation.points.some((v, k) => k % 2 && Math.abs(v) > 1e-6))
+                    out.push({ id: "eye q", type: "eye", title: "Eye diagram (Q), two symbols", traces: quadrature, length: 2 * sps + 1 });
             }
             if (p.count >= 4096) out.push(waterfallView(node));
             return out;
@@ -494,6 +502,15 @@
             const s = ["carrier", "demapper"].includes(stageId) && symbols("car");
             if (s) out.push(T.decisions(s, points), T.noiseHistogram(s, points));
             if (s && stageId === "carrier") out.push(T.phaseCurve(s, points));
+            if (["shaper", "pa"].includes(stageId)) {
+                const node = stageId === "pa" ? "pa" : "shp";
+                if (has(node) && probes[node].count >= 4096 && probes[node].meta.domain === "baseband") out.push(T.ccdf(probes[node].ccdf()));
+            }
+            if (s && stageId === "carrier") out.push(T.persistence(symbols("car"), points), T.merHistory(newest("car", 8000), points));
+            if (stageId === "framesync" && has("car") && probes.car.count >= 2 * link.frameSymbols)
+                out.push(T.syncPeak(newest("car", Math.min(3 * link.frameSymbols, 6000)), link.syncReference().data, values["fs.threshold"] ?? 0.65));
+            if (stageId === "ber" && has("ber") && probes.ber.count >= 2048)
+                out.push(...T.errors(newest("ber", 32768).filter((_, k) => k % 2 === 0)));
             if (stageId === "framer") out.push(T.frame({ info: link.infoBits, message: link.messageBits, code: link.codeBits,
                 channel: link.channelBits, sync: link.frameBits - link.channelBits }));
             if (stageId === "ber") {

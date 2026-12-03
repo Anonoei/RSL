@@ -21,12 +21,24 @@ test("teaching: clean symbols have no close calls, and a lock at every quarter t
     assert.ok(Math.abs(h.series[0].y.reduce((a, v) => a + v, 0) - 1) < 1e-9);
 });
 
+test("teaching: error bursts are counted by their length, and the sync word fits where it is", () => {
+    const flags = new Uint8Array(1024);
+    for (const k of [10, 12, 14, 500]) flags[k] = 1;
+    const [timeline, bursts] = ModemTeach.errors(flags);
+    assert.equal(timeline.series[0].y.reduce((a, v) => a + v, 0), 4);
+    assert.match(bursts.title, /of 2 error bursts/);
+    const reference = Float64Array.from([1, 0, 1, 0, -1, 0, 1, 0]), symbols = new Float64Array(40);
+    symbols.set(reference, 12);
+    const { x, y } = ModemTeach.syncPeak(symbols, reference, 0.65).series[0];
+    assert.equal(x[y.indexOf(Math.max(...y))], 6);
+});
+
 test("teaching: each stage gives its views once the link has run", () => {
     const m = Modem.create({ "link.code": "hamming", "chan.esn0Db": 14 });
     m.run(32);
     const ids = (stage) => m.views(stage, { sees: () => true }).map((v) => v.id);
-    const expected = { shaper: ["pulse build", "transitions"], mf: ["transitions"], timing: ["timing s-curve"], carrier: ["decisions", "noise histogram", "phase s-curve"],
-        demapper: ["decisions", "noise histogram"], framer: ["frame"], ber: ["efficiency"] };
+    const expected = { framesync: ["sync peak"], shaper: ["pulse build", "transitions", "ccdf", "eye q"], mf: ["transitions"], timing: ["timing s-curve"], carrier: ["decisions", "noise histogram", "phase s-curve", "persistence", "mer history"],
+        demapper: ["decisions", "noise histogram"], framer: ["frame"], ber: ["efficiency", "error timeline", "bursts"] };
     for (const [stage, want] of Object.entries(expected)) for (const id of want) assert.ok(ids(stage).includes(id), `${stage}: ${id} in ${ids(stage)}`);
     const s = m.views("timing", { sees: () => true }).find((v) => v.id === "timing s-curve").series[0];
     const mid = s.x.indexOf(0);

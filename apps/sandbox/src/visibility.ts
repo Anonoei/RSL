@@ -91,7 +91,8 @@ export function itemsOf(built: Built | null, doc: GraphDoc, owner: string): Item
 
 /** the levels of the plots and readings, by name (settings declare their own); anything not listed is basic */
 const PLOT_LEVELS: Record<string, Level> = { eye: "advanced", llr: "advanced", waterfall: "advanced",
-    "eq taps": "advanced", "eq feedback": "advanced", "eq response": "advanced", "eq delay": "expert" };
+    "eq taps": "advanced", "eq feedback": "advanced", "eq response": "advanced", "eq delay": "expert",
+    "eye q": "advanced", ccdf: "advanced" };
 const READING_LEVELS: Record<string, Level> = {
     papr: "advanced", rate: "advanced", center: "advanced", badFrames: "advanced", lost: "advanced", lockups: "advanced", noiseTemp: "expert",
 };

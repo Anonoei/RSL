@@ -148,5 +148,77 @@
         ] };
     }
 
-    root.ModemTeach = { noiseHistogram, decisions, transitions, pulseBuild, timingCurve, phaseCurve, efficiency, frame, square };
+    /** how often the power is more than x dB above its mean, beside what Gaussian noise would do */
+    function ccdf({ db, prob }) {
+        const log = (p) => Math.log10(Math.max(p, 1e-5)), x = [], y = [];
+        db.forEach((v, k) => { if (prob[k] > 0) { x.push(v); y.push(log(prob[k])); } });
+        const top = Math.max(10, x.length ? x[x.length - 1] : 0), noise = Array.from({ length: 101 }, (_, k) => k * top / 100);
+        return line("ccdf", "Power peaks: share of time above the mean by x dB (CCDF)", "dB above mean power", "log10 share",
+            [{ name: "signal", x, y }, { name: "Gaussian noise", x: noise, y: noise.map((v) => log(Math.exp(-(10 ** (v / 10))))) }], { yRange: [-5, 1] });
+    }
+
+    /** how often each place in the constellation is hit */
+    function persistence(symbols, points) {
+        const r = rms(symbols);
+        return { id: "persistence", type: "density", title: `Where ${symbols.length / 2} symbols fell (lighter: more often)`,
+            x: Float64Array.from({ length: symbols.length / 2 }, (_, k) => symbols[2 * k] / r),
+            y: Float64Array.from({ length: symbols.length / 2 }, (_, k) => symbols[2 * k + 1] / r), ideal: Array.from(points) };
+    }
+
+    /** modulation error ratio of each successive group of symbols */
+    function merHistory(symbols, points, group = 100) {
+        const r = rms(symbols), x = [], y = [];
+        for (let from = 0; from + group <= symbols.length / 2; from += group) {
+            let signal = 0, error = 0;
+            for (let k = from; k < from + group; k++) {
+                const d = decide(points, symbols[2 * k] / r, symbols[2 * k + 1] / r);
+                signal += d.di * d.di + d.dq * d.dq; error += d.best;
+            }
+            x.push(from + group / 2); y.push(10 * Math.log10(signal / Math.max(error, 1e-12)));
+        }
+        return line("mer history", `Modulation error ratio of each ${group} symbols`, "symbol", "MER (dB)", [{ name: "MER", x, y }]);
+    }
+
+    /** how well the sync word fits at each position of the received symbols (1: exactly) */
+    function syncPeak(symbols, reference, threshold) {
+        const L = reference.length / 2, n = symbols.length / 2 - L + 1, x = [], y = [];
+        let refEnergy = 0;
+        for (const v of reference) refEnergy += v * v;
+        for (let at = 0; at < n; at++) {
+            let cr = 0, ci = 0, e = 0;
+            for (let k = 0; k < L; k++) {
+                const i = symbols[2 * (at + k)], q = symbols[2 * (at + k) + 1], ri = reference[2 * k], rq = reference[2 * k + 1];
+                cr += i * ri + q * rq; ci += q * ri - i * rq; e += i * i + q * q;
+            }
+            x.push(at); y.push(Math.hypot(cr, ci) / Math.sqrt(e * refEnergy || 1));
+        }
+        return line("sync peak", "Fit of the sync word at each position (dashed: threshold)", "symbol", "correlation",
+            [{ name: "fit", x, y }, { reference: true, x: [0, Math.max(1, n - 1)], y: [threshold, threshold] }], { yRange: [0, 1.05] });
+    }
+
+    /** where the wrong bits are (`flags`: 1 for each), and how long the bursts of them are; errors under `gap` bits apart are one burst */
+    function errors(flags, gap = 8, group = 256) {
+        const x = [], y = [];
+        for (let from = 0; from + group <= flags.length; from += group) {
+            let n = 0;
+            for (let k = from; k < from + group; k++) n += flags[k];
+            x.push(from + group / 2); y.push(n);
+        }
+        const share = new Array(16).fill(0);
+        let first = -1, last = -1, bursts = 0;
+        const close = () => { if (first >= 0) { share[Math.min(15, Math.floor((last - first) / 4))]++; bursts++; } };
+        for (let k = 0; k < flags.length; k++) {
+            if (!flags[k]) continue;
+            if (first < 0 || k - last >= gap) { close(); first = k; }
+            last = k;
+        }
+        close();
+        return [
+            line("error timeline", `Wrong bits in each ${group} bits`, "bit", "wrong bits", [{ name: "errors", x, y }]),
+            { id: "bursts", type: "bars", title: `Length of ${bursts} error bursts (the last bar: longer)`, xlabel: "bits from first to last error",
+                ylabel: "share of bursts", x: share.map((_, k) => 4 * k + 2), y: share.map((v) => v / (bursts || 1)) },
+        ];
+    }
+
+    root.ModemTeach = { ccdf, persistence, merHistory, syncPeak, errors, noiseHistogram, decisions, transitions, pulseBuild, timingCurve, phaseCurve, efficiency, frame, square };
 })(globalThis);

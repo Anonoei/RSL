@@ -97,8 +97,18 @@ function waveViews(p: P, _title: string, opts: Options): View[] {
             traces.push({ i: row });
         }
         out.push({ id: "eye", type: "eye", title: "Eye diagram (I), two symbols", traces, length: 2 * sps + 1 });
+        const quadrature = [];
+        for (let s = phase; s + 2 * sps < x.size && quadrature.length < 150; s += sps) {
+            const row = new Float64Array(2 * sps + 1);
+            for (let k = 0; k <= 2 * sps; k++) row[k] = x.data[2 * (s + k) + 1]!;
+            quadrature.push({ i: row });
+        }
+        out.push({ id: "eye q", type: "eye", title: "Eye diagram (Q), two symbols", traces: quadrature, length: 2 * sps + 1 });
     }
-    if (p.count >= 4096) out.push(waterfallView(p));
+    if (p.count >= 4096) {
+        out.push(waterfallView(p));
+        if (m.domain === "baseband") out.push(ccdfView(p));
+    }
     return out;
 }
 
@@ -119,6 +129,15 @@ function equalizerViews(block: unknown): View[] {
         line("eq response", "Equalizer gain across the band", "frequency / symbol rate", "dB", [{ name: "gain", x: h.frequency, y: h.gainDb }]),
         line("eq delay", "Equalizer group delay", "frequency / symbol rate", "symbols", [{ name: "delay", x: h.frequency, y: h.delaySymbols }]),
     ];
+}
+
+/** how often the power is more than x dB above its mean, beside what Gaussian noise would do */
+function ccdfView(p: P): View {
+    const { db: at, prob } = p.ccdf(), log = (v: number) => Math.log10(Math.max(v, 1e-5)), x: number[] = [], y: number[] = [];
+    at.forEach((v, k) => { if (prob[k]! > 0) { x.push(v); y.push(log(prob[k]!)); } });
+    const top = Math.max(10, x[x.length - 1] ?? 0), noise = Array.from({ length: 101 }, (_, k) => k * top / 100);
+    return { id: "ccdf", type: "line", title: "Power peaks: share of time above the mean by x dB (CCDF)", xlabel: "dB above mean power", ylabel: "log10 share",
+        series: [{ name: "signal", x, y }, { name: "Gaussian noise", x: noise, y: noise.map(v => log(Math.exp(-(10 ** (v / 10))))) }], yRange: [-5, 1] };
 }
 
 function symbolViews(p: P, title: string): View[] {
