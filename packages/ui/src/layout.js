@@ -318,6 +318,8 @@ export function layout(o) {
         },
         get: () => JSON.parse(JSON.stringify(state)),
         set, reset: () => set(defaults),
+        /** goes back to the person's own layout, after one that came with a scenario */
+        restore: () => commit(loadSaved() ?? defaults, false),
         /** applies a layout that came with a scenario: it is not the person's own, so it is not remembered */
         use: (next) => commit(next, false),
         /** offers a widget or not (an unavailable one is nowhere, and not in the Layout menu) */

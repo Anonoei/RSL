@@ -130,21 +130,6 @@ export function instructorBar(on, link, { solved, reset, edit, preview } = {}) {
     if (preview) toggle("preview-student", "Preview as student", preview);
 }
 
-/**
- * The instructor's choice of how much the page shows: a list in the instructor strip. Returns a function that sets
- * the value shown. o: {levels, change(level)}
- */
-export function levelPicker(on, { levels, change }) {
-    if (!on) return () => {};
-    const label = element("label", "Level "), select = element("select");
-    select.id = "level";
-    select.replaceChildren(...levels.map((v) => new Option(v, v)));
-    select.onchange = () => change(select.value);
-    label.append(select);
-    $("share").before(label);
-    return (level) => { select.value = level; };
-}
-
 /** whether the task card says the exercise is solved */
 export const isSolved = () => !$("solved").hidden && $("solved").classList.contains("done");
 

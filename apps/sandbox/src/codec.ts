@@ -67,6 +67,7 @@ export function check(x: unknown): Scenario {
     need(["free", "params", "fixed"].includes(p.structure), "policy has an unknown structure");
     need(isList(p.lock, isText) && isList(p.hide, isText) && isList(p.show, isText) && isList(p.highlight, isText) && (p.palette === null || isList(p.palette, isText)), "policy needs lists of names");
     need(p.level === undefined || isLevel(p.level), "policy level has to be basic, advanced or expert");
+    need(p.maxLevel === undefined || isLevel(p.maxLevel), "policy maxLevel has to be basic, advanced or expert");
     need(p.levels === undefined || (isObject(p.levels) && Object.entries(p.levels).every(([item, v]) => isLevel(v) && isItem(s.doc, item))), "policy levels takes items, each with a level");
 
     need(isText(s.doc.title), "title has to be text");

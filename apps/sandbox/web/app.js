@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /* The sandbox page: wires the editor, the inspector and the plots to a running graph. The model is in sandbox. */
 (function () {
-    const { $, element, plotCard, showView, fillGrid } = rsl.ui, SB = Sandbox;
+    const { $, element, plotCard, showView, fillGrid, onScreen } = rsl.ui, SB = Sandbox;
     const Q = new URLSearchParams(location.search);
     /** instructor mode (?instructor=1): locks are shown but not enforced, and the scenario can be edited and shared */
     const INSTRUCTOR = Q.get("instructor") === "1";
@@ -17,15 +17,18 @@
     let userTime = Q.has("time");
 
     let scenario, built = null, pinned = null, selected = null, selectedEdge = null, tracker = null, editor, paused = false;
-    let ready = false, nextId = 1, custom = false, userLayout = null, asLoaded = "", loadedFrom = "";
+    let ready = false, nextId = 1, custom = false, borrowed = false, asLoaded = "", loadedFrom = "";
     const overviewCards = new Map();
 
-    /** the level the address or the instructor asked for (null: the scenario's own) */
-    let asked = SB.isLevel(Q.get("level")) ? Q.get("level") : null, showLevel = () => {};
-    const level = () => asked ?? scenario.policy.level ?? "basic";
+    /** an instructor who is showing the ticks that set what students get, or looking at the page as a student does */
+    let editing = false, preview = false;
+    const marking = () => INSTRUCTOR && editing, privileged = () => INSTRUCTOR && !preview;
+    /** the level switch (see packages/ui) */
+    let levels;
+    const level = () => levels.level;
     const onPage = (item) => SB.atLevel(doc(), scenario.policy, item, level(), scenario.lesson.goal);
     /** the scenario's rules, where "sees" also minds the level */
-    const rules = () => { const r = SB.rules(scenario.policy, INSTRUCTOR); return { ...r, sees: (item) => r.sees(item) && onPage(item) }; };
+    const rules = () => { const r = SB.rules(scenario.policy, privileged()); return { ...r, sees: (item) => r.sees(item) && onPage(item) }; };
     const doc = () => scenario.doc;
     const nodeOf = (id) => doc().nodes.find((n) => n.id === id);
     const labelOf = (id) => nodeOf(id)?.label ?? id;
@@ -147,7 +150,7 @@
     function toggleGroup(id) {
         const g = (doc().groups ?? []).find((x) => x.id === id);
         if (!g) return;
-        if (g.sealed && !INSTRUCTOR) { $("problems").textContent = "That is a black box: only an instructor can open it."; $("problems").className = "err"; return; }
+        if (g.sealed && !privileged()) { $("problems").textContent = "That is a black box: only an instructor can open it."; $("problems").className = "err"; return; }
         if (g.collapsed) delete g.collapsed; else g.collapsed = true;
         editor.render(); inspector();
     }
@@ -262,10 +265,10 @@
         }
         const t = SB.typeOf(n.type), r = rules(), whole = scenario.policy.lock.includes(n.id);
         if (r.settingsHidden(n.id)) body.appendChild(element("p", "This scenario hides things about this block.", "locked-note"));
-        if (whole && !INSTRUCTOR) { const p = element("p", "", "locked-note"); p.append(rsl.ui.padlock(), "Locked by this scenario"); body.appendChild(p); }
+        if (whole && !privileged()) { const p = element("p", "", "locked-note"); p.append(rsl.ui.padlock(), "Locked by this scenario"); body.appendChild(p); }
         const actions = element("div"); actions.id = "node-actions";
         if (r.canRemove(n.id, doc().edges)) { const b = element("button", "Remove block"); b.onclick = () => removeNode(n.id); actions.appendChild(b); }
-        if (INSTRUCTOR) {
+        if (marking()) {
             const p = scenario.policy, redo = () => { editor.render(); palette(); inspector(); showKey(); };
             const grp = n.group && (doc().groups ?? []).find((x) => x.id === n.group);
             if (grp) {
@@ -279,9 +282,9 @@
         body.appendChild(actions);
         const lampItem = t.usesReference ? "reference" : t.oscIn === "reference" ? "lock" : null;
         if (lampItem && r.sees(`${n.id}/reading/${lampItem}`)) { const lamp = element("p"); lamp.id = "unit-status"; body.appendChild(lamp); }
-        if (r.canAdd("Gain") || INSTRUCTOR) {
+        if (r.canAdd("Gain") || privileged()) {
             const name = document.createElement("input");
-            name.type = "text"; name.id = "node-label"; name.value = labelOf(n.id); name.setAttribute("aria-label", "Block name"); name.disabled = whole && !INSTRUCTOR;
+            name.type = "text"; name.id = "node-label"; name.value = labelOf(n.id); name.setAttribute("aria-label", "Block name"); name.disabled = whole && !privileged();
             name.onchange = () => { n.label = name.value || undefined; editor.render(); $("node-title").textContent = labelOf(n.id); };
             body.appendChild(name);
         }
@@ -290,14 +293,14 @@
         // a unit with an oscillator wired to it runs on that one: its own oscillator's settings do nothing
         const wired = (doc().osc ?? []).some((e) => e.to === n.id && !e.input), unusedNames = wired ? SB.unusedWhenWired(n.type) : [];
         const unused = (id) => unusedNames.includes(id);
-        const paramLocked = (id) => !r.canEditParam(n.id, id) || (INSTRUCTOR && (scenario.policy.lock.includes(n.id) || scenario.policy.lock.includes(`${n.id}.${id}`)));
-        const policyOnly = SB.rules(scenario.policy, INSTRUCTOR);
+        const paramLocked = (id) => !r.canEditParam(n.id, id) || (privileged() && (scenario.policy.lock.includes(n.id) || scenario.policy.lock.includes(`${n.id}.${id}`)));
+        const policyOnly = SB.rules(scenario.policy, privileged());
         const more = [...t.params.map((p) => p.name), ...t.extra.map((p) => `x.${p.name}`)]
             .filter((name) => policyOnly.sees(`${n.id}/setting/${name}`) && !onPage(`${n.id}/setting/${name}`)).length;
         const box = document.createElement("div");
         rsl.ui.controls(box, list, {
             value: (id) => n.params[id] ?? t.params.find((p) => p.name === id).default,
-            locked: paramLocked, wholeLocked: whole, instructor: INSTRUCTOR, unused,
+            locked: paramLocked, wholeLocked: whole, instructor: marking(), override: privileged(), unused,
             change: (c, v) => { setParam(n.id, c.id, v); showReference(); },
             lockChange: (id, on) => { setLock(`${n.id}.${id}`, on); editor.render(); showKey(); },
         });
@@ -306,13 +309,14 @@
             body.appendChild(element("div", "Design", "subhead"));
             const ex = document.createElement("div");
             rsl.ui.controls(ex, design, {
-                value: (id) => (n.extra ?? SB.defaultsOf(t.extra))[id.slice(2)], locked: paramLocked, wholeLocked: whole, instructor: INSTRUCTOR,
+                value: (id) => (n.extra ?? SB.defaultsOf(t.extra))[id.slice(2)], locked: paramLocked, wholeLocked: whole, instructor: marking(), override: privileged(),
                 change: (c, v) => { n.extra = { ...SB.defaultsOf(t.extra), ...n.extra, [c.id.slice(2)]: v }; structure(); },
                 lockChange: (id, on) => { setLock(`${n.id}.${id}`, on); editor.render(); showKey(); },
             });
             body.appendChild(ex);
         }
-        if (more > 0) body.appendChild(element("p", `${more} more setting${more > 1 ? "s" : ""} at a higher level.`, "none"));
+        const above = levels.more(more, "setting");
+        if (above) body.appendChild(above);
         equipmentControls(body, n);
         truthBox(body, n.id);
         if (t.usesLink) linkControls(body);
@@ -353,7 +357,7 @@
     });
     /** the instructor's list of what students see, for the selected block or for the graph */
     function studentsSee(body, ids) {
-        if (!INSTRUCTOR) return;
+        if (!marking()) return;
         const box = element("div");
         body.appendChild(box);
         students.render(box, ids);
@@ -362,9 +366,9 @@
     /** the settings of the equipment the block belongs to, as one unit */
     function equipmentControls(body, n) {
         const g = n.group && (doc().groups ?? []).find((x) => x.id === n.group);
-        if (!g || (g.sealed && !INSTRUCTOR)) return;
+        if (!g || (g.sealed && !privileged())) return;
         // (a matter of the scenario's rules, not of the level: these are few, and the ones the unit is set up with)
-        const r = SB.rules(scenario.policy, INSTRUCTOR);
+        const r = SB.rules(scenario.policy, privileged());
         const targets = (s) => SB.groupTargets(doc(), g.id, s);
         const list = SB.groupSettings(doc(), g.id).filter((s) => targets(s).length && targets(s).every((x) => r.sees(`${x.node}/setting/${x.param}`)));
         if (!list.length) return;
@@ -392,7 +396,7 @@
         const box = document.createElement("div"), link = doc().shared.link, p = scenario.policy;
         rsl.ui.controls(box, shown.map((s) => specOf(s, "link.")), {
             value: (id) => link[id.slice(5)] ?? SB.LINK_PARAMS.find((s) => s.name === id.slice(5)).default,
-            locked: (id) => p.lock.includes(id) || !rules().canEditLink(id.slice(5)), wholeLocked: false, instructor: INSTRUCTOR,
+            locked: (id) => p.lock.includes(id) || !rules().canEditLink(id.slice(5)), wholeLocked: false, instructor: marking(), override: privileged(),
             // every part of the receiver has to start over on a new frame format, so the graph is built again
             change: (c, v) => {
                 const name = c.id.slice(5), before = link[name];
@@ -417,7 +421,7 @@
         const box = document.createElement("div"), p = scenario.policy;
         const value = (name) => doc().shared.reference?.[name] ?? SB.REFERENCE_PARAMS.find((s) => s.name === name).default;
         rsl.ui.controls(box, shown.map((s) => specOf(s, "reference.")), {
-            value: (id) => value(id.slice(10)), locked: (id) => p.lock.includes(id) || !rules().canEditReference(id.slice(10)), wholeLocked: false, instructor: INSTRUCTOR,
+            value: (id) => value(id.slice(10)), locked: (id) => p.lock.includes(id) || !rules().canEditReference(id.slice(10)), wholeLocked: false, instructor: marking(), override: privileged(),
             change: (c, v) => {
                 const name = c.id.slice(10);
                 try { if (built) built.setReference(name, v); }
@@ -476,12 +480,12 @@
         const into = $("into"), grid = $("plots");
         if (!built || !selected || !nodeOf(selected)) {
             $("into-heading").textContent = ""; $("out-heading").textContent = "";
-            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; return;
+            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; $("node-readings").hidden = true; return;
         }
         // an oscillator has no signal to plot: its panel is its settings
         if (SB.typeOf(nodeOf(selected).type).out === "osc") {
             $("into-heading").textContent = ""; $("out-heading").textContent = "";
-            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; return;
+            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; drawNodeReadings(); return;
         }
         const label = labelOf(selected), inputs = SB.inputViews(built, selected, opts());
         $("into-heading").textContent = inputs.length ? `Into ${label}` : "";
@@ -489,12 +493,51 @@
         $("into-heading").hidden = !views.length;
         const theirsIn = pinned && pinned.blocks.has(selected) ? SB.inputViews(pinned, selected, opts()).flatMap((x) => x.views) : [];
         fillGrid(into, views, theirsIn);
-        const out = SB.nodeViews(built, selected, "out", opts());
+        const out = SB.mainViews(scenario.policy, selected, SB.nodeViews(built, selected, "out", opts()), level());
         // "nothing yet" is for a block that has put nothing out, not for one whose plots are hidden
         const made = SB.nodeViews(built, selected, "out").length > 0;
         $("out-heading").textContent = made && !out.length ? "" : `Out of ${label}`;
         $("empty").hidden = made;
         fillGrid(grid, out, pinned && pinned.blocks.has(selected) ? SB.nodeViews(pinned, selected, "out", opts()) : []);
+        drawNodeReadings();
+    }
+    function drawNodeReadings() {
+        const list = tables([selected]);
+        $("node-readings").hidden = !list.length;
+        $("node-readings").replaceChildren(...list);
+    }
+
+    // ------------------------------------------------------------ at expert: every block, and every reading
+    const nodeCards = new Map();
+    /** the main plot of every block; only the cards on screen are computed and drawn */
+    function drawNodes() {
+        if (level() !== "expert" || !built || cold().length) return;
+        const box = $("all-nodes"), ids = order().filter((id) => SB.typeOf(nodeOf(id).type).out !== "osc");
+        if (box.dataset.ids !== ids.join()) {
+            box.dataset.ids = ids.join(); box.replaceChildren(); nodeCards.clear();
+            for (const id of ids) {
+                const card = plotCard(box);
+                card.onclick = () => { selected = id; editor.render(); inspector(); drawNode(); drawNodes(); };
+                nodeCards.set(id, card);
+            }
+        }
+        for (const id of ids) {
+            const card = nodeCards.get(id);
+            card.classList.toggle("chosen", id === selected);
+            card.title = `Show ${labelOf(id)}`;
+            if (!onScreen(card) || !built.blocks.has(id)) continue;
+            const view = SB.nodeViews(built, id, "out", opts())[0];
+            card.style.visibility = view ? "" : "hidden";
+            if (!view) continue;
+            const other = pinned && pinned.blocks.has(id) ? SB.nodeViews(pinned, id, "out", opts()).find((v) => v.id === view.id) : undefined;
+            showView(card.firstChild, { ...view, title: `${labelOf(id)}: ${view.title}` }, other);
+        }
+    }
+    function drawReadings() {
+        const box = $("all-readings");
+        if (level() !== "expert" || !built || !onScreen(box)) return;
+        const truths = order().flatMap((id) => SB.truths(built, id, { sees: rules().sees }).map(([label, value]) => [`${labelOf(id)}: ${label}`, value]));
+        box.replaceChildren(...tables(order()), ...(truths.length ? [rsl.ui.readingsTable(truths, { caption: "True values" })] : []));
     }
 
     function showSolved() {
@@ -517,7 +560,7 @@
         showSolved();
         showReference();
         showTruths();
-        if (INSTRUCTOR) students.refresh();
+        if (marking()) students.refresh();
         const err = built && built.error;
         $("err").hidden = !err;
         if (err) $("err").textContent = `${err.node ? `${labelOf(err.node)}: ` : ""}${errorText(err.node, err.message)}`;
@@ -530,16 +573,20 @@
         if (!folded.on) drawOverview();
         else document.querySelectorAll("#overview .readings").forEach((e, i) => e.replaceChildren(...tables(SB.ioOf(doc())[i ? "outputs" : "inputs"], i ? "@out" : "@in")));
         drawNode();
+        drawReadings();
+        drawNodes();
     });
     rsl.ui.onFrame(() => draw());
+    const requestGlance = rsl.ui.onFrame(() => { drawReadings(); drawNodes(); });
+    document.addEventListener("scroll", requestGlance, true);       // cards that come into sight, also while paused
 
     // ------------------------------------------------------------------ the scenario
-    const showKey = () => rsl.ui.showKey(scenario.policy.highlight.length, scenario.policy.lock.length, INSTRUCTOR);
+    const showKey = () => rsl.ui.showKey(scenario.policy.highlight.length, scenario.policy.lock.length, privileged());
     function order() { return SB.order(doc()) ?? doc().nodes.map((n) => n.id); }
 
-    function load(s, isCustom = false) {
-        if (scenario && ready) asked = null;      // a choice made for one scenario does not carry into the next
-        scenario = s; custom = isCustom; pinned = null; showLevel(level()); if (ready) userTime = false;
+    /** `keepLevel` keeps the level chosen in the address; a choice made for one scenario does not carry into the next */
+    function load(s, isCustom = false, { keepLevel = !ready } = {}) {
+        scenario = s; custom = isCustom; pinned = null; if (ready) userTime = false;
         asLoaded = JSON.stringify(s);      // for the instructor's reset, before anything edits it
         if (!isCustom) loadedFrom = sourceOf(s.id);
         const ids = doc().nodes.map((n) => n.id);
@@ -547,14 +594,33 @@
         selectedEdge = null;
         $("scenario").value = isCustom ? "custom" : s.id;
         $("unpin").hidden = true;
+        levels.lesson({ level: s.policy.level, maxLevel: s.policy.maxLevel }, { keep: keepLevel });
+        compareLevel();
         rsl.ui.showTask(s.lesson, INSTRUCTOR); showKey();
         rsl.ui.showSolved(null); track();
-        lay.setAvailable("palette", s.policy.structure === "free" || INSTRUCTOR);
-        // the instructor's layout is shown for this scenario; the person's own comes back with the next one that has none
-        if (s.layout) { userLayout ??= lay.get(); lay.use(s.layout); } else if (userLayout) { lay.use(userLayout); userLayout = null; }
+        arrange();
         rebuild(); editor.render(); editor.fit(); inspector(); palette(); author();
         undoStack.reset(snapshot()); historyButtons();
         saveAddress();
+    }
+
+    /** the panels of the level in force. A scenario's own layout is shown for it; the person's comes back afterwards */
+    function arrange() {
+        lay.setAvailable("palette", marking() || SB.paletteAt(scenario.policy, level(), scenario.lesson.goal) || (privileged() && level() !== "basic"));
+        lay.setAvailable("author", marking());
+        // after what is available, so that the layout of the level places those panels where it says
+        lay.setProfile(PROFILES[level()]);
+        if (scenario.layout) { lay.use(scenario.layout); borrowed = true; } else if (borrowed) { lay.restore(); borrowed = false; }
+    }
+    /** after the level, or what the instructor looks at, changed */
+    function relevel() {
+        arrange(); showKey(); editor.render(); inspector(); palette(); draw(); saveAddress();
+        requestAnimationFrame(() => editor.fit());       // the graph's panel may have another size now
+    }
+    /** the compare controls come down to basic with a kept copy, so that it can be removed */
+    function compareLevel() {
+        document.querySelector(".hgroup.compare").dataset.min = pinned ? "basic" : "advanced";
+        levels.update();
     }
 
     // ------------------------------------------------------------------ undo and redo
@@ -587,7 +653,7 @@
     };
     const membersOf = (group) => doc().nodes.filter((n) => n.group === group).map((n) => n.id);
     /** a student may not copy what is hidden from them: the copy would show it */
-    const copyable = (ids) => ids.length > 0 && (INSTRUCTOR || ids.every((id) => !rules().settingsHidden(id) && !doc().groups.some((g) => g.sealed && g.id === nodeOf(id).group)));
+    const copyable = (ids) => ids.length > 0 && (privileged() || ids.every((id) => !rules().settingsHidden(id) && !doc().groups.some((g) => g.sealed && g.id === nodeOf(id).group)));
     const pasteable = (c) => !!c && c.nodes.every((n) => rules().canAdd(n.type));
     function copy(ids) {
         if (!copyable(ids)) return null;
@@ -612,7 +678,7 @@
         for (const n of d.nodes) d.edges.filter((e) => e.to === n.id).sort((a, b) => a.port - b.port).forEach((e, k) => { e.port = k; });
         structure(); record();
     }
-    function tidy() { if (!INSTRUCTOR && scenario.policy.structure === "fixed") return; SB.layout(doc()); editor.render(); editor.fit(); }
+    function tidy() { if (!privileged() && scenario.policy.structure === "fixed") return; SB.layout(doc()); editor.render(); editor.fit(); }
 
     // ------------------------------------------------------------------ the right-click menu
     /** the blocks and ready-made equipment, as menu items that place one at `at` */
@@ -632,7 +698,7 @@
         out.push({ label: "Disconnect", disabled: !wiresOf(ids).some((e) => rules().canRewire(e)), run: () => disconnect(ids) },
             { label: "Remove", keys: "Del", disabled: !removable, run: () => removeNodes(ids) });
         if (g) {
-            out.push(null, { label: g.collapsed ? `Open "${g.label}"` : `Fold "${g.label}"`, disabled: g.sealed && !INSTRUCTOR, run: () => { toggleGroup(g.id); record(); } });
+            out.push(null, { label: g.collapsed ? `Open "${g.label}"` : `Fold "${g.label}"`, disabled: g.sealed && !privileged(), run: () => { toggleGroup(g.id); record(); } });
             if (one) out.push({ label: `Duplicate "${g.label}"`, disabled: !copyable(members), run: () => duplicate(members) });
         }
         return out;
@@ -650,7 +716,7 @@
             items = [...addItems(where), { label: "Paste", keys: "Ctrl+V", disabled: !pasteable(clip), run: () => paste(clip, where) }, null,
                 { label: "Undo", keys: "Ctrl+Z", disabled: !undoStack.canUndo, run: () => travel(true) },
                 { label: "Redo", keys: "Ctrl+Shift+Z", disabled: !undoStack.canRedo, run: () => travel(false) }, null,
-                { label: "Tidy", disabled: !INSTRUCTOR && scenario.policy.structure === "fixed", run: () => { tidy(); record(); } },
+                { label: "Tidy", disabled: !privileged() && scenario.policy.structure === "fixed", run: () => { tidy(); record(); } },
                 { label: "Fit in view", keys: "F", run: () => editor.fit() }];
         }
         rsl.ui.openMenu(at, items);
@@ -675,7 +741,7 @@
         if (!ready) return;
         const q = new URLSearchParams(location.search);
         pace.write(q);
-        if (asked && asked !== (scenario.policy.level ?? "basic")) q.set("level", asked); else q.delete("level");
+        levels.write(q);
         const url = SB.address(q.toString(), location.hash, { scenario: scenario.id, custom, instructor: INSTRUCTOR });
         try { history.replaceState(null, "", url); } catch { /* some sandboxes do not allow it */ }
     }
@@ -780,8 +846,8 @@
         $("g-add").onclick = () => { draft.conditions.push(fresh($("g-kind").value)); goalEditor(); };
         $("g-hold").onchange = () => { draft.holdS = number($("g-hold").value); applyGoal(); };
         $("g-bits").onchange = () => { const t = $("g-bits").value; if (t.trim() === "") delete draft.minBits; else draft.minBits = number(t); applyGoal(); };
-        $("a-structure").onchange = () => { scenario.policy.structure = $("a-structure").value; palette(); inspector(); };
-        $("a-palette").onchange = () => { scenario.policy.palette = $("a-palette").checked ? [...new Set(doc().nodes.map((n) => n.type))] : null; palette(); };
+        $("a-structure").onchange = () => { scenario.policy.structure = $("a-structure").value; arrange(); palette(); inspector(); };
+        $("a-palette").onchange = () => { scenario.policy.palette = $("a-palette").checked ? [...new Set(doc().nodes.map((n) => n.type))] : null; arrange(); palette(); };
     }
 
     // ------------------------------------------------------------------ the header
@@ -798,15 +864,16 @@
     const folded = rsl.ui.collapse({ button: $("collapse"), target: $("overview"), key: "rsl-sandbox-overview", change: () => draw() });
     function header() {
         listScenarios();
-        document.querySelector("header.appbar .tools").append(rsl.ui.contentButton(SB.addContent, contentLoaded));
+        const adder = rsl.ui.contentButton(SB.addContent, contentLoaded);
+        document.querySelector("header.appbar .tools").append(adder);
         pace.onChange(() => { userTime = true; saveAddress(); });
         $("scenario").onchange = () => { if ($("scenario").value !== "custom") load(SB.builtin($("scenario").value)); else if (custom) load(scenario, true); };
         $("passband").onchange = draw;
         $("search").oninput = palette;
         $("pause").onclick = () => { paused = !paused; rsl.ui.setPaused($("pause"), paused); };
         $("reset").onclick = () => { for (const b of [built, pinned]) if (b) { b.reset(); b.chunks = 0; } tracker?.reset(); draw(); };
-        $("pin").onclick = () => { if (!built) return; try { pinned = make(doc()); } catch (e) { return; } $("unpin").hidden = false; draw(); };
-        $("unpin").onclick = () => { pinned = null; $("unpin").hidden = true; draw(); };
+        $("pin").onclick = () => { if (!built) return; try { pinned = make(doc()); } catch (e) { return; } $("unpin").hidden = false; compareLevel(); draw(); };
+        $("unpin").onclick = () => { pinned = null; $("unpin").hidden = true; compareLevel(); draw(); };
         $("tidy").onclick = tidy;
         $("undo").onclick = () => travel(true); $("redo").onclick = () => travel(false);
         document.addEventListener("keydown", shortcut);
@@ -814,13 +881,17 @@
         $("zoom-in").onclick = () => editor.zoom(1.25); $("zoom-out").onclick = () => editor.zoom(0.8);
         $("remove").onclick = () => { if (selectedEdge !== null) removeEdge(selectedEdge); else if (selected) removeNode(selected); };
 
-        rsl.ui.instructorBar(INSTRUCTOR, () => { const s = withLayout(); return SB.link(location.href.split("#")[0].split("?")[0], { ...s, policy: { ...s.policy, level: level() } }); },
-            { solved: rsl.ui.isSolved, reset: () => { const chosen = asked; load(JSON.parse(asLoaded), custom); asked = chosen; showLevel(level()); inspector(); draw(); saveAddress(); } });
-        showLevel = rsl.ui.levelPicker(INSTRUCTOR, { levels: SB.LEVELS, change: (v) => { asked = v; inspector(); draw(); saveAddress(); } });
+        rsl.ui.instructorBar(INSTRUCTOR, () => SB.link(location.href.split("#")[0].split("?")[0], handedOut()), {
+            solved: rsl.ui.isSolved, reset: () => load(JSON.parse(asLoaded), custom, { keepLevel: true }),
+            edit: (on) => { editing = on; relevel(); },
+            preview: (on) => { preview = on; levels.preview = on; relevel(); },
+        });
+        levels = rsl.ui.levelControl({ levels: SB.LEVELS, instructor: INSTRUCTOR, change: relevel });
+        if (!INSTRUCTOR) $("import").dataset.min = adder.dataset.min = "advanced";
         if (INSTRUCTOR) {
             $("export").onclick = () => {
                 const a = document.createElement("a");
-                a.href = URL.createObjectURL(new Blob([SB.toJson(withLayout())], { type: "application/json" }));
+                a.href = URL.createObjectURL(new Blob([SB.toJson(handedOut())], { type: "application/json" }));
                 a.download = `${scenario.id}.rsl-scenario.json`; a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             };
@@ -845,25 +916,48 @@
         const next = ids[(Math.max(0, ids.indexOf(selected)) + by + ids.length) % ids.length];
         selected = next; editor.render(); inspector(); drawNode();
     }
+    // a key does nothing when the control it stands for is not on the page at this level
+    const stepSpeed = (by) => { if (levels.reached("advanced")) pace.step(by); };
+    const compare = (id) => { if (!document.querySelector(".hgroup.compare").hidden) $(id).click(); };
     const KEYS = {
         ArrowLeft: () => step(-1), ArrowRight: () => step(1), " ": () => $("pause").click(),
         s: () => $("inspector-body").querySelector("input:enabled, select:enabled")?.focus(),
-        p: () => $("pin").click(), u: () => { if (pinned) $("unpin").click(); },
-        w: () => $("passband").click(), o: () => folded.toggle(), h: rsl.ui.nextHint, f: () => editor.fit(),
+        p: () => compare("pin"), u: () => { if (pinned) compare("unpin"); },
+        w: () => compare("passband"), o: () => folded.toggle(), h: rsl.ui.nextHint, f: () => editor.fit(),
         Delete: () => { if (selectedEdge !== null) removeEdge(selectedEdge); else if (selected) removeNode(selected); },
-        "+": () => pace.step(1), "-": () => pace.step(-1),
+        "+": () => stepSpeed(1), "-": () => stepSpeed(-1),
         b: () => lay.toggleSidebar(),
-        "?": () => dialog.showModal(),
+        "?": () => { if (levels.reached("advanced")) dialog.showModal(); },
     };
     const dialog = rsl.ui.keysDialog([
         ["← →", "Previous or next block, in signal order"], ["S", "Go to the block's settings (Tab moves between them, arrows adjust)"],
         ["Enter", "On a slider's value: type a number"], ["Esc", "Leave a setting, or cancel typing"], ["Del", "Remove the selected block or wire"],
         ["Ctrl+Z", "Undo"], ["Ctrl+Shift+Z", "Redo (also Ctrl+Y)"], ["Ctrl+C Ctrl+V", "Copy the selected block or folded group, and paste it"], ["Ctrl+D", "Duplicate it"], ["Right-click", "Menu for a block, a wire or the canvas"],
-        ["Space", "Pause or run"], ["+ -", "Faster or slower"], ["P U", "Keep a copy, remove it"], ["W", "Passband waveform"], ["F", "Fit the graph in view"],
+        ["Space", "Pause or run"], ["+ -", "Faster or slower", "advanced"], ["P U", "Keep a copy, remove it", "advanced"], ["W", "Passband waveform", "advanced"], ["F", "Fit the graph in view"],
         ["O", "Show or hide the whole-graph plots"], ["B", "Show or hide the sidebar"], ["H", "Open the next hint"], ["?", "This list"],
     ], $("keys-button"));
 
     // ------------------------------------------------------------------ the layout: sidebar and widgets (see packages/ui)
+    const one = (...tabs) => ({ groups: [{ tabs }] }), row = (...groups) => ({ groups: groups.map(([id, w = 1]) => ({ tabs: [id], w })) });
+    const aside = [one("task"), one("palette"), one("inspector"), one("author")];
+    const BASE = ["task", "palette", "inspector", "author", "graph", "out"], FULL = [...BASE, "overview", "into"];
+    /** the widgets and layouts of each level; advanced keeps the layout under the page's own name */
+    const PROFILES = {
+        basic: { name: "basic", widgets: BASE, defaults: { zones: { aside, content: [one("graph"), one("out")] } }, presets: {} },
+        advanced: {
+            name: "", widgets: FULL, defaults: { zones: { aside, content: [one("graph"), one("overview"), one("into"), one("out")] } },
+            presets: {
+                "Graph and plots side by side": { zones: { aside, content: [one("graph"), row(["into"], ["out"]), one("overview")] } },
+                "Plots only": { sidebar: { collapsed: true }, zones: { aside, content: [one("overview"), row(["into"], ["out"])] }, hidden: ["graph"] },
+                "Everything in tabs": { zones: { aside: [one("task", "palette", "inspector", "author")], content: [one("graph"), one("overview", "into", "out")] } },
+            },
+        },
+        expert: {
+            name: "expert", widgets: [...FULL, "readings", "nodes"],
+            defaults: { sidebar: { width: 280 }, zones: { aside, content: [row(["graph", 3], ["readings"]), row(["into"], ["out"]), one("nodes"), one("overview")] } },
+            presets: { "Every block first": { sidebar: { width: 280 }, zones: { aside, content: [one("nodes"), row(["graph", 3], ["readings"]), row(["into"], ["out"]), one("overview")] } } },
+        },
+    };
     function makeLayout() {
         const widgets = [
             { id: "task", title: "Task", el: rsl.ui.taskCard(), zone: "aside" },
@@ -876,22 +970,23 @@
             { id: "out", title: "Out of the block", el: $("w-out"), zone: "content" },
         ];
         $("author").hidden = !INSTRUCTOR;
+        widgets.push({ id: "readings", title: "All readings", el: $("w-readings"), zone: "content" },
+            { id: "nodes", title: "All blocks", el: $("w-nodes"), zone: "content" });
         const one = (...tabs) => ({ groups: [{ tabs }] });
-        const aside = [one("task"), one("palette"), one("inspector"), one("author")];
         const l = rsl.ui.layout({
             page: "sandbox", main: document.querySelector("main"), aside: $("aside"), content: $("content"), widgets, instructor: INSTRUCTOR,
-            defaults: { zones: { aside, content: [one("graph"), one("overview"), one("into"), one("out")] } },
-            presets: {
-                "Graph and plots side by side": { zones: { aside, content: [one("graph"), { groups: [{ tabs: ["into"] }, { tabs: ["out"] }] }, one("overview")] } },
-                "Plots only": { sidebar: { collapsed: true }, zones: { aside, content: [one("overview"), { groups: [{ tabs: ["into"] }, { tabs: ["out"] }] }] }, hidden: ["graph"] },
-                "Everything in tabs": { zones: { aside: [one("task", "palette", "inspector", "author")], content: [one("graph"), one("overview", "into", "out")] } },
-            },
+            defaults: PROFILES.advanced.defaults,
             redraw: () => draw(),
         });
         l.mountMenu($("layout-button"));
-        l.setAvailable("author", INSTRUCTOR);          // the instructor's tools are not for students; their fields stay in the page
-        document.addEventListener("rsl-layout", (e) => { if (e.detail.byHand) userLayout = null; });
+        l.setAvailable("author", false);          // the instructor's tools show while editing; their fields stay in the page
+        document.addEventListener("rsl-layout", (e) => { if (e.detail.byHand) borrowed = false; });
         return l;
+    }
+    /** the scenario as it is handed out: with the layout and the levels the instructor chose */
+    function handedOut() {
+        const s = withLayout(), chosen = levels.link();
+        return { ...s, policy: { ...s.policy, ...(chosen.level && { level: chosen.level }), ...(chosen.max && { maxLevel: chosen.max }) } };
     }
     /** the scenario with the layout the instructor chose to include (or none) */
     function withLayout() {

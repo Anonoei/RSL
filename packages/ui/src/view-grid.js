@@ -31,6 +31,10 @@ export function fillGrid(grid, views, others = []) {
     views.forEach((v, i) => showView(grid.children[i].firstChild, v, others.find((o) => o.id === v.id)));
 }
 
+/** whether an element is on the screen. A widget that is not in the layout has no width; a box that is still empty has
+    no height, and counts, or it would never be filled */
+export function onScreen(e) { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom >= 0 && r.top < innerHeight; }
+
 /** returns a function that calls `draw` at the next frame, once however often it is asked; a resize also asks */
 export function onFrame(draw) {
     let queued = 0;

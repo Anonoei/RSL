@@ -184,6 +184,12 @@ caption { text-align: left; padding-bottom: 4px; }
 th { font-weight: 400; color: var(--dim); text-align: left; padding: 0; }
 td { text-align: right; padding: 0 0 0 8px; }
 .a { color: var(--pin); }
+/* expert: a small plot of everything, as many across as fit, and every reading in one list */
+.grid.glance { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.glance .card { cursor: pointer; }
+.glance .card.chosen { border-color: var(--accent); }
+.glance canvas { height: var(--plot-h-s); }
+.all-readings table { margin-bottom: 10px; white-space: normal; }
 /* the switch for a lesson's target, in the color the target has in the plots: filled while it is drawn */
 button#target { border-color: var(--pin); color: var(--pin); }
 button#target[aria-pressed="true"] { background: var(--pin); color: var(--panel); }

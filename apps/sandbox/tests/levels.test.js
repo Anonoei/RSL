@@ -23,6 +23,24 @@ describe("sandbox item levels", () => {
         s.doc.nodes.at(-1).params.ppm = 3;
         assert.equal(at("basic"), true);
     });
+    it('should offer the palette at basic only where the scenario is about adding blocks', () => {
+        for (const { id } of SB.builtinList()) {
+            const s = SB.builtin(id), at = (level) => SB.paletteAt(s.policy, level, s.lesson.goal);
+            assert.equal(at("advanced"), s.policy.structure === "free", id);
+            assert.equal(at("basic"), s.policy.structure === "free" && (!!s.lesson.goal || s.policy.palette !== null), id);
+        }
+        assert.equal(SB.paletteAt(SB.builtin("wiring").policy, "basic", SB.builtin("wiring").lesson.goal), true);
+    });
+    it('should keep the first view of a block at basic, and add the rest above it', () => {
+        const policy = { ...load().policy, show: ["n/plot/out.c"], levels: undefined }, views = ["out.a", "out.b", "out.c"].map(id => ({ id }));
+        assert.deepEqual(SB.mainViews(policy, "n", views, "basic").map(v => v.id), ["out.a", "out.c"]);
+        assert.deepEqual(SB.mainViews(policy, "n", views, "expert"), views);
+    });
+    it('should check the level cap of a scenario', () => {
+        const s = load();
+        assert.equal(SB.check({ ...s, policy: { ...s.policy, maxLevel: "advanced" } }).policy.maxLevel, "advanced");
+        assert.throws(() => SB.check({ ...load(), policy: { ...s.policy, maxLevel: "all" } }), /maxLevel/);
+    });
     it('should give every scenario a level and refuse bad ones', () => {
         for (const { id } of SB.builtinList()) if (id !== "free") assert.ok(SB.isLevel(SB.builtin(id).policy.level), id);
         const s = load();

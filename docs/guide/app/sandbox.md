@@ -35,18 +35,23 @@ Then try **Satellite link (bent pipe)** and follow the level from block to block
 [For instructors](#for-instructors)
 
 ## Using it
+The switch in the header, **Basic**, **Advanced** or **Expert**, sets how much is shown ([Levels](#levels)). A scenario
+usually starts at Basic.
+
 - Pick a **Scenario** at the top, or start from **Empty canvas**.
 - Add a block from **Blocks** (there is a search box). Drag from a round port to another block to wire them.
-- Click a block to see what goes into it and what comes out, and to change its settings. The **Whole graph** plots show
-  the graph's own input and output.
+- Click a block to see what comes out of it, with its readings, and to change its settings. From Advanced, **Into the
+  block** shows what goes in, and the **Whole graph** plots show the graph's own input and output.
+- At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
+  lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings
   it into view.
 - **Right-click** a block, a wire or the empty canvas for a menu: duplicate, disconnect, rename, remove, fold a group,
   or add a block or equipment at that spot (placed there unwired).
 - **↶** and **↷** (Ctrl+Z, Ctrl+Shift+Z) undo and redo changes to the graph and its settings; loading a scenario starts
   the history afresh. Blocks can be copied, pasted and duplicated, within what the scenario allows.
-- **Keep a copy** keeps a copy of the present set-up for comparison. **Passband waveform** shows the signal on a scaled
-  carrier.
+- **Keep a copy** keeps a copy of the present set-up for comparison, and **Remove copy** takes it
+  away. **Passband waveform** shows the signal on a scaled carrier.
 
 Problems with the graph (a missing input, a wrong kind of signal) are reported below it. Changing a setting of the modem
 link (modulation, code, frame size) builds the graph again, since every block has to start over on the new frames.
@@ -250,7 +255,7 @@ The **Crest factor reduction** block clips the peaks of a signal to a power limi
 The static error and the clipping on the spectrum are estimates from the Gaussian or single-carrier signal, spread flat.
 
 ## Sharing a graph
-A graph with its scenario is plain data. **Import…** (for everyone) reads a scenario file. In instructor mode **Export
+A graph with its scenario is plain data. **Import…** reads a scenario file (students have it from Advanced). In instructor mode **Export
 .json** saves one, and **Copy student link** puts the whole scenario, compressed, in the part of the address after `#`.
 A shared or imported scenario stays through a reload; changes a student makes to it do not.
 
@@ -296,6 +301,8 @@ Press `?` on the page for this list.
 | B | show or hide the sidebar |
 | H | open the next hint |
 
+A key whose control is not shown at the current level does nothing.
+
 ## Adding your own content
 The scenarios, links and catalog parts come from content files, which you can add to without building anything. A content file is one call with a JSON
 object; comments may only be on lines of their own:
@@ -322,14 +329,24 @@ files, as the page saves them); a link can use a part of the same file. The buil
 you can also edit them and reload the page; `npm run bundle` puts them into the single-file pages.
 
 ## For instructors
-Open the page with `?instructor=1`. You can then write the task, hints and a goal, lock blocks or single settings,
+Open the page with `?instructor=1`. The page then looks as a student's does, with an instructor's bar:
+
+| Control | Does |
+|---|---|
+| **Reset to lesson start** | restores the scenario as it was opened |
+| **Edit what students get** | shows the scenario's text and goal, the palette, the lock, highlight and seal ticks, and **Students see** |
+| **Preview as student** | applies the locks, hidden items and level cap, as a student would have them |
+| **Start at** | the level the student link and exported file open at |
+| **Students may go up to** | the highest level a student can switch to |
+| **Copy student link**, **Export .json** | hand the scenario out |
+
+With **Edit what students get** on you can write the task, hints and a goal, lock blocks or single settings,
 choose what students see, star blocks, limit the palette, and choose what students may change: everything, settings
 only, or nothing (watch only). A block wired to a locked block cannot be removed. The layout of the page can be made
-part of the scenario. **Reset to lesson start** restores the scenario as it was opened; copying a link warns if it is
-already solved.
+part of the scenario. Copying a link warns if the scenario is already solved.
 
 ### What students see
-You always see everything. Under a selected block, **Students see** has a tick for each of its settings, its reference
+Outside the preview you always see everything. With **Edit what students get** on, under a selected block, **Students see** has a tick for each of its settings, its reference
 lamp, the plots of what comes out and goes in, and its true values; **Hide all** takes everything away, and single items
 can be ticked back. With no block selected it covers the graph's input and output columns (their plots and readings),
 the link settings and the station reference.
@@ -351,9 +368,19 @@ who open the same file: give them the file and the part of the link from `#` onw
 them import it.
 
 ### Levels
-Every setting, plot and reading is **basic**, **advanced** or **expert**, and the page shows those up to one level.
-Each scenario sets the level its task needs (basic if it sets none). **Level** in the instructor's bar changes it, and
-**Copy student link** carries the choice; `&level=advanced` or `&level=expert` in the address does the same. A setting
-that the scenario sets, locks or has in its goal, or that was changed from its starting value, is shown at any level, as is
-an item listed in `show`. **Students see** lists what is on the page at the current level. True values have no level.
-In a scenario file, `"level"` and `"levels"` are in `policy`; a link file takes `"level"`.
+| Level | What is on the page |
+|---|---|
+| Basic | the task, the block settings, the graph, and the selected block's main plot and readings |
+| Advanced | **Blocks** wherever they can be added, **Into the block**, **Whole graph**, the other plots and readings, the **Time**, **Updates** and compare controls, **Import…**, **Load content**, **Layout** and **Keys** |
+| Expert | the same, packed more tightly, with **All blocks** and **All readings** |
+
+A higher level only adds. At Basic, **Blocks** is still there in a scenario that lets blocks be added and has a goal or
+a palette of its own. A setting that the scenario sets, locks or has in its goal, or that was changed from its starting
+value, is shown at any level, as is an item listed in `show`. True values have no level. **Students see** lists what is
+on the page at the current level.
+
+Students start at the scenario's level (Basic if it sets none) and may go up as far as Expert. To hold a class at one
+level, set **Students may go up to** to it. In the address, `&level=advanced` sets where the page starts and
+`&max=advanced` how far it goes. Like the locks, the cap guides a class and is no access control. In a scenario file,
+`"level"`, `"maxLevel"` and `"levels"` (which moves single items) are in `policy`; a link file takes `"level"` and
+`"maxLevel"`.

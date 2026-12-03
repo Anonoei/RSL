@@ -22,6 +22,8 @@ export interface Policy extends Visibility {
     highlight: string[];
     /** how much the page shows unless the address asks otherwise (default "basic") */
     level?: Level;
+    /** the highest level a student may switch to (default: any) */
+    maxLevel?: Level;
     /** levels of items that differ from those declared */
     levels?: Record<string, Level>;
 }

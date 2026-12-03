@@ -127,3 +127,20 @@ export function atLevel(doc: GraphDoc, policy: Policy, item: string, level: Leve
         || (s.value !== undefined && s.value !== s.spec.default && s.spec.name !== "seed"))) return true;
     return inLevel(item, level, levelOf(doc, item), policy.levels, policy);
 }
+
+/**
+ * Whether a page at `level` offers the blocks to add. Above basic it does wherever blocks can be added; at basic only
+ * where the scenario is about adding them: it has a goal, or a palette of its own.
+ */
+export function paletteAt(policy: Policy, level: Level, goal?: Goal): boolean {
+    return policy.structure === "free" && (level !== "basic" || !!goal || policy.palette !== null);
+}
+
+/** the views of a block's output at a level: at basic the first, and those the scenario shows or puts at basic */
+export function mainViews<V extends { id: string }>(policy: Policy, node: string, views: V[], level: Level): V[] {
+    if (level !== "basic") return views;
+    return views.filter((v, i) => {
+        const item = `${node}/plot/${v.id}`;
+        return i === 0 || policy.show.includes(item) || policy.levels?.[item] === "basic";
+    });
+}

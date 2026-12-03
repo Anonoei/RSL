@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /* The modem page: wires the settings, plots and readings to a running link. The model is in model.js. */
 (function () {
-    const { $, element, padlock, keepFocus, plotCard, showView, fillGrid } = rsl.ui;
+    const { $, element, padlock, keepFocus, plotCard, showView, fillGrid, onScreen } = rsl.ui;
     const WARM = 32;                                   // steps run before the first picture, so the loops have settled
     let model, pinned = null, held = null, stage = "shaper", paused = false, highlight = new Set(), goal, tracker = null;
     let scenario, ready = false;                       // what the loaded scenario started with; ready: the address was read
@@ -164,9 +164,6 @@
 
     // ------------------------------------------------------------ at expert: every stage, and every reading
     const stageCards = new Map();
-    /** whether an element is on the screen. A widget that is not in the layout has no width; a box that is still empty
-        has no height, and must count, or it would never be filled */
-    const onScreen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom >= 0 && r.top < innerHeight; };
     /** the main plot of every stage; only the cards on screen are computed and drawn */
     function drawStages() {
         if (levels.level !== "expert" || cold().length) return;

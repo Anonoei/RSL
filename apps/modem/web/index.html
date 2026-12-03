@@ -16,15 +16,9 @@
         #overview [data-column="channel"] canvas { height: 100%; }
         #overview [data-column="channel"] .plot-spectrum { min-height: 140px; }
     }
-    #truths table, #all-readings table { margin-bottom: 10px; }
-    #all-readings table { white-space: normal; }
+    #truths table { margin-bottom: 10px; }
     /* a single plot takes the width */
     #plots > .card:only-child { grid-column: 1 / -1; }
-    /* every stage at a glance: as many small plots across as fit */
-    #all-stages { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-    #all-stages .card { cursor: pointer; }
-    #all-stages .card.chosen { border-color: var(--accent); }
-    #all-stages canvas { height: var(--plot-h-s); }
     #overview-head { justify-content: flex-end; margin-bottom: 6px; }
 </style>
 </head>
@@ -46,8 +40,8 @@
         </div>
     </aside>
     <div id="content">
-        <div id="w-readings"><div id="all-readings"></div></div>
-        <div id="w-stages"><div class="grid" id="all-stages"></div></div>
+        <div id="w-readings"><div id="all-readings" class="all-readings"></div></div>
+        <div id="w-stages"><div class="grid glance" id="all-stages"></div></div>
         <div id="w-overview">
         <div id="overview-head">
             <button id="collapse" aria-controls="overview"></button>

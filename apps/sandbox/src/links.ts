@@ -62,6 +62,8 @@ export interface LinkSpec {
     free?: boolean;
     /** how much the page shows: basic (default), advanced or expert */
     level?: Level;
+    /** the highest level a student may switch to */
+    maxLevel?: Level;
 }
 
 const PROBLEM = "a link file";
@@ -118,6 +120,7 @@ export function checkLink(x: unknown): LinkSpec {
     need(s.lock === undefined || (Array.isArray(s.lock) && s.lock.every(isText)), "lock has to be a list of names");
     need(s.palette === undefined || (Array.isArray(s.palette) && s.palette.every(isText)), "palette has to be a list of block types");
     need(s.level === undefined || isLevel(s.level), "level has to be basic, advanced or expert");
+    need(s.maxLevel === undefined || isLevel(s.maxLevel), "maxLevel has to be basic, advanced or expert");
     return s;
 }
 
@@ -200,7 +203,7 @@ export function linkScenario(spec: unknown): Scenario {
     return {
         id: s.id, doc,
         lesson: { title: s.title, task: s.task, ...(background ? { background } : {}), ...(s.hints || notes.length ? { hints: [...(s.hints ?? []), ...notes] } : {}), ...(goal ? { goal } : {}) },
-        policy: { ...openPolicy(), structure: s.free ? "free" : "params", palette: s.palette ?? null, lock: [...(s.lock ?? [])], highlight: ["path"], ...(s.level ? { level: s.level } : {}) },
+        policy: { ...openPolicy(), structure: s.free ? "free" : "params", palette: s.palette ?? null, lock: [...(s.lock ?? [])], highlight: ["path"], ...(s.level ? { level: s.level } : {}), ...(s.maxLevel ? { maxLevel: s.maxLevel } : {}) },
     };
 }
 

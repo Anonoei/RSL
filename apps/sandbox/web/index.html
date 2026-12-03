@@ -36,6 +36,7 @@
     .lamp::before { content: "● "; }
     .readings-row { display: flex; flex-wrap: wrap; gap: 8px 14px; }
     .readings-row table { width: auto; min-width: 150px; }
+    #node-readings:not([hidden]) { margin-top: var(--gap); }
     .into { font-weight: 400; text-transform: none; letter-spacing: 0; }
     #overview-note { font-size: var(--fs-s); color: var(--dim); }
     #err { padding: 10px 12px; color: var(--bad); border-color: var(--bad); }
@@ -102,7 +103,10 @@
         <h2 id="out-heading"></h2>
         <div class="grid" id="plots"></div>
         <div class="card" id="empty" hidden>Nothing has reached this block yet.</div>
+        <div class="card readings-row" id="node-readings" hidden></div>
         </div>
+        <div id="w-nodes"><div class="grid glance" id="all-nodes"></div></div>
+        <div id="w-readings"><div id="all-readings" class="all-readings"></div></div>
     </div>
 </main>
 <script src="../../../packages/rsl/dist/rsl.iife.js"></script>
