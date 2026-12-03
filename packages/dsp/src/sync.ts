@@ -229,6 +229,29 @@ export class Equalizer {
     }
     reset() { this.taps.fill(0); this.taps[2 * (this.length >> 1)] = 1; this.line.fill(0); this.feedback.fill(0); this.decided.fill(0); this.phase = 0; }
 
+    /**
+     * What the feed-forward taps do to each frequency: `frequency` in cycles per symbol (to half the tap rate), gain in
+     * dB, and group delay in symbols counted from the center tap. Decision feedback is not linear and is not part of it.
+     */
+    response(n = 129) {
+        const w = this.taps, L = this.length, T = this.perSymbol;
+        const frequency = new Float64Array(n), gainDb = new Float64Array(n), delaySymbols = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+            const f = (i / (n - 1) - 0.5) * T;
+            let hr = 0, hi = 0, kr = 0, ki = 0;                          // H and the sum weighted by tap number
+            for (let k = 0; k < L; k++) {
+                const a = -2 * Math.PI * f * k / T, c = Math.cos(a), s = Math.sin(a);
+                const r = w[2 * k]! * c - w[2 * k + 1]! * s, m = w[2 * k]! * s + w[2 * k + 1]! * c;
+                hr += r; hi += m; kr += k * r; ki += k * m;
+            }
+            const power = hr * hr + hi * hi;
+            frequency[i] = f;
+            gainDb[i] = 10 * Math.log10(Math.max(power, 1e-12));
+            delaySymbols[i] = power > 1e-12 ? ((kr * hr + ki * hi) / power - (L >> 1)) / T : 0;
+        }
+        return { frequency, gainDb, delaySymbols };
+    }
+
     process(x: ndarray): ndarray {
         const L = this.length, line = this.line, w = this.taps, outs: number[] = [], errors: number[] = [];
         for (let n = 0; n < x.size; n++) {

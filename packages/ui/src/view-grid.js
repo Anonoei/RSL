@@ -24,6 +24,34 @@ export function showView(canvas, view, other) {
     redraw(canvas);
 }
 
+/** `showView` on a card that may have nothing yet: it then keeps its place, empty */
+export function showSlot(card, view, other) {
+    card.style.visibility = view ? "" : "hidden";
+    if (view) showView(card.firstChild, view, other);
+}
+
+/** a list of plot cards in `box`, one per id, made again only when the ids change. A click on a card selects its id.
+    The function returned updates the list and gives the cards by id */
+export function cardList(box, select) {
+    const cards = new Map();
+    let shown = "";
+    return (ids, { chosen, label }) => {
+        if (shown !== ids.join()) {
+            shown = ids.join(); box.replaceChildren(); cards.clear();
+            for (const id of ids) {
+                const card = plotCard(box);
+                card.onclick = () => select(id);
+                cards.set(id, card);
+            }
+        }
+        for (const [id, card] of cards) {
+            card.classList.toggle("chosen", id === chosen);
+            card.title = `Show ${label(id)}`;
+        }
+        return cards;
+    };
+}
+
 /** makes `grid` hold one card for each view; `others` are matched to them by id */
 export function fillGrid(grid, views, others = []) {
     while (grid.children.length > views.length) grid.lastChild.remove();

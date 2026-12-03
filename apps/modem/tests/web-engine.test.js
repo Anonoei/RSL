@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import rsl from "../../../packages/rsl/dist/rsl.esm.js";
 
 globalThis.rsl = rsl;
+await import("../web/teaching.js");
 await import("../web/model.js");
 const { Modem } = globalThis;
 
@@ -39,6 +40,16 @@ test("waterfall: one row for each piece of the newest samples, and a dropout sho
     // power at the lower edge of the band, row by row
     const edge = Array.from({ length: w.rows }, (_, r) => w.values.slice(r * w.cols, r * w.cols + 20).reduce((a, v) => a + v, 0) / 20);
     assert.ok(Math.max(...edge) - Math.min(...edge) > 10);
+});
+
+test("equalizer: against an echo its gain is the echo's inverse, up where the channel is down", () => {
+    const m = Modem.create({ "chan.esn0Db": 40, "chan.echoDb": -8, "chan.echoSymbols": 1, "eq.enabled": true, "eq.mu": 0.002 });
+    m.run(64);
+    const views = m.views("equalizer", { sees: () => true }), of = (id) => views.find((v) => v.id === id);
+    assert.ok(of("eq taps") && of("eq response") && of("eq delay") && !of("eq feedback"));
+    // this echo, one symbol late and a quarter turn round, adds at +1/4 of the symbol rate and cancels at -1/4
+    const { x, y } = of("eq response").series[0], gain = (f) => y[x.findIndex((v) => v >= f - 1e-9)];
+    assert.ok(gain(-0.25) - gain(0.25) > 3, `${gain(-0.25)} ${gain(0.25)}`);
 });
 
 test("engine: the second run can be hidden, shown and replaced", () => {

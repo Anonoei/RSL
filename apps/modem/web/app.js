@@ -6,7 +6,7 @@
  * what depends on the settings.
  */
 (function () {
-    const { $, element, padlock, keepFocus, plotCard, showView, fillGrid, onScreen } = rsl.ui;
+    const { $, element, padlock, keepFocus, plotCard, showView, showSlot, cardList, fillGrid, onScreen } = rsl.ui;
     let model, pinned = false, stage = "shaper", paused = false, highlight = new Set(), goal;
     let scenario, ready = false;                       // what the loaded scenario started with; ready: the address was read
     rsl.ui.header({ title: "RSL Modem", pick: { id: "lesson", label: "Lesson" }, layout: true, pause: true, time: "modem", compare: true });
@@ -164,30 +164,21 @@
     }
 
     // ------------------------------------------------------------ at expert: every stage, and every reading
-    const stageCards = new Map();
+    const listStages = cardList($("all-stages"), (id) => select(id));
+    let stageCards = new Map();
     /** a card for each stage; returns the ids of those on screen, which are the ones to compute and draw */
     function stageList() {
         if (levels.level !== "expert") return [];
-        const box = $("all-stages"), list = model.stages.filter(s => s.id !== "reference");
-        if (box.dataset.ids !== list.map(s => s.id).join()) {
-            box.dataset.ids = list.map(s => s.id).join(); box.replaceChildren(); stageCards.clear();
-            for (const s of list) {
-                const card = plotCard(box);
-                card.onclick = () => select(s.id);
-                card.title = `Show ${s.label}`;
-                stageCards.set(s.id, card);
-            }
-        }
-        for (const [id, card] of stageCards) card.classList.toggle("chosen", id === stage);
-        return list.map(s => s.id).filter(id => onScreen(stageCards.get(id)));
+        const ids = model.stages.filter(s => s.id !== "reference").map(s => s.id);
+        stageCards = listStages(ids, { chosen: stage, label: stageLabel });
+        return ids.filter(id => onScreen(stageCards.get(id)));
     }
+    const stageLabel = (id) => model.stages.find(s => s.id === id)?.label;
     /** the main plot of every stage */
     function drawStages({ stages }) {
         for (const [id, [view, other]] of Object.entries(stages)) {
-            const card = stageCards.get(id), label = model.stages.find(s => s.id === id)?.label;
-            if (!card) continue;
-            card.style.visibility = view ? "" : "hidden";
-            if (view) showView(card.firstChild, { ...view, title: view.title.startsWith(label) ? view.title : `${label}: ${view.title}` }, other);
+            const card = stageCards.get(id), label = stageLabel(id);
+            if (card) showSlot(card, view && { ...view, title: view.title.startsWith(label) ? view.title : `${label}: ${view.title}` }, other);
         }
     }
     function drawReadings({ readings, stats: mine, pinnedStats }) {

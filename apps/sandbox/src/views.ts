@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /** Plot data for what a node puts out, in the shapes that `rsl.ui.plots.view` draws. Plain arrays, no drawing. */
 import type { UnitReference, UnitState } from "@rsl/block";
+import { Equalizer } from "@rsl/modem";
 import type { Built } from "./doc";
 import { inputsOf, ioOf, referenceStatus } from "./doc";
 import { powerOf, measure } from "./measure";
@@ -38,7 +39,7 @@ function allViews(built: Built, id: string, prefix: string, opts: Options): View
         switch (m.domain) {
             case "bits": return prefixed(prefix, bitViews(p, title));
             case "soft": return prefixed(prefix, softViews(p, title));
-            case "symbols": return prefixed(prefix, symbolViews(p, title));
+            case "symbols": return prefixed(prefix, [...symbolViews(p, title), ...equalizerViews(built.blocks.get(id))]);
             default: return prefixed(prefix, waveViews(p, title, opts));
         }
     } catch (e) {
@@ -99,6 +100,25 @@ function waveViews(p: P, _title: string, opts: Options): View[] {
     }
     if (p.count >= 4096) out.push(waterfallView(p));
     return out;
+}
+
+/** what an equalizer has adapted to: its taps, and what the feed-forward ones do across the band; nothing for another block */
+function equalizerViews(block: unknown): View[] {
+    if (!(block instanceof Equalizer)) return [];
+    const h = block.response();
+    if (!h) return [];
+    const w = Array.from(block.coefficients!), b = Array.from(block.feedbackCoefficients!), center = (w.length / 2) >> 1;
+    const taps = (list: number[], from: number) => [0, 1].map(k => {
+        const y = list.filter((_, i) => i % 2 === k);
+        return { name: k ? "imaginary" : "real", x: y.map((_, i) => from + i), y };
+    });
+    const line = (id: string, title: string, xlabel: string, ylabel: string, series: unknown[]): View => ({ id, type: "line", title, xlabel, ylabel, series });
+    return [
+        line("eq taps", "Equalizer taps (0: the center tap)", "tap", "weight", taps(w, -center)),
+        ...(b.length ? [line("eq feedback", "Decision-feedback taps", "symbols back", "weight", taps(b, 1))] : []),
+        line("eq response", "Equalizer gain across the band", "frequency / symbol rate", "dB", [{ name: "gain", x: h.frequency, y: h.gainDb }]),
+        line("eq delay", "Equalizer group delay", "frequency / symbol rate", "symbols", [{ name: "delay", x: h.frequency, y: h.delaySymbols }]),
+    ];
 }
 
 function symbolViews(p: P, title: string): View[] {

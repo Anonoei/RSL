@@ -44,6 +44,8 @@ usually starts at Basic.
   block** shows what goes in, and the **Whole graph** plots show the graph's own input and output.
 - A block that puts out a waveform also has, from Advanced, a **waterfall**: the spectrum of one short piece of the
   signal after another, newest at the top, lighter where there is more power.
+- An **Equalizer** that is on also has its taps and its gain across the band (from Advanced) and its group delay (at
+  Expert): what it has adapted to, which is the opposite of what the path did.
 - At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
   lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import rsl from "../packages/rsl/dist/rsl.esm.js";
 
 globalThis.rsl = rsl;
+await import("../apps/modem/web/teaching.js");
 await import("../apps/modem/web/model.js");
 const { Modem } = globalThis;
 Modem.addContent(globalThis.rsl.content.parse(readFileSync(new URL("../apps/modem/content/lessons.js", import.meta.url), "utf8"), "lessons.js"));

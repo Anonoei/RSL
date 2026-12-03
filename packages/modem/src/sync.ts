@@ -197,6 +197,10 @@ export class Equalizer extends Stage {
     reset() { this.eq = null; this.built = ""; this.out.reset(); this.seen = 0; this.trace.clear(); }
     /** the current taps (complex, interleaved) */
     get coefficients() { return this.eq?.taps; }
+    /** the current feedback taps; empty for a linear equalizer */
+    get feedbackCoefficients() { return this.eq?.feedback; }
+    /** gain and group delay of the feed-forward taps now; nothing while it is off or has had no symbols */
+    response() { return this.params.enabled ? this.eq?.response() : undefined; }
     process1(f: Frame): Frame | null {
         const wave = f.meta.domain === "baseband", sps = wave ? f.meta.sps! : 1;
         if (wave && (!sps || sps % 2)) throw new Error("Equalizer: a waveform needs an even number of samples per symbol");

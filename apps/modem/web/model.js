@@ -49,9 +49,9 @@
     const advanced = (names) => Object.fromEntries(names.map((n) => [n, "advanced"]));
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
-        ...advanced(["eye", "waterfall", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
+        ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
             "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
-        ...expert(["acf", "carrier phase"]),
+        ...expert(["acf", "carrier phase", "eq delay", "timing s-curve", "phase s-curve"]),
     };
     const READING_LEVELS = {
         ...advanced(["badFrames", "lost", "syncLosses", "repairs", "knownBad", "frequency", "phase", "clock", "phaseError", "timing",
@@ -453,10 +453,65 @@
                     for (let k = 0; k <= 2 * sps; k++) row[k] = x.data[2 * (s + k)];
                     traces.push({ i: row });
                 }
-                out.push({ id: "eye", type: "eye", title: "Eye diagram (I), two symbols", traces, length: 2 * sps + 1 });
+                out.push({ id: "eye", type: "eye", title: `Eye diagram (I), two symbols${openingText(traces, sps)}`, traces, length: 2 * sps + 1 });
             }
             if (p.count >= 4096) out.push(waterfallView(node));
             return out;
+        }
+
+        /** what the equalizer has adapted to: its taps, and what the feed-forward ones do across the band */
+        function equalizerViews() {
+            const eq = blocks.eq, h = eq.response();
+            if (!h) return [];
+            const w = Array.from(eq.coefficients), b = Array.from(eq.feedbackCoefficients), center = (w.length / 2) >> 1;
+            const part = (v, k) => v.filter((_, i) => i % 2 === k), at = (v, from) => v.map((_, i) => from + i);
+            const taps = (v, from, name) => [0, 1].map((k) => ({ name: `${name}${k ? "imaginary" : "real"}`, x: at(part(v, k), from), y: part(v, k) }));
+            const line = (id, title, xlabel, ylabel, series, more = {}) => ({ id, type: "line", title, xlabel, ylabel, series, ...more });
+            const out = [
+                line("eq taps", "Equalizer taps (0: the center tap)", "tap", "weight", taps(w, -center, "")),
+                line("eq response", "Equalizer gain across the band", "frequency / symbol rate", "dB", [{ name: "gain", x: h.frequency, y: h.gainDb }]),
+                line("eq delay", "Equalizer group delay", "frequency / symbol rate", "symbols", [{ name: "delay", x: h.frequency, y: h.delaySymbols }]),
+            ];
+            if (b.length) out.splice(1, 0, line("eq feedback", "Decision-feedback taps", "symbols back", "weight", taps(b, 1, "")));
+            return out;
+        }
+
+        /** the newest `n` samples a node put out, as [i, q, ...] */
+        const newest = (node, n) => probes[node].latest(Math.min(probes[node].count, n)).data;
+
+        /** views that show how this stage does its work */
+        function teachingViews(stageId) {
+            const T = root.ModemTeach, points = link.constellation.points, sps = values["shp.sps"], out = [];
+            const symbols = (node) => has(node) && probes[node].count >= 100 ? newest(node, 2000) : null;
+            const wave = (node) => has(node) && probes[node].meta.sps === sps && probes[node].count >= 100 * sps ? newest(node, 800 * sps) : null;
+            if (stageId === "shaper" && has("map") && has("shp")) {
+                if (probes.map.count >= 8) out.push(T.pulseBuild(newest("map", 8), blocks.shp.taps(), sps));
+                const w = wave("shp");
+                if (w) out.push(T.transitions(w, sps, points));
+            }
+            if (stageId === "mf" && wave("mf")) out.push(T.transitions(wave("mf"), sps, points));
+            if (stageId === "timing" && wave("mf")) out.push(T.timingCurve(wave("mf"), sps));
+            const s = ["carrier", "demapper"].includes(stageId) && symbols("car");
+            if (s) out.push(T.decisions(s, points), T.noiseHistogram(s, points));
+            if (s && stageId === "carrier") out.push(T.phaseCurve(s, points));
+            if (stageId === "framer") out.push(T.frame({ info: link.infoBits, message: link.messageBits, code: link.codeBits,
+                channel: link.channelBits, sync: link.frameBits - link.channelBits }));
+            if (stageId === "ber") {
+                const uncoded = [["BPSK", "bpsk", 1], ["QPSK", "qpsk", 2], ["8PSK", "8psk", 3], ["16QAM", "16qam", 4], ["64QAM", "64qam", 6]]
+                    .map(([name, id, bits]) => ({ name, bits, ber: (e) => dsp.metrics.theoryBer(id, e) }));
+                if (values["chan.noise"]) out.push(T.efficiency(uncoded, { ebn0Db: ebn0Db(), bits: link.bitsPerSymbol * link.efficiency }));
+            }
+            return out;
+        }
+
+        /** how far the eye of a two-level I is open at the sampling instants, as a share of the spacing of the levels */
+        function openingText(traces, sps) {
+            const points = Array.from(link.constellation.points).filter((_, k) => k % 2 === 0);
+            if (new Set(points.map((v) => Math.abs(v).toFixed(6))).size !== 1) return "";
+            const v = traces.flatMap((t) => [t.i[0], t.i[sps]]), up = v.filter((a) => a > 0), down = v.filter((a) => a < 0);
+            if (!up.length || !down.length) return "";
+            const mean = v.reduce((a, b) => a + Math.abs(b), 0) / v.length;
+            return `, ${Math.round(100 * (Math.min(...up) - Math.max(...down)) / (2 * mean))} % open`;
         }
 
         function traceViews(node) {
@@ -669,7 +724,7 @@
             const stage = stages.find(s => s.id === stageId);
             if (!stage) throw new Error(`no stage '${stageId}'`);
             const node = stage.node;
-            if (stageId === "ber") return berViews();
+            if (stageId === "ber") return berViews().concat(teachingViews(stageId));
             // the reference shows what it does: where the signal leaves the transmitter, and where the receiver finds it
             if (stageId === "reference") {
                 return [["pa", "transmitted spectrum", "Transmitted spectrum"], ["demod", "spectrum", "Spectrum at the receiver"]]
@@ -682,7 +737,8 @@
                 : m.domain === "symbols" ? symbolViews(node, stage.label)
                 : waveViews(node, stage.label, opts);
             if (stageId === "pa") out.splice(1, 0, ...paViews());
-            return out.concat(traceViews(node));
+            if (node === "eq") out.push(...equalizerViews());
+            return out.concat(teachingViews(stageId), traceViews(node));
         }
 
         /** a steady phase can be compared with the setting (to within the constellation's symmetry); a turning one cannot */

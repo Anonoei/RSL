@@ -221,6 +221,24 @@ function framed(ctx, w, h, xr, yr, view) {
     return f;
 }
 
+/** the lines between the regions nearest to each point [i, q, ...] */
+function boundaries(ctx, f, points, step = 3) {
+    const cols = Math.floor(f.pw / step), rows = Math.floor(f.ph / step), x0 = f.X(0), y0 = f.Y(0), sx = f.X(1) - x0, sy = f.Y(1) - y0;
+    const above = new Int16Array(cols).fill(-1);
+    ctx.fillStyle = css("--dim", "#8b95a5");
+    for (let r = 0; r < rows; r++) {
+        const py = f.m.t + r * step, q = (py - y0) / sy;
+        let left = -1;
+        for (let c = 0; c < cols; c++) {
+            const px = f.m.l + c * step, i = (px - x0) / sx;
+            let best = Infinity, which = 0;
+            for (let k = 0; k < points.length; k += 2) { const d = (i - points[k]) ** 2 + (q - points[k + 1]) ** 2; if (d < best) { best = d; which = k; } }
+            if ((left >= 0 && left !== which) || (above[c] >= 0 && above[c] !== which)) ctx.fillRect(px, py, 1.5, 1.5);
+            above[c] = left = which;
+        }
+    }
+}
+
 const draw = {
     line(ctx, w, h, view, pin, at) {
         if (view.noPin) pin = undefined;
@@ -244,6 +262,9 @@ const draw = {
         const items = view.series.filter(s => s.name).map((s, k) => s.reference ? [`${s.name} (dashed)`, truth()] : [k ? `${s.name} (thin)` : s.name, live()]);
         if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         else if (items.length > 1) legend(ctx, f, items);
+        // names beside points of interest
+        ctx.fillStyle = css("--fg", "#d8dee9"); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+        for (const m of view.labels || []) { ctx.textAlign = m.left ? "right" : "left"; ctx.fillText(m.text, f.X(m.x) + (m.left ? -6 : 5), f.Y(m.y) - 3); }
         crosshair(ctx, f, at, (x) => {
             const out = [`x ${short(x)}`];
             for (const [v, tag] of [[view, ""], [pin, "A "]]) {
@@ -297,9 +318,12 @@ const draw = {
     scatter(ctx, w, h, view, pin) {
         const side = Math.min(w, h), lim = 1.8;
         const f = framed(ctx, w, h, [-lim * w / side, lim * w / side], [-lim * h / side, lim * h / side], { title: view.title, xlabel: "I", ylabel: "Q" });
+        if (view.regions) boundaries(ctx, f, view.ideal);
+        if (view.path) { ctx.globalAlpha = 0.35; line(ctx, f, view.path.x, view.path.y, live(), 1); }
         ctx.globalAlpha = 0.5;
         if (pin) dots(ctx, f, pin.x, pin.y, pinned(), 1.6);
         dots(ctx, f, view.x, view.y, live(), 1.6);
+        if (view.marked) { ctx.globalAlpha = 1; dots(ctx, f, view.marked.x, view.marked.y, css("--bad", "#e05555"), 2); }
         ctx.globalAlpha = 1;
         ctx.strokeStyle = css("--fg", "#d8dee9"); ctx.lineWidth = 1;
         for (let k = 0; k < view.ideal.length; k += 2) { ctx.beginPath(); ctx.arc(f.X(view.ideal[k]), f.Y(view.ideal[k + 1]), 4, 0, 6.2832); ctx.stroke(); }
@@ -392,6 +416,33 @@ draw.waterfall = (ctx, w, h, view, pin, at) => {
         f.restore();
         ctx.restore();
     });
+};
+
+/**
+ * Rows of spans along a shared axis, such as the parts of a frame: {rows: [{label, spans: [{from, to, label, kind}]}],
+ * xlabel}. `kind` (0 to 3) picks the shade.
+ */
+draw.bands = (ctx, w, h, view) => {
+    const left = 56, top = 26, bottom = 34, pw = w - left - 12, row = (h - top - bottom) / view.rows.length;
+    const end = Math.max(...view.rows.flatMap((r) => r.spans.map((s) => s.to))), X = (v) => left + v / end * pw;
+    const shades = [live(), css("--dim", "#8b95a5"), pinned(), css("--good", "#4caf7d")];
+    ctx.fillStyle = css("--fg", "#d8dee9"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(view.title, 12, 4);
+    ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+    view.rows.forEach((r, k) => {
+        const y = top + k * row, tall = Math.min(34, row - 6);
+        ctx.fillStyle = css("--fg", "#d8dee9"); ctx.textAlign = "left"; ctx.fillText(r.label, 8, y + tall / 2);
+        ctx.textAlign = "center";
+        for (const s of r.spans) {
+            const x = X(s.from), width = Math.max(2, X(s.to) - x - 1);
+            ctx.globalAlpha = 0.45; ctx.fillStyle = shades[s.kind % shades.length]; ctx.fillRect(x, y, width, tall);
+            ctx.globalAlpha = 1; ctx.fillStyle = css("--fg", "#d8dee9");
+            const text = `${s.label} ${s.to - s.from}`;
+            if (ctx.measureText(text).width < width - 4) ctx.fillText(text, x + width / 2, y + tall / 2);
+            else if (ctx.measureText(s.label).width < width - 2) ctx.fillText(s.label, x + width / 2, y + tall / 2);
+        }
+    });
+    ctx.fillStyle = css("--dim", "#8b95a5"); ctx.textAlign = "center"; ctx.fillText(`${end} ${view.xlabel}`, left + pw / 2, h - 16);
 };
 
 /** draw one view of the model, optionally with the same view of a pinned run, and a crosshair at `at` */

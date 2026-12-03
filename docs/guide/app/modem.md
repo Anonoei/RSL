@@ -29,6 +29,12 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Constellation | the received symbols plotted as points; noise and distortion blur or bend it |
 | Es/N0, Eb/N0 | energy per symbol, or per data bit, against the noise density, in dB |
 | Waterfall | the spectrum of one short piece of the signal after another, newest at the top; lighter is more power. From Advanced, below the other plots of a waveform |
+| Equalizer taps, gain and group delay | at the equalizer, while it is on: the weights it has adapted to, and what they do to each frequency, which is the opposite of what the path did. Taps and gain from Advanced, group delay at Expert, and the feedback taps if it has decision feedback |
+| Pulses and transitions | at pulse shaping: one pulse per symbol and their sum, and the path the signal takes between symbols (also at the matched filter) |
+| Decision regions and I histogram | at carrier recovery and the demapper: which point each symbol is taken for, the close calls, and how the I values spread about the thresholds. The tail past a threshold is the errors |
+| Detector curves | at Expert, at timing and carrier recovery: what each loop's detector reads for every offset. A loop settles where the curve crosses zero going up |
+| Frame | at the framer: how much of a frame is data, check bits, parity, sync word and padding |
+| Efficiency and the Shannon limit | at bit errors, with noise on: data bits per symbol against Eb/N0, with this link as a dot. Nothing can work to the left of the curve |
 | MER | modulation error ratio: how close the symbols are to where they should be, in dB |
 | IF, L band | intermediate frequency between modem and radio; L band is about 1 to 2 GHz |
 | Backoff | how far below saturation an amplifier is run, to distort less |

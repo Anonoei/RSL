@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /* The sandbox page: wires the editor, the inspector and the plots to a running graph. The model is in sandbox. */
 (function () {
-    const { $, element, plotCard, showView, fillGrid, onScreen } = rsl.ui, SB = Sandbox;
+    const { $, element, plotCard, showSlot, cardList, fillGrid, onScreen } = rsl.ui, SB = Sandbox;
     const Q = new URLSearchParams(location.search);
     /** instructor mode (?instructor=1): locks are shown but not enforced, and the scenario can be edited and shared */
     const INSTRUCTOR = Q.get("instructor") === "1";
@@ -467,8 +467,7 @@
                 }
                 const v = mine.find((x) => x.id === all[k]?.id);
                 card.hidden = !!all[k] && !v;
-                card.style.visibility = v ? "" : "hidden";
-                if (v) showView(card.firstChild, { ...v, title: `${labelOf(node)}: ${v.title}` }, theirs.find((o) => o.id === v.id));
+                showSlot(card, v && { ...v, title: `${labelOf(node)}: ${v.title}` }, v && theirs.find((o) => o.id === v.id));
                 if (v) present.add(key);
             });
             column.querySelector("h2").textContent = col === "in" ? `Graph input${ids.length > 1 ? "s" : ""}` : `Graph output${ids.length > 1 ? "s" : ""}`;
@@ -508,29 +507,16 @@
     }
 
     // ------------------------------------------------------------ at expert: every block, and every reading
-    const nodeCards = new Map();
+    const listNodes = cardList($("all-nodes"), (id) => { selected = id; editor.render(); inspector(); drawNode(); drawNodes(); });
     /** the main plot of every block; only the cards on screen are computed and drawn */
     function drawNodes() {
         if (level() !== "expert" || !built || cold().length) return;
-        const box = $("all-nodes"), ids = order().filter((id) => SB.typeOf(nodeOf(id).type).out !== "osc");
-        if (box.dataset.ids !== ids.join()) {
-            box.dataset.ids = ids.join(); box.replaceChildren(); nodeCards.clear();
-            for (const id of ids) {
-                const card = plotCard(box);
-                card.onclick = () => { selected = id; editor.render(); inspector(); drawNode(); drawNodes(); };
-                nodeCards.set(id, card);
-            }
-        }
-        for (const id of ids) {
-            const card = nodeCards.get(id);
-            card.classList.toggle("chosen", id === selected);
-            card.title = `Show ${labelOf(id)}`;
+        const ids = order().filter((id) => SB.typeOf(nodeOf(id).type).out !== "osc");
+        for (const [id, card] of listNodes(ids, { chosen: selected, label: labelOf })) {
             if (!onScreen(card) || !built.blocks.has(id)) continue;
             const view = SB.nodeViews(built, id, "out", opts())[0];
-            card.style.visibility = view ? "" : "hidden";
-            if (!view) continue;
-            const other = pinned && pinned.blocks.has(id) ? SB.nodeViews(pinned, id, "out", opts()).find((v) => v.id === view.id) : undefined;
-            showView(card.firstChild, { ...view, title: `${labelOf(id)}: ${view.title}` }, other);
+            const other = view && pinned && pinned.blocks.has(id) ? SB.nodeViews(pinned, id, "out", opts()).find((v) => v.id === view.id) : undefined;
+            showSlot(card, view && { ...view, title: `${labelOf(id)}: ${view.title}` }, other);
         }
     }
     function drawReadings() {
