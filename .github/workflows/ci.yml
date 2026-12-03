@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # a newer push to a branch or pull request cancels the older run; runs on main finish, so a deploy is never cut off
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test-all
+      - run: npm run bundle
+      - run: npm run smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundles
+          path: bundles
+          if-no-files-found: error
+
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: bundles/docs
+          if-no-files-found: error
+
+  # Packaging and deploying are separate jobs so that a failed deploy can be re-run alone
+  pages:
+    name: Package the site
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, docs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundles
+          path: site
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs
+          path: site/docs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    name: Deploy
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

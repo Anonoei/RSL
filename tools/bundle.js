@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-// Inline every <script src> of a page into a single self-contained HTML file in bundles/.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// Inline every <script src> of a page into a single self-contained HTML file in bundles/, beside an index page.
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,3 +62,5 @@ for (const [name, page] of Object.entries(pages)) {
     writeFileSync(resolve(root, "bundles", name), out);
     console.log(`${page} -> bundles/${name} (${(Buffer.byteLength(out) / 1024).toFixed(0)} KiB)`);
 }
+copyFileSync(resolve(root, "site/index.html"), resolve(root, "bundles/index.html"));
+console.log("site/index.html -> bundles/index.html");

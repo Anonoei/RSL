@@ -15,7 +15,8 @@
     "bench": "node tools/bench.js",
     "test": "node --test --test-skip-pattern=\"/\\[slow\\]/\" packages/*/tests/*.test.js apps/*/tests/*.test.js",
     "test-all": "node --test packages/*/tests/*.test.js apps/*/tests/*.test.js",
-    "api": "typedoc"
+    "api": "typedoc",
+    "docs": "node tools/gen-docs.js && vitepress build docs"
   },
   "homepage": "https://github.com/Anonoei/RSL",
   "repository": {
@@ -33,7 +34,10 @@
     "rollup": "^4.63.1",
     "tslib": "^2.8.1",
     "typedoc": "^0.28.20",
-    "typescript": "^6.0.3"
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typedoc-vitepress-theme": "^1.1.4",
+    "typescript": "^6.0.3",
+    "vitepress": "^1.6.4"
   },
   "workspaces": [
     "packages/*",

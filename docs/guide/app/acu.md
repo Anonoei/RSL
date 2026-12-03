@@ -1,13 +1,13 @@
 # RSL ACU
 
-A satellite antenna controller simulator for training: point a dish at randomly generated geostationary satellites,
+A satellite antenna controller simulator for training. Point a dish at randomly generated geostationary satellites,
 peak and polarize it, transmit, and watch what each action does to the signal. ACU stands for antenna control unit.
 
-With it you can learn why a computed pointing is not good enough, how an antenna is peaked on a beacon, what
+You can learn why a computed pointing is not good enough, how an antenna is peaked on a beacon, what
 polarization isolation is, and why an operator checks before transmitting.
 
-Get the page as described in the [README](../../../README.md#quick-start), then open `bundles/acu.html` in a current
-browser. Nothing is installed and no network connection is needed.
+[Open it in the browser](https://anonoei.github.io/RSL/acu.html), or [build it](../../../README.md#install) and open `bundles/acu.html`. The page is one
+file: nothing is installed and it needs no network once loaded.
 
 ## First walkthrough
 1. Pick the lesson **Find the satellite** at the top. The task card on the left says what has to be done.

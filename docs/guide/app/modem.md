@@ -1,15 +1,15 @@
 # RSL Modem
 
-RSL Modem simulates a digital radio link one stage at a time: data bits, scrambler, forward error correction,
+Simulate a digital radio link one stage at a time: data bits, scrambler, forward error correction,
 interleaver, framer, symbol mapper, pulse shaping, modem output (ideal, or a real signal at an intermediate
 frequency), up-converter, power amplifier, channel, LNB (low-noise block, the receive down-converter), and the receiver
 back to bits, where the errors are counted.
 
-With it you can learn why data is scrambled and coded, how pulse shaping sets the bandwidth, how a receiver finds the
+You can learn why data is scrambled and coded, how pulse shaping sets the bandwidth, how a receiver finds the
 clock and carrier, and what noise, amplifier distortion and a missing frequency reference do to a link.
 
-Get the page as described in the [README](../../../README.md#quick-start), then open `bundles/modem.html` in a current
-browser. Nothing is installed and no network connection is needed.
+[Open it in the browser](https://anonoei.github.io/RSL/modem.html), or [build it](../../../README.md#install) and open `bundles/modem.html`. The page is one
+file: nothing is installed and it needs no network once loaded.
 
 ## First walkthrough
 The page opens on the lesson **Free exploration**.

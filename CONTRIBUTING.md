@@ -28,9 +28,15 @@ and sandbox (RSL Sandbox). `rf` must not import `satellite`, and no library depe
 | `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson; set `CHROMIUM` if it is not found |
 | `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |
 | `npm run api` | the API reference in `docs/api/` |
+| `npm run docs` | the documentation site in `bundles/docs/` (VitePress); needs a build |
 | `npm run release` | everything that is handed out, in `release/` |
 
 Tests run against the built packages, so build after changing a source file.
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on each pull request and each push to `main`: it type-checks, builds, runs every test and
+the browser check, and builds the documentation, which fails on a dead link. A push to `main` that passes also publishes `bundles/`
+to GitHub Pages: the apps, `site/index.html` as the front page, and the documentation under `docs/`.
 
 ## Tests
 - Numerical results are compared with golden data: reference vectors in `tests/golden/data`. `python3 tests/golden/gen_all.py`

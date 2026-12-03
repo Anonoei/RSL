@@ -14,5 +14,9 @@ packages/*/THIRD-PARTY.md
 apps/*/LICENSE
 apps/*/THIRD-PARTY.md
 
+# written by `npm run docs`
+build/
+docs/.vitepress/cache/
+
 # written by `npm run api`
 docs/api/

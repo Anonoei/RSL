@@ -1,13 +1,13 @@
 # RSL Sandbox
 
-RSL Sandbox builds a signal chain from blocks: sources, converters, amplifiers, antennas, propagation paths, a modem and
+Build a signal chain from blocks: sources, converters, amplifiers, antennas, propagation paths, a modem and
 more. Wire them together, change their settings, and look at the signal at any point.
 
-With it you can learn how gain, loss and noise add up along a chain, what a mixer does to frequencies, how a satellite
+You can learn how gain, loss and noise add up along a chain, what a mixer does to frequencies, how a satellite
 or terrestrial link is budgeted, and how a frequency reference ties a station together.
 
-Get the page as described in the [README](../../../README.md#quick-start), then open `bundles/sandbox.html` in a current
-browser. Nothing is installed and no network connection is needed.
+[Open it in the browser](https://anonoei.github.io/RSL/sandbox.html), or [build it](../../../README.md#install) and open `bundles/sandbox.html`. The page is one
+file: nothing is installed and it needs no network once loaded.
 
 ## First walkthrough
 1. Pick the **Scenario** called **Modem link** at the top: data goes through a modem, a noisy channel and a receiver.
