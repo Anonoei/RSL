@@ -222,7 +222,7 @@ export class Probe {
             return r;
         }
         const r = all.find(x => x.meta?.label === band);
-        if (!r) throw new Error(`Probe: no band labelled '${band}' (have: ${all.map(x => x.meta?.label ?? "-").join(", ")})`);
+        if (!r) throw new Error(`Probe: no band labeled '${band}' (have: ${all.map(x => x.meta?.label ?? "-").join(", ")})`);
         return r;
     }
 

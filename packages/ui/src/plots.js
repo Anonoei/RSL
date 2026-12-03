@@ -82,20 +82,20 @@ function spectrum(canvas, segs, o = {}) {
     }
     const span = Math.max(hi - lo, 1), pad = segs.length > 1 ? span * 0.04 : 0;
     const unit = span >= 5e8 ? [1e9, "GHz"] : span >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"];
-    const centre = unit[0] >= 1e9 ? 0 : Math.floor(lo / unit[0]) * unit[0];
-    const xr = [(lo - pad - centre) / unit[0], (hi + pad - centre) / unit[0]];
+    const center = unit[0] >= 1e9 ? 0 : Math.floor(lo / unit[0]) * unit[0];
+    const xr = [(lo - pad - center) / unit[0], (hi + pad - center) / unit[0]];
     const top = Math.ceil((ymax + 5) / 10) * 10, bot = Math.max(top - 100, Math.floor((Math.max(ymin, top - 140)) / 10) * 10 - 10);
-    const base = centre ? ` from ${(centre / 1e9).toFixed(4)} GHz` : "";
+    const base = center ? ` from ${(center / 1e9).toFixed(4)} GHz` : "";
     const f = frame(ctx, w, h, xr, [bot, top], { title: o.title || "Spectrum (absolute RF)", xlabel: unit[1] + base, ylabel: "dBm/Hz" });
     segs.forEach((s, k) => {
         const color = COLORS[k % COLORS.length];
         ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
-        for (let i = 0; i < s.freq.length; i++) { const x = f.X((s.freq[i] - centre) / unit[0]), y = f.Y(s.dbmPerHz[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        for (let i = 0; i < s.freq.length; i++) { const x = f.X((s.freq[i] - center) / unit[0]), y = f.Y(s.dbmPerHz[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
         ctx.stroke();
         if (segs.length > 1) {
             ctx.fillStyle = color; ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
             const pk = Math.max(...s.dbmPerHz);
-            ctx.fillText((s.label || "signal") + (s.inverted ? " (inv)" : ""), f.X((s.freq[Math.floor(s.freq.length / 2)] - centre) / unit[0]), Math.max(f.Y(pk) - 3, f.m.t + 12));
+            ctx.fillText((s.label || "signal") + (s.inverted ? " (inv)" : ""), f.X((s.freq[Math.floor(s.freq.length / 2)] - center) / unit[0]), Math.max(f.Y(pk) - 3, f.m.t + 12));
         }
     });
     f.restore();

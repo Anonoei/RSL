@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* The console: wires controls to a `Acu.Simulator` and redraws it. All behaviour lives in the package. */
+/* The console: wires controls to a `Acu.Simulator` and redraws it. All behavior lives in the package. */
 (function () {
     const { $ } = rsl.ui, P = { ...AcuPlots, spectrum: AcuPlots.analyzer, timed: rsl.ui.timed };
     // Time: simulated seconds per real second (an older address called it `rate`); about 12 updates a second
@@ -430,8 +430,8 @@
                 [`Cross-pol isolation (≥ ${noc.xpdLimitDb})`, db(c.xpdDb), grade(c.xpdDb >= noc.xpdLimitDb)],
                 [`Input back-off (≥ ${L.minIboDb})`, db(c.iboDb), grade(c.iboDb >= L.minIboDb)], ["Output below saturation", db(-c.outDb)]);
         }
-        if (noc.neighbours.length) rows.push(["Neighbors"]);
-        for (const n of noc.neighbours.slice(0, 4)) rows.push([`Interference C/I at ${n.name}`, db(n.ciDb), grade(n.ciDb >= L.neighbourCiDb)]);
+        if (noc.neighbors.length) rows.push(["Neighbors"]);
+        for (const n of noc.neighbors.slice(0, 4)) rows.push([`Interference C/I at ${n.name}`, db(n.ciDb), grade(n.ciDb >= L.neighborCiDb)]);
         rows.push(["Verdict"], ["Result", noc.violations.length ? `${noc.violations.length} violation(s)` : "clean", grade(!noc.violations.length)]);
         kv($("noc"), rows);
     }

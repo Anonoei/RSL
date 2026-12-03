@@ -111,7 +111,7 @@ The link's code can be a DVB-S2 code (**dvbs2 normal 1/2** ... **dvbs2 short 8/9
 normal frames (64800 bits) or short ones (16200 bits). The data bits per frame are the code's own (the BBFRAME); the CRC
 setting does not apply. The decoder is soft; a frame that it cannot repair counts as failed, and a code is either working or
 not within a very few dB (the "waterfall"). Normal frames take several times longer to decode than short ones. The
-"DVB-S2 code rates" scenario asks for the rate that carries the most data and still holds at its noise. Not modelled:
+"DVB-S2 code rates" scenario asks for the rate that carries the most data and still holds at its noise. Not modeled:
 the BBHEADER, physical-layer header, pilots and scrambling, the 8PSK bit interleaver, and APSK.
 
 ### Links from files

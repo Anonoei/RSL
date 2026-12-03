@@ -21,7 +21,7 @@ export function keepFocus(box) {
     return () => { if (id) $(id)?.focus({ preventScroll: true }); };
 }
 
-/** a small labelled checkbox; `change(checked)` runs when it is toggled */
+/** a small labeled checkbox; `change(checked)` runs when it is toggled */
 export function tick(label, checked, change, id) {
     const wrap = element("label", "", "tick"), input = document.createElement("input");
     input.type = "checkbox"; input.checked = checked; input.id = id;

@@ -92,7 +92,7 @@ raises a latching alarm, an offline beacon receiver reads 1e-18 W, a transmit in
 remedies of the operator (reset a drive or the interlock: supervisor; restart the receiver: 20 s). By default nobody has to log in,
 the mode is auto and there are no faults, so nothing changes for the other lessons.
 
-## Not modelled
+## Not modeled
 Bands other than C and Ku; Cassegrain optics; AM/PM conversion and fifth-order products; bit-level coding, timing or
 phase noise in the demodulator; your transmitter's noise and phase noise; uplink power control; rain depolarization and
 scintillation; Doppler; sun outages; terrestrial interference (including at C band); monopulse or conical-scan tracking.

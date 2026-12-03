@@ -93,7 +93,7 @@ describe("interference", () => {
         near(d2, a.effectiveGainDbi(12e9, 0) - (32 - 25 * Math.log10(3)), 0.5);
         near(rf.adjacentSatelliteCiDb(a, 12e9, [{ separationDeg: 3 }, { separationDeg: -3 }]), d2 - 10 * Math.log10(2), 1e-9);
     });
-    /** received C/(N+I) in the symbol-rate bandwidth for a wanted carrier, neighbours and noise, from both engines */
+    /** received C/(N+I) in the symbol-rate bandwidth for a wanted carrier, neighbors and noise, from both engines */
     it('should agree with the simulated total C/(N+I) within 0.5 dB', () => {
         const Rs = 1e6, sps = 8, g = new block.Graph();
         const carrier = (id, p) => g.add(id, new block.ModSource({ symbolRate: Rs, sps, powerDbm: -80, fc: 12e9, ...p }));

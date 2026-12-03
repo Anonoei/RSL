@@ -70,7 +70,7 @@ test("peak the antenna: acquiring and then peaking solves it", () => {
     assert.equal(hold(sim, tracker, 6).state, "solved");
 });
 
-test("optimise the polarization: aligned within a degree solves it, 5 degrees off does not", () => {
+test("optimize the polarization: aligned within a degree solves it, 5 degrees off does not", () => {
     const { sim, tracker } = start("polarization");
     aimAt(sim);
     assert.equal(hold(sim, tracker, 6).state, "solved");

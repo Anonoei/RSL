@@ -8,7 +8,7 @@ import { ndarray, dt } from "@rsl/ndarray";
 import * as rf from "@rsl/rf";
 
 const Fs = 1e6, N = 1 << 16, FULL = 0, BITS = 12;
-/** a frequency in the middle of bin k of the 4096-point spectra below, so that a Hann window leaks only into its neighbours */
+/** a frequency in the middle of bin k of the 4096-point spectra below, so that a Hann window leaks only into its neighbors */
 const bin = (k) => k * Fs / 4096;
 const db = (x) => 10 * Math.log10(x);
 const near = (a, b, tol, what = "") => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} is not within ${tol} of ${b}`);

@@ -201,7 +201,7 @@ export class ndarray {
     get ndim() { return this.shape.length; }
     /** size of the first dimension */
     get length() { return this.shape.length ? this.shape[0]! : 1; }
-    /** elements between neighbours along each dimension */
+    /** elements between neighbors along each dimension */
     get strides() { return utils.calculateStrides(this.shape); }
     /** the underlying ArrayBuffer */
     get buffer() { return this.data.buffer as ArrayBuffer; }

@@ -44,7 +44,7 @@ export function rappModel(gain: number, asat: number, p: number): AmModel {
 }
 
 export interface SalehParams { alphaA: number; betaA: number; alphaP: number; betaP: number }
-/** coefficients fitted by Saleh (1981) to a travelling-wave-tube amplifier */
+/** coefficients fitted by Saleh (1981) to a traveling-wave-tube amplifier */
 export const SALEH_TWT: SalehParams = { alphaA: 2.1587, betaA: 1.1517, alphaP: 4.0033, betaP: 9.1040 };
 
 /**

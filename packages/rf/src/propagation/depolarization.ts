@@ -59,7 +59,7 @@ export class Ionosphere extends PolStage {
         return withMeta(m, patch);
     }
     describe(): Description {
-        return { name: "Ionosphere", summary: "Rotates linear polarization (strongly at L band, little above 10 GHz) and adds group delay. Dispersion within the signal and scintillation are not modelled.",
+        return { name: "Ionosphere", summary: "Rotates linear polarization (strongly at L band, little above 10 GHz) and adds group delay. Dispersion within the signal and scintillation are not modeled.",
             equations: ["theta = 2.36e-14 B N_T / f_GHz^2  rad", "t = 1.345e-7 N_T / f^2  s"], references: ["ITU-R P.531-16"] };
     }
 }

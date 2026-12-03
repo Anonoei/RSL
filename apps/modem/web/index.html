@@ -151,7 +151,7 @@
         restore();
     }
 
-    /** a small labelled checkbox that redraws what the markers show */
+    /** a small labeled checkbox that redraws what the markers show */
     const tick = (label, checked, change, id) => rsl.ui.tick(label, checked, on => { change(on); stageButtons(); controls(); showKey(); saveAddress(); }, id);
     const mark = (set, id, on) => { if (on) set.add(id); else set.delete(id); };
 

@@ -79,7 +79,7 @@ test("heights, widths, the sidebar and folding", () => {
     assert.equal(L.sidebar(start(), { collapsed: true }).sidebar.collapsed, true);
     assert.equal(find(L.fold(start(), "task", true), "task").group.c, true);
     assert.equal(find(L.fold(L.fold(start(), "task", true), "task", false), "task").group.c, undefined);
-    assert.deepEqual(L.neighbours(start(), "stage"), { above: "overview", below: "log", left: null });
+    assert.deepEqual(L.neighbors(start(), "stage"), { above: "overview", below: "log", left: null });
 });
 
 test("a layout survives being written into an address, and a damaged address gives nothing", () => {

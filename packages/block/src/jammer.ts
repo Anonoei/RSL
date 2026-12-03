@@ -72,8 +72,8 @@ export class Jammer extends Source {
     override psd(_in: PsdScene[], bins: number): PsdScene {
         const Fs = this.num("Fs"), P = dbmToWatts(this.num("powerDbm")), kind = String(this.params.kind), b = emptyBand(makeMeta({ Fs, fc: this.num("fc") }), bins);
         const at = (hz: number) => (hz / Fs + 0.5) * bins;
-        const spread = (centre: number, width: number, power: number) => {       // `power` W spread evenly over the width
-            const lo = at(centre - width / 2), hi = at(centre + width / 2), perBin = power * bins / Fs / Math.max(hi - lo, 1e-9);
+        const spread = (center: number, width: number, power: number) => {       // `power` W spread evenly over the width
+            const lo = at(center - width / 2), hi = at(center + width / 2), perBin = power * bins / Fs / Math.max(hi - lo, 1e-9);
             for (let k = 0; k < bins; k++) { const share = Math.max(0, Math.min(k + 1, hi) - Math.max(k, lo)); b.signal[k] = b.signal[k]! + perBin * share; }
         };
         if (kind === "noise") spread(this.num("offset"), this.num("bandwidthHz"), P);

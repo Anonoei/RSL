@@ -15,7 +15,7 @@ export interface Toward {
 }
 
 /**
- * Common behaviour of antennas. As a transmitter it multiplies by sqrt(gain) so the signal is expressed as EIRP and
+ * Common behavior of antennas. As a transmitter it multiplies by sqrt(gain) so the signal is expressed as EIRP and
  * stamps the wave's polarization; as a receiver it applies gain and the polarization mismatch loss, and adds the
  * antenna noise temperature at its terminals. Subclasses declare the parameters `role` ("tx" or "rx") and `seed`.
  */

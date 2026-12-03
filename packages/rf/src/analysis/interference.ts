@@ -24,8 +24,8 @@ export function adjacentSatelliteCiDb(antenna: Antenna, freqHz: number, others: 
 }
 
 /**
- * C/I from a neighbouring root-raised-cosine carrier after the receive matched filter, dB.
- * `spacingHz` is the center separation, `relativeDb` the neighbour's power relative to the wanted carrier.
+ * C/I from a neighboring root-raised-cosine carrier after the receive matched filter, dB.
+ * `spacingHz` is the center separation, `relativeDb` the neighbor's power relative to the wanted carrier.
  */
 export function adjacentChannelCiDb(i: { symbolRate: number; rolloff: number; spacingHz: number; relativeDb?: number; adjacentRate?: number }): number {
     const Rs = i.symbolRate, Ra = i.adjacentRate ?? Rs, b = i.rolloff, N = 4000;

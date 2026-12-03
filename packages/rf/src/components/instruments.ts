@@ -77,7 +77,7 @@ export class FrequencyCounter extends Stage {
     process1(f: Frame): Frame {
         if (!f.data.dtype.complex) return f;           // (a real-valued signal has no single frequency to count here)
         const d = f.data.data, n = f.data.size, power = meanPower(f);
-        // the mean frequency is the angle of the lag-one correlation: it follows a lone carrier exactly, and a modulated one by its centre
+        // the mean frequency is the angle of the lag-one correlation: it follows a lone carrier exactly, and a modulated one by its center
         let re = 0, im = 0;
         for (let i = 1; i < n; i++) {
             const ar = d[2 * i]!, ai = d[2 * i + 1]!, br = d[2 * i - 2]!, bi = d[2 * i - 1]!;

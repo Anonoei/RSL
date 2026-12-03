@@ -9,7 +9,7 @@ import { dbmToW } from "../core/util";
  * Crest factor reduction: iterated clip and filter. Each round pulls the peaks that exceed `peakDbm` back to the limit,
  * keeping the phase, and filters what the clipping spread outside the channel (the filter is centered on the band).
  * The signal's peaks come down and its average power falls a little; the filter keeps the regrowth out of the
- * neighbours' channels, at the price of some of it staying in the channel (error in the constellation).
+ * neighbors' channels, at the price of some of it staying in the channel (error in the constellation).
  */
 export class CrestFactorReduction extends Stage {
     static override params: ParamSpec[] = [

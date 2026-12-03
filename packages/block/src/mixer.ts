@@ -17,8 +17,8 @@ import { ndarray, dt } from "@rsl/ndarray";
 export interface Spur { m: number; n: number; dbc: number }
 
 /**
- * Illustrative table for a generic double-balanced diode mixer (LO +7 dBm, RF -10 dBm). These values are
- * placeholders: replace them with the datasheet spur chart of the part being modelled.
+ * Illustrative table for a generic double-balanced diode mixer (LO +7 dBm, RF -10 dBm). The values are not from
+ * a particular part. To model one, pass its datasheet spur chart instead.
  */
 export const GENERIC_DBM_SPURS: Spur[] = [
     { m: 2, n: 1, dbc: -55 }, { m: -2, n: 1, dbc: -55 },
@@ -270,7 +270,7 @@ export class Mixer extends Block {
             name: "Mixer",
             summary: "Multiplies by an LO. Produces sum and difference products (a negative difference folds about 0 Hz and comes out inverted), feedthrough, LO leakage and spurs.",
             equations: ["f_out = n f_in + m f_LO", "f < 0  =>  band reflected to |f| and spectrally inverted (conjugated)", "spur level: (n-1) dB per dB of RF input relative to the wanted product"],
-            references: ["Generic double-balanced mixer spur chart (placeholder table, replace with datasheet)"],
+            references: ["Generic double-balanced mixer spur levels; not those of any particular part"],
         };
     }
 }

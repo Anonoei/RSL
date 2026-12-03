@@ -45,7 +45,7 @@ rsl.content.add({
       "lock": ["tx.powerDbm","path.distanceM"]
     },
     {
-      "id": "nvis",
+      "id": "shortwave",
       "level": "advanced",
       "title": "Shortwave circuit",
       "task": "A 100 W station sends on 20 MHz via the ionosphere, and nothing useful comes back. Choose a frequency that the layer reflects, with the least absorption, to bring the carrier-to-noise ratio at the receiver to at least 30 dB.",
@@ -94,7 +94,7 @@ rsl.content.add({
       "level": "advanced",
       "title": "Cell site in a city",
       "task": "A base station on 900 MHz serves a phone 3 km away in a large city. Raise the carrier-to-noise ratio at the phone to at least 38 dB without more transmitter power.",
-      "background": "In a city the path loss falls off faster than in free space, and the heights of both antennas matter: the Hata model puts them into the loss.",
+      "background": "In a city the path loss grows faster with distance than in free space, and the heights of both antennas matter: the Hata model puts them into the loss.",
       "hints": [
         "Click the path: the Hata loss is the loss in the city.",
         "Raise the base station's antenna height in the path block.",

@@ -15,7 +15,7 @@ import { ndarray, dt } from "@rsl/ndarray";
 /** single-sideband phase noise L(f): pairs of [offset Hz, dBc/Hz], increasing offset */
 export type PhaseNoiseMask = Array<[number, number]>;
 
-/** a typical PLL synthesizer (illustrative; replace with the datasheet profile of the LO being modelled) */
+/** a typical PLL synthesizer (illustrative; replace with the datasheet profile of the LO being modeled) */
 export const PLL_PHASE_NOISE: PhaseNoiseMask = [[100, -70], [1e3, -85], [10e3, -95], [100e3, -105], [1e6, -125], [10e6, -140]];
 /** a free-running dielectric resonator oscillator, as in a low-cost LNB (illustrative; use the datasheet) */
 export const DRO_PHASE_NOISE: PhaseNoiseMask = [[100, -30], [1e3, -55], [10e3, -80], [100e3, -100], [1e6, -120], [10e6, -135]];

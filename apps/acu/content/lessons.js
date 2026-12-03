@@ -45,7 +45,7 @@ rsl.content.add({
       "id": "peak",
       "title": "Peak the antenna",
       "tab": "antenna",
-      "task": "Peak the antenna on the satellite: get the beam centre to within a tenth of a beamwidth.",
+      "task": "Peak the antenna on the satellite: get the beam center to within a tenth of a beamwidth.",
       "background": "Gain falls off quickly beyond the half-power point. A tenth of a beamwidth costs about 0.1 dB, and the transmitter interlock only allows transmitting when the antenna is at its stored peak.",
       "hints": [
         "Acquire drives to the satellite and searches for its beacon; step-track then refines the peak by small moves.",
@@ -268,8 +268,8 @@ rsl.content.add({
       "id": "uplink",
       "title": "Bring up a clean carrier",
       "tab": "transmit",
-      "task": "Put up the assigned carrier, and only it, without any NOC violation: no mute, no intermodulation and no interference to the neighbours.",
-      "background": "The network operations centre limits what a station may radiate. Too much power compresses the transponder and the amplifier, and so creates intermodulation; too much cross-polarization interferes with the other polarization.",
+      "task": "Put up the assigned carrier, and only it, without any NOC violation: no mute, no intermodulation and no interference to the neighbors.",
+      "background": "The network operations center limits what a station may radiate. Too much power compresses the transponder and the amplifier, and so creates intermodulation; too much cross-polarization interferes with the other polarization.",
       "hints": [
         "Peak the antenna first and press Mark peak, under the beacon receiver on the Antenna page. The interlock keeps the transmitter muted until you do.",
         "Set carrier 1 to Carrier mode with the assigned uplink frequency, symbol rate and power, then press Transmit.",

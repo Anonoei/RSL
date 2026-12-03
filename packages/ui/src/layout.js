@@ -171,7 +171,7 @@ export function layout(o) {
 
     // ------------------------------------------------------------------ menus
     function widgetMenu(id, anchor) {
-        const at = M.find(state, id), n = M.neighbours(state, id), side = at.zone === "aside";
+        const at = M.find(state, id), n = M.neighbors(state, id), side = at.zone === "aside";
         popup(anchor, [
             { label: state.max === id ? "Restore" : "Maximize", run: () => api.maximize(state.max === id ? null : id) },
             { label: "Hide", run: () => apply(s => M.hide(s, id)) },

@@ -186,7 +186,7 @@ describe("rsl.block band filter and scenes", () => {
         const sp = p.spectrum({ nfft: 256 });
         assert.ok(sp.length >= 5);
         for (let i = 1; i < sp.length; i++) assert.ok(sp[i].freq[0] >= sp[i - 1].freq[0]);
-        assert.throws(() => p.power(10, "nope"), /no band labelled/);
+        assert.throws(() => p.power(10, "nope"), /no band labeled/);
     });
     it('should be chunk invariant through mixer and filter', () => {
         const build = () => {

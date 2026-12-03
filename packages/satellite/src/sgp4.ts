@@ -28,7 +28,7 @@ export function tleChecksum(line: string): number {
 export interface Sgp4Options {
     /** gravity constants; element sets are produced with WGS 72 */
     gravity?: "wgs72" | "wgs84";
-    /** "improved" (default) or "afspc" behaviour, as in the reference code */
+    /** "improved" (default) or "afspc" behavior, as in the reference code */
     mode?: "improved" | "afspc";
 }
 

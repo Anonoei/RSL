@@ -139,7 +139,7 @@ describe("mixer oscillator and I/Q flaws", () => {
         g.add("m", new block.Mixer({ ...quiet, ...mixer }), ["t"]);
         return g;
     };
-    /** the power (dBm) at a baseband frequency of the band centred on `fc`, from either path */
+    /** the power (dBm) at a baseband frequency of the band centered on `fc`, from either path */
     const sampled = (g, fc, f, n = 1 << 15) => {
         const p = g.probe("m", n);
         g.run(n, 4096);
@@ -166,7 +166,7 @@ describe("mixer oscillator and I/Q flaws", () => {
         near(analytic(graph(flaws), LO, 0), -26, 0.1);
     });
 
-    /** mean frequency (Hz) of the samples of the band centred on `fc` */
+    /** mean frequency (Hz) of the samples of the band centered on `fc` */
     const frequency = (g, fc) => {
         g.run(8192, 8192);
         const d = g.output("m").find((x) => Math.abs(x.meta.fc - fc) < 1).data.data;

@@ -26,7 +26,7 @@ export function geoLook(latDeg: number, lonDeg: number, satLonDeg: number, altM 
 }
 
 /**
- * Look angles to a satellite at `sat` = [x, y, z] metres in the station's frame: x toward the station's meridian
+ * Look angles to a satellite at `sat` = [x, y, z] meters in the station's frame: x toward the station's meridian
  * on the equator, y east, z north (an Earth-fixed frame rotated so the station longitude is 0, which is why
  * `lonDeg` does not enter). For a position in ordinary Earth-fixed coordinates use `lookEcef`.
  */

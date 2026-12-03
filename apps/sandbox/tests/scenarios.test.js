@@ -160,7 +160,7 @@ test("station reference: known bypasses never solve it", () => {
     const set = (d, id, params) => Object.assign(d.nodes.find((n) => n.id === id).params, params);
     const bypasses = {
         "LNB deleted": (d) => { d.nodes = d.nodes.filter((n) => n.id !== "lnb"); d.edges = d.edges.filter((e) => e.from !== "lnb" && e.to !== "lnb"); wire(d, "chan", "demod"); },
-        "error cancelled at the demodulator": (d) => set(d, "demod", { reference: "unconnected", oscillatorHz: 10.75e9, freeRunPpm: -50 }),
+        "error canceled at the demodulator": (d) => set(d, "demod", { reference: "unconnected", oscillatorHz: 10.75e9, freeRunPpm: -50 }),
         "meter fed from the source twice": (d) => wire(d, "src", "ber", 1),
         "equipment left out": (d) => wire(d, "chan", "agc"),
     };

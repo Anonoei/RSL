@@ -206,7 +206,7 @@ export type EqualizerMode = "cma" | "dd";
  * wrong decision feeds back and can cause a burst of errors.
  */
 export class Equalizer {
-    /** complex taps, interleaved; starts as a single centre spike */
+    /** complex taps, interleaved; starts as a single center spike */
     readonly taps: Float64Array;
     private line: Float64Array;
     private phase = 0;

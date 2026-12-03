@@ -10,7 +10,7 @@ publisher, ITU included, is affiliated with or endorses RSL.
 | **Excerpt** | Confirmed only from a search-result excerpt or a third-party copy; the original was not opened. |
 | **Test** | Checked against an independent calculation or published data by an automated test (file given). |
 | **Derived** | Standard algebra from the definitions; no external source consulted. |
-| **Illustrative** | A placeholder or modelling choice with no source. Replace it with real data before relying on it. |
+| **Illustrative** | A placeholder or modeling choice with no source. Replace it with real data before relying on it. |
 
 ## ITU handbooks
 
@@ -57,7 +57,7 @@ older. Where a newer edition drops something without replacing it, the older val
 Note: the Handbook's azimuth section assumes an orbit/Earth radius ratio of 6.63. The values above give 6.61; the
 library uses the latter.
 
-Not modelled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
+Not modeled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 
 ## Polarization
 
@@ -107,14 +107,14 @@ Not modelled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 | Monopole over a perfect plane | twice the directivity of the dipole of twice the length | image theory; [HDB-59](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-59-2014-PDF-E.pdf) eq. 38 (E = 300 √P / d mV/m, i.e. a gain of 3 for a short monopole) | Source; Test: `handbooks.test.js` |
 | Monopole over real ground | ideal pattern × (1 + Rv)/2 | far-field image approximation, no surface wave | Derived |
 | Antenna above ground | E(ψ) + R E(-ψ) exp(-j 2kh sin ψ); feed impedance change ignored | image theory; HDB-59 §3 (direct plus reflected ray) | Derived; test over a perfect ground |
-| Yagi pattern | parabolic main lobe, floored at the front-to-back ratio; default numbers | modelling choice | Illustrative |
+| Yagi pattern | parabolic main lobe, floored at the front-to-back ratio; default numbers | modeling choice | Illustrative |
 
 ## Ground
 
 | Item | Value or formula | Source | Status |
 |---|---|---|---|
 | Ground constants (sea, soils, ice) | table in `propagation/ground.ts`, intended for ≤ 30 MHz | [HDB-59](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-59-2014-PDF-E.pdf), the surfaces of the P.368 curves | Source |
-| Frequency dependence above 30 MHz | not modelled | [ITU-R P.527](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.527-3-199203-S!!PDF-E.pdf) (version 3 read) | |
+| Frequency dependence above 30 MHz | not modeled | [ITU-R P.527](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.527-3-199203-S!!PDF-E.pdf) (version 3 read) | |
 | Fresnel coefficients, ε = εr - j 60λσ | R = (sin ψ - C)/(sin ψ + C), C = √(ε - cos²ψ), divided by ε for vertical | [HDB-27](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-27-1996-PDF-E.pdf) §8.2.1.1, eq. 8.1; permittivity also HDB-59 eq. 39 | Source; Test: `handbooks.test.js`, `terrestrial.test.js` |
 
 ## External noise
@@ -124,7 +124,7 @@ Not modelled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 | Fam = c - d log f (MHz) | city 76.8/27.7, residential 72.5/27.7, rural 67.2/27.7, quiet rural 53.6/28.6, galactic 52.0/23.0 | [ITU-R P.372-18](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.372-18-202609-I!!PDF-E.pdf) (09/2026), eq. 17, Table 1; unchanged from P.372-13 | Source; Test |
 | City above 250 MHz | Fa = 44.3 - 12.3 log f (business areas, 200-900 MHz), 4.4 dB above the curve at the changeover | HDB-44 §8.3, eq. 8-24; [P.372-7](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.372-7-200102-S!!PDF-E.pdf) eq. 12 (2001). **Absent from P.372-13 and P.372-18**, which give no replacement; old measurements, no variability data | Source (older edition); Test |
 | Ranges flagged `approx` | below 0.3 MHz; above 900 (city), 250 (residential, rural), 100 (galactic), 30 MHz (quiet rural) | P.372-18 §6.1.1 (man-made 0.3-250 MHz) and the galactic section (up to about 100 MHz). Quiet rural is ionosphere-reflected noise, seen below the critical frequency; the 30 MHz limit is a choice | Source; quiet-rural limit Illustrative |
-| Applying Fa to any antenna as T0·10^(Fa/10) | P.372 refers it to a lossless reference antenna; direction dependence ignored | modelling choice | Illustrative |
+| Applying Fa to any antenna as T0·10^(Fa/10) | P.372 refers it to a lossless reference antenna; direction dependence ignored | modeling choice | Illustrative |
 | Receiver plus external noise | system noise figure f = fa - 1 + lc lt fr | HDB-44 §8.3, Table 8.1 | Test: `handbooks.test.js` |
 | Atmospheric noise (lightning) | Fam at 1 MHz as a Fourier series in latitude and longitude for six four-hour local time blocks per month; the frequency curve through Lucas and Harper's polynomials; linear interpolation of power between blocks; 10 kHz to 30 MHz, off above (negligible, [HDB-44](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-44-2002-OAS-PDF-E.pdf) §8.3) | the harmonized coefficient files and algorithm of the ITU-R P.372 reference implementation (`P372/Src/P372/Noise.c`), P.372-17 section 4 and Report 322 | Ported; plausible (Fam 40 to 85 dB at 1 MHz, falling with frequency, high in the tropical evening); **not compared with the reference program's output**. The hour is interpolated continuously, not in whole hours |
 | Climate at a site | R0.01 by the monthly method of P.837-7 Annex 1; wet refractivity by P.453-14 eq. 4 and 8; integrated water vapour from specific humidity; 0 deg C isotherm height h0 from the temperature profile, months weighted by precipitation (rain height h0 + 0.36 km, P.839-4). Annual means stand in for the medians of the Recommendations. Bilinear on a 1.5 or 3 degree grid | ERA5 1950-2025 monthly climatologies ([doi:10.5281/zenodo.24079220](https://doi.org/10.5281/zenodo.24079220), CC BY 4.0), by `tools/gen-climate.py`; **not** the digital maps of the Recommendations (see [THIRD-PARTY.md](../THIRD-PARTY.md)) | Derived; test: `climate.test.js` (plausibility). Compared once with the maps of P.837-7, P.839-4, P.453-13 and P.836-6, below 60 deg latitude, rms difference: rain 6 mm/h (mean 51), h0 0.5 km (3.5), N_wet 4.5 (81), vapour 2.2 kg/m² (26) |
@@ -157,7 +157,7 @@ Not modelled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 | Channel conditions | delay and spread of the ten presets | F.1487 Annex 3 | Source |
 | Polarization through the ionosphere | carried unchanged (no magneto-ionic rotation) | simplification | Illustrative |
 
-Not modelled: ground wave (P.368), ITU-R P.533 or IRI prediction, multiple-edge diffraction, Longley-Rice,
+Not modeled: ground wave (P.368), ITU-R P.533 or IRI prediction, multiple-edge diffraction, Longley-Rice,
 tropospheric scatter, sporadic E.
 
 ## Where the handbooks differ from the library
@@ -167,7 +167,7 @@ tropospheric scatter, sporadic E.
 | Man-made noise above 250 MHz | HDB-44's expression for city; residential and rural extrapolate the VHF curve (-9.3 dB at residential 900 MHz) and are tagged `approx` | HDB-44 §8.3 gives only business areas | Residential and rural noise is probably optimistic at UHF |
 | Okumura-Hata frequency limits | 150-1500 MHz (`hataValid`) | HDB-44 §4.1.1 says 100-1500 MHz; P.529-3 says its eq. 1 also holds up to 2 GHz within 20 km and states no lower limit; third-party copies of Hata say 150-1500 MHz | Left at 150-1500: bands outside are only tagged `approx` |
 | Okumura-Hata beyond 20 km | flagged invalid, formula extrapolated | HDB-44 §4.1.2.3 gives the P.529 distance exponent b for 20-100 km | Not implemented |
-| Man-made noise variability | median only | HDB-44 §8.3: deciles, and a later study's 9.7 dB upper and 7 dB lower | Not modelled |
+| Man-made noise variability | median only | HDB-44 §8.3: deciles, and a later study's 9.7 dB upper and 7 dB lower | Not modeled |
 | Polarization in cluttered land mobile paths | preserved | HDB-44 §7.6.1: cross-polar discrimination only 5-8 dB in urban areas at 900 MHz, about 18 dB at 35 MHz | Polarization error costs less in practice than shown |
 
 ## Methods in the handbooks that are not implemented
@@ -202,7 +202,7 @@ Typical values, matched at room temperature. `CABLES` in `packages/rf/src/compon
 
 f is in MHz and loss in dB per 100 ft. "RG" names cover many constructions: these are the named Belden parts.
 The custom cable defaults (3.9 dB/100 ft at 900 MHz, 94 % skin effect) follow LMR-400. Connectors, VSWR ripple,
-temperature coefficient and power handling are not modelled.
+temperature coefficient and power handling are not modeled.
 
 ## Noise, link budget and atmosphere
 
@@ -214,7 +214,7 @@ temperature coefficient and power handling are not modelled.
 | Combining C/N of uplink and downlink | 1/(c/n) = Σ 1/(c/n)i | Handbook §2.3.4.1, eq. 34 (linear transponder; a good approximation near saturation) | Source |
 | Sky noise from absorption | T = Tm (1 - 1/L) + T_in / L, Tm = 275 K | [ITU-R P.618-14](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.618-14-202308-I!!PDF-E.pdf) allows 275 K without local data; [HDB-27](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-27-1996-PDF-E.pdf) eq. 4.1 (its example uses 260 K); Handbook §7.2.1.2 uses 270 K. The cosmic background (about 3 K above 3 GHz) is **not** added here: include it in the antenna temperature | Source; Test: HDB-27 §4.4 example and the Handbook §7.2.1.2 table |
 | Gas, cloud, rain attenuation | entered by hand, or for a site of the catalog from the climate maps (`siteAttenuationDb`: P.618-14 rain, P.676 gases with the map's vapour) | ITU-R P.676, P.840, P.618 | |
-| Scintillation | first-order Gauss-Markov in dB | modelling choice | Illustrative |
+| Scintillation | first-order Gauss-Markov in dB | modeling choice | Illustrative |
 | Antenna temperatures, transponder and demo defaults | | | Illustrative |
 
 ## Components
@@ -234,7 +234,7 @@ temperature coefficient and power handling are not modelled.
 | LO phase-noise mask | `PLL_PHASE_NOISE` | | Illustrative |
 | Mixer noise | added at a wanted product: T = T0 (F - 1) g^2, F the noise figure, g^2 the conversion gain; F equals the conversion loss for a passive mixer | standard (Friis; a passive's noise figure is its loss at T0) | Derived; test (`block/tests/noise-accounting.test.js`) |
 | Noise of combined bands | noise temperatures add where bands add | noise powers of independent streams add | Test (`block/tests/noise-accounting.test.js`) |
-| Mixer spur table | `GENERIC_DBM_SPURS` | | Illustrative |
+| Mixer spur table | `GENERIC_DBM_SPURS`: spur levels for a generic double-balanced diode mixer, not from a datasheet | | Illustrative |
 | Phase noise realisation | noise streams at rates 4^k Hz, each shaped to the mask over [rate/32, rate/8] and interpolated, plus one at the sample rate; blocks sharing one oscillator share the lower streams | derived | Test: within 1 dB of the PLL and DRO masks at 1, 56 and 1000 MHz (`block/tests/phasenoise.test.js`) |
 | Converter input noise, quantization | input noise sigma = n LSB adds (n step)^2; quantization error white with step^2 / 12 per rail | standard model | Derived; test (`rf/tests/converter-flaws.test.js`) |
 | Dither | rectangular adds step^2/12, triangular 2 step^2/12, shaped is the rectangular one through (1 - z^-1); subtracting takes it out of an ADC's output | derived from the distributions | Derived; test |
@@ -326,7 +326,7 @@ floor rolls off with its filters.
 | Item | Value or method | Source | Status |
 |---|---|---|---|
 | DVB and CCSDS randomizers | 1 + x^14 + x^15; 1 + x^3 + x^5 + x^7 + x^8 | EN 302 307, CCSDS 131.0-B as implemented in RPPS | Test: `modem/tests/golden.test.js` (against RPPS) |
-| Self-synchronizing scramblers | delays 3, 20 (V.35) and 12, 17 (G3RUH) | RPPS `config/scramble/feedthrough`; the V.35 adverse-state detector is not modelled | Test: RPPS-scrambled data descrambles |
+| Self-synchronizing scramblers | delays 3, 20 (V.35) and 12, 17 (G3RUH) | RPPS `config/scramble/feedthrough`; the V.35 adverse-state detector is not modeled | Test: RPPS-scrambled data descrambles |
 | Convolutional code and puncturing | K = 7, 171/133 octal; DVB-S patterns, zero tail | EN 300 421 via RPPS definitions | Test: encoder against RPPS, all five rates |
 | Reed-Solomon | GF(256), 0x11D, first root alpha^0; (204,188), (255,223) | EN 300 421 via RPPS. (255,223) here uses the same field and roots, not the CCSDS dual basis | Test: (204,188) parity against RPPS; correction up to t |
 | Hamming(7,4), repetition, block interleaver | textbook | none | Derived; tested |
@@ -349,7 +349,7 @@ floor rolls off with its filters.
 
 | Item | Value or method | Source | Status |
 |---|---|---|---|
-| Locked LO phase noise | max(own mask, reference + 20 log10(f_LO / 10 MHz)) inside the loop bandwidth | standard multiplication rule; the PLL transfer shape is not modelled | Derived |
+| Locked LO phase noise | max(own mask, reference + 20 log10(f_LO / 10 MHz)) inside the loop bandwidth | standard multiplication rule; the PLL transfer shape is not modeled | Derived |
 | 10 MHz reference mask | -95 to -155 dBc/Hz | none | Illustrative |
 | Memoryless predistorter | numerical inverse of AM/AM, negated AM/PM | derived | Test: `rf/tests/modem-if.test.js` |
 | Memory polynomial, indirect learning | least squares | Ding et al. (2004), from background knowledge | Test: same file |
@@ -367,10 +367,10 @@ floor rolls off with its filters.
 | Free-running oven oscillator | 0.05 ppm | none | Illustrative |
 | Unit oscillators | the shared model (error, drift, phase noise, spurs), off unless set; the symbol clock follows the static error, not drift | choice | Test: `block/tests/reference.test.js` |
 | Own oscillator of an unreferenced unit | modem 2 ppm at 1.2 GHz, LNB 50 ppm at 10.75 GHz, up-converter muted (2 ppm if allowed to run) | none | Illustrative |
-| Behaviour on loss | free-run or mute, chosen per unit; real equipment differs | none | Illustrative |
+| Behavior on loss | free-run or mute, chosen per unit; real equipment differs | none | Illustrative |
 | 10 MHz source output, and the lowest level a unit locks to | 13 dBm out of a source, -5 dBm into a unit; a distribution amplifier adds its gain (limit 17 dBm) | none | Illustrative; test: `sandbox/tests/reference-wiring.test.js` |
 | Voltage window of a powered unit | works at 12 to 20 V (an LNB's 13 and 18 V), draws 0.3 A, damaged above 1.25 times the top or when reversed; a 22 kHz tone selects an LNB's high-band LO | none | Illustrative; test: `sandbox/tests/coax-power.test.js` |
-| Not modelled | lock and warm-up times, cable loss at 10 MHz and ripple on the supply, an LNB's polarization by 13 or 18 V | | |
+| Not modeled | lock and warm-up times, cable loss at 10 MHz and ripple on the supply, an LNB's polarization by 13 or 18 V | | |
 
 ## Passive parts, interference and atmosphere
 

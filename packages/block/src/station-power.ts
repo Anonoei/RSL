@@ -13,7 +13,7 @@ import { StationLike, StationState } from "./reference";
 
 /** what a cable carries besides its signal */
 export interface Coax {
-    /** the voltage on the centre conductor, V (negative: the wrong way round) */
+    /** the voltage on the center conductor, V (negative: the wrong way round) */
     dcV: number;
     /** the most current the supply gives, A */
     maxA: number;

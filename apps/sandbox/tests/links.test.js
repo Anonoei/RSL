@@ -16,7 +16,7 @@ const solves = (b, goal, max = 400) => {
 const FIX = {
     microwave: [["txant", "diameterM", 0.6], ["rxant", "diameterM", 0.6]],
     handheld: [["path", "rxHeightM", 15]],
-    nvis: [["tx", "fc", 12e6]],
+    shortwave: [["tx", "fc", 12e6]],
     groundwave: [["path", "ground", "sea"]],
     cell: [["path", "txHeightM", 100]],
     relay: [["lna", "nfDb", 2]],
@@ -71,7 +71,7 @@ test("the framing scenario: frames arrive but fail until the deframer is set lik
 });
 
 test("the carrier-to-noise reading is the signal over the noise in one symbol rate, and is nothing when there is no signal", () => {
-    const f = sb.LINK_FILES.find(x => x.id === "nvis"), b = sb.build(sb.linkScenario(f).doc);
+    const f = sb.LINK_FILES.find(x => x.id === "shortwave"), b = sb.build(sb.linkScenario(f).doc);
     for (let i = 0; i < 10; i++) b.step();
     assert.equal(sb.measure(b, "rxant", "cnDb"), null, "20 MHz is above the maximum usable frequency");
     b.setParam("tx", "fc", 12e6);
@@ -117,7 +117,7 @@ test("a link with relays is one chain; its goal is read at the last receiver, an
 });
 
 test("a goal can ask for the carrier-to-noise ratio in a bandwidth of its own", () => {
-    const s = sb.builtin("nvis"), c = s.lesson.goal.conditions[0];
+    const s = sb.builtin("shortwave"), c = s.lesson.goal.conditions[0];
     assert.deepEqual(sb.checkGoal(s.doc, { holdS: 1e-3, conditions: [{ ...c, bandwidthHz: 100 }] }), []);
     assert.match(sb.checkGoal(s.doc, { holdS: 1e-3, conditions: [{ ...c, bandwidthHz: -5 }] })[0], /above 0/);
     assert.match(sb.checkGoal(s.doc, { holdS: 1e-3, conditions: [{ ...c, metric: "powerDbm", bandwidthHz: 100 }] })[0], /only carrier/);

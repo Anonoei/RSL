@@ -87,11 +87,11 @@ rsl.content.add({
       "lesson": {
         "title": "Satellite link (bent pipe)",
         "task": "Follow one carrier from the ground transmitter, up through the satellite and down to the receiver. Then change the drive of the ground amplifier and see where the link first suffers.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. This is the whole chain of the RF demo: modulator, HPA, dish, uplink, transponder, downlink and receiver.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The chain is: modulator, power amplifier, dish, uplink, transponder, downlink and receiver.",
         "hints": [
           "Click the satellite's TWTA: its input and output show the compression.",
           "Raise the ground amplifier's gain and watch the matched filter's constellation.",
-          "Rain on the uplink is the atmosphere block's rain attenuation."
+          "To add rain on the uplink, set the rain attenuation of the atmosphere block."
         ]
       },
       "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":["twta"],"level":"basic"}
@@ -727,7 +727,7 @@ rsl.content.add({
       },
       "lesson": {
         "title": "Black box",
-        "task": "The block in the middle is a sealed LNB: its carrier comes out at the wrong frequency. Its 10 MHz reference is the only part you can reach. Put it right, so that the output sits at 1.25 GHz.",
+        "task": "The box is a sealed LNB, and its output carrier is at the wrong frequency. The only thing you can change is its 10 MHz reference. Get the output to 1.25 GHz.",
         "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. A black box hides what is inside, as a unit in a rack does: you judge it by its connections, and by the few settings and lamps on its front. The LNB brings 12 GHz down to 1.25 GHz with a local oscillator of 10.75 GHz, which it makes from the station's 10 MHz. Without the reference its oscillator runs on its own and the carrier comes out off frequency.",
         "hints": ["Click the box: the setting you can reach is the 10 MHz reference.","The lamp on the box shows whether it is locked."],
         "goal": {"holdS":0.005,"conditions":[{"kind":"refLocked","node":"lnb1_down"}]}
@@ -981,7 +981,7 @@ rsl.content.add({
       "lesson": {
         "title": "Mixer products and folding",
         "task": "Raise the LO above 14.25 GHz. The difference product goes negative, folds about 0 Hz and comes out spectrally inverted. Then narrow the filter on the product that you want.",
-        "hints": ["Click the mixer: the spectrum shows every product.","Set the filter's centre to the difference frequency and its bandwidth to 40 MHz."]
+        "hints": ["Click the mixer: the spectrum shows every product.","Set the filter's center to the difference frequency and its bandwidth to 40 MHz."]
       },
       "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":[],"level":"basic"}
     },
@@ -1062,7 +1062,7 @@ rsl.content.add({
         "title": "HF skywave",
         "task": "Raise the frequency past the maximum usable frequency (MUF): the signal escapes into space. Go lower and daytime absorption grows. Turn on fading to see multipath.",
         "hints": [
-          "The skywave block has the MUF and the absorption as settings.",
+          "In the skywave block, the layer's critical frequency sets the MUF. The sunspot number and solar zenith angle set the absorption.",
           "The channel block's condition setting selects an ITU-R F.1487 fading profile."
         ]
       },

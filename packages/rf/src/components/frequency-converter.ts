@@ -120,7 +120,7 @@ export class Converter extends Block {
         return oscillatorSpec(this.params, this.num("loHz"),
             { ref, seed: this.loSeed, refLoopHz: this.num("refLoopHz"), refNoiseDb: this.num("refNoiseDb"), pll: this.mask });
     }
-    /** the LO phase-noise mask in force: its own (also while not modelled), or floored by the external reference */
+    /** the LO phase-noise mask in force: its own (also while not modeled), or floored by the external reference */
     effectiveMask(): PhaseNoiseMask {
         return oscillatorSpec({ ...this.params, phaseNoise: true }, this.lo(),
             { ref: this.status(), seed: 0, refLoopHz: this.num("refLoopHz"), refNoiseDb: this.num("refNoiseDb"), pll: this.mask }).mask!;
@@ -205,7 +205,7 @@ export class Converter extends Block {
             name: up_name(this),
             summary: "Translates by an LO. Adds LO phase noise, a static frequency error, conversion gain and noise. LO above the input folds about 0 Hz and inverts the spectrum.",
             equations: ["f_out = f_in +/- f_LO(1 + ppm 1e-6)", "S_phi(f) = 2 L(f)  [rad^2/Hz]", "sigma_phi^2 = 2 integral L(f) df"],
-            references: ["Phase noise mask is illustrative; use the LO datasheet profile"],
+            references: ["The default phase-noise mask is a typical synthesizer, not a particular part"],
         };
     }
 }

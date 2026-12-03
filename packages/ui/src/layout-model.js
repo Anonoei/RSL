@@ -138,8 +138,8 @@ export function setWeights(state, id, weights) {
     return s;
 }
 
-/** the neighbours that the menu actions need: the widget above and below, by row */
-export function neighbours(state, id) {
+/** the neighbors that the menu actions need: the widget above and below, by row */
+export function neighbors(state, id) {
     const at = find(state, id);
     if (!at) return {};
     const rows = state.zones[at.zone], i = rows.indexOf(at.row);

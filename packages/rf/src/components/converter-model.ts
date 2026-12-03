@@ -78,8 +78,8 @@ export class Curve {
     readonly elements: Float64Array;
     constructor(readonly bits: number, inlLsb: number, dnlLsb: number, elementPct: number, dem: Dem, seed: number) {
         const n = 2 ** bits;
-        if (dnlLsb > 0 && bits > 16) throw new Error("DNL is modelled up to 16 bits");
-        if (elementPct > 0 && bits > 10) throw new Error("unit-element mismatch is modelled up to 10 bits");
+        if (dnlLsb > 0 && bits > 16) throw new Error("DNL is modeled up to 16 bits");
+        if (elementPct > 0 && bits > 10) throw new Error("unit-element mismatch is modeled up to 10 bits");
         this.err = new Float64Array(inlLsb > 0 || dnlLsb > 0 || elementPct > 0 ? n : 0);
         this.elements = new Float64Array(elementPct > 0 ? n - 1 : 0);
         if (!this.err.length) return;

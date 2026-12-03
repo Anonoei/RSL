@@ -54,7 +54,7 @@ function famBlock(month: number, block: number, latRad: number, lonRad: number, 
     return { fa, du: v[0]!, dl: v[1]! };
 }
 
-/** frequency above which atmospheric noise is not modelled (it is negligible there), Hz */
+/** frequency above which atmospheric noise is not modeled (it is negligible there), Hz */
 export const ATMOSPHERIC_NOISE_MAX_HZ = 30e6;
 
 /**

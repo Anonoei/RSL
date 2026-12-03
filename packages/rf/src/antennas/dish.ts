@@ -38,7 +38,7 @@ export function dishPatternDbi(diameterM: number, freqHz: number, efficiency: nu
 }
 
 /**
- * Dish antenna (transmit and receive behaviour: `AntennaBase`). The receive noise temperature is the antenna's own
+ * Dish antenna (transmit and receive behavior: `AntennaBase`). The receive noise temperature is the antenna's own
  * (spillover) plus the sky temperature reported by the path.
  *
  * `pattern`:

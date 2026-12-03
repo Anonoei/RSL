@@ -41,7 +41,7 @@ export class Coupler extends FlatLoss {
         return (this.params.port === "coupled" ? this.num("couplingDb") : -toDb(1 - k)) + this.num("excessDb");
     }
     describe(): Description {
-        return { name: "Directional coupler", summary: "Taps a small fraction of the power for monitoring; the through path loses what was taken plus its own loss. Directivity (leakage of the reverse wave) is not modelled.",
+        return { name: "Directional coupler", summary: "Taps a small fraction of the power for monitoring; the through path loses what was taken plus its own loss. Directivity (leakage of the reverse wave) is not modeled.",
             equations: ["coupled: L = C + L_excess", "through: L = -10 log10(1 - 10^(-C/10)) + L_excess"] };
     }
 }

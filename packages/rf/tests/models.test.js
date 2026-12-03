@@ -479,15 +479,15 @@ describe("sample clocks and digital oscillators", () => {
                 else g.add("u", new rf.Duc({ ifHz: 4e6 }), ["t"]).add("x", new rf.Ddc({ ifHz: 4e6, bandwidthHz: 6e6, spurHz: 1e6, spurDbc: -30 }), ["u"]);
                 return g;
             };
-            // both put the carrier at 4 MHz: the DUC's band is centred on 0 Hz, the DDC's on the carrier
-            const centre = kind === "Duc" ? 4e6 : 0;
+            // both put the carrier at 4 MHz: the DUC's band is centered on 0 Hz, the DDC's on the carrier
+            const center = kind === "Duc" ? 4e6 : 0;
             const g = make(), p = g.probe("x", 2 ** 15);
             g.run(2 ** 15, 4096);
             const s = p.psd({ nfft: 4096 });
             const sampled = (f) => s.freq.reduce((a, v, k) => a + (Math.abs(v - f) < 3e4 ? 10 ** (s.dbmPerHz[k] / 10) : 0), 0);
             near(db(sampled(5e6) / sampled(4e6)), -30, 0.7, `${kind} sampled`);
             const total = block.psdTotal(make().spectrum(512).get("x")[0]), analytic = (f) => total[256 + Math.round(f / 16e6 * 512)];
-            near(db(analytic(centre + 1e6) / analytic(centre)), -30, 0.7, `${kind} analytic`);
+            near(db(analytic(center + 1e6) / analytic(center)), -30, 0.7, `${kind} analytic`);
         }
     });
     it("both paths agree on clock phase noise, and say it is approximate", () => {

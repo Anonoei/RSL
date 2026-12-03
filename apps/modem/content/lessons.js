@@ -175,7 +175,7 @@ rsl.content.add({
       "base": {"chan.esn0Db":25},
       "live": {"shp.shape":"rect"},
       "a": {"shp.shape":"rrc"},
-      "background": "Each symbol is sent as a pulse, and the pulse's shape sets the spectrum. A channel is shared, so power outside your own slot interferes with your neighbours. A symbol should also not disturb the others at the instants the receiver samples.",
+      "background": "Each symbol is sent as a pulse, and the pulse's shape sets the spectrum. A channel is shared, so power outside your own slot interferes with your neighbors. A symbol should also not disturb the others at the instants the receiver samples.",
       "task": "Keep the transmit spectrum within about (1 + roll-off) x symbol rate, like run A, with a roll-off of at most 0.5 and MER above 20 dB.",
       "hints": [
         "Look at the Pulse shaping spectrum: rectangular pulses spill power far outside the channel.",
@@ -260,7 +260,7 @@ rsl.content.add({
       "base": {"link.code":"conv 1/2","chan.burstSymbols":40,"chan.burstPeriod":1800},
       "live": {"link.interleaveDepth":1},
       "a": {"link.interleaveDepth":64},
-      "background": "Short dropouts wipe out runs of neighbouring coded bits. A convolutional code repairs scattered errors well, but not long runs of them.",
+      "background": "Short dropouts wipe out runs of neighboring coded bits. A convolutional code repairs scattered errors well, but not long runs of them.",
       "task": "Get Bit errors to 0 without changing the dropouts or the code.",
       "hints": [
         "Look at the error marks at Bit errors: they come in clumps.",
@@ -287,7 +287,7 @@ rsl.content.add({
       "base": {"link.modulation":"16qam","pa.model":"saleh","pa.ibo":12,"chan.esn0Db":52},
       "live": {"pa.linearizer":false},
       "a": {"pa.linearizer":true},
-      "background": "A travelling-wave-tube amplifier compresses and rotates the large peaks of a signal. The spectrum regrows into neighbouring channels and the constellation warps. Input backoff drives the tube more gently, at the cost of output power.",
+      "background": "A traveling-wave-tube amplifier compresses and rotates the large peaks of a signal. The spectrum regrows into neighboring channels and the constellation warps. Input backoff drives the tube more gently, at the cost of output power.",
       "task": "Raise MER above 30 dB while keeping the input backoff at 12 dB (allow a few seconds for MER to settle).",
       "hints": [
         "Look at the AM/AM and AM/PM curves at Power amplifier: the output is neither straight nor free of phase shift.",
@@ -316,7 +316,7 @@ rsl.content.add({
       "base": {"link.modulation":"16qam","filt.bandwidthHz":7000000,"filt.order":4,"filt.edgeDelayNs":300,"chan.esn0Db":30},
       "live": {"eq.enabled":false},
       "a": {"eq.enabled":true},
-      "background": "The channel filter is barely wider than the signal, and delays the band edges more than the center, as satellite multiplexer filters do. Each symbol smears into its neighbours.",
+      "background": "The channel filter is barely wider than the signal, and delays the band edges more than the center, as satellite multiplexer filters do. Each symbol smears into its neighbors.",
       "task": "Get Bit errors to 0 and MER above 20 dB without changing the channel filter.",
       "hints": [
         "Noise is not the problem: Es/N0 is 30 dB. Compare the constellation with run A.",

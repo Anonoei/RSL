@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* The page frame: the header's behaviour, and the run loop. */
+/* The page frame: the header's behavior, and the run loop. */
 import { aboutDialog } from "./about.js";
 import { element } from "./dom.js";
 

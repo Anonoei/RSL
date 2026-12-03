@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import * as sb from "../dist/sandbox.esm.js";
 
 test("the content files list the sandbox's scenarios in order", () => {
-    assert.deepEqual(sb.builtinList().map((s) => s.id), ["link", "transmit", "uplink", "receive", "modem", "dvbs2", "reference", "wiring", "blackbox", "interference", "framing", "mixer", "vhf", "hf", "microwave", "handheld", "nvis", "groundwave", "cell", "relay", "free"]);
+    assert.deepEqual(sb.builtinList().map((s) => s.id), ["link", "transmit", "uplink", "receive", "modem", "dvbs2", "reference", "wiring", "blackbox", "interference", "framing", "mixer", "vhf", "hf", "microwave", "handheld", "shortwave", "groundwave", "cell", "relay", "free"]);
 });
 
 const scenario = (id) => ({ ...sb.builtin("mixer"), id });

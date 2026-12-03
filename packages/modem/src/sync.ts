@@ -220,7 +220,7 @@ export class Equalizer extends Stage {
     describe(): Description {
         return {
             name: "Equalizer",
-            summary: "A filter that adapts to undo the channel's echoes, ripple and group delay, which otherwise smear neighbouring symbols into each other. CMA works blind from the symbol magnitudes; decision-directed LMS is finer once the carrier is locked. Feedback taps (a decision-feedback equalizer) cancel trailing echoes without boosting noise, but a wrong decision feeds back.",
+            summary: "A filter that adapts to undo the channel's echoes, ripple and group delay, which otherwise smear neighboring symbols into each other. CMA works blind from the symbol magnitudes; decision-directed LMS is finer once the carrier is locked. Feedback taps (a decision-feedback equalizer) cancel trailing echoes without boosting noise, but a wrong decision feeds back.",
             equations: ["y = w^T x - b^T d (feedback taps b on the last decisions d; none unless set)", "CMA: w <- w - mu (|y|^2 - R) y x*", "DD: w <- w - mu (y - decision) x*"],
             references: ["Godard, D. (1980) IEEE Trans. Comm. 28"],
         };

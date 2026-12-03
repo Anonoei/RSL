@@ -200,7 +200,7 @@ export function clearSlots(sat: Satellite, pol: Pol): Slot[] {
 }
 
 /** acceptance limits of the (fictional) network operations center */
-export const NOC_LIMITS = { xpdDb: 30, circularXpdDb: 27, minIboDb: 3, neighbourCiDb: 25, spuriousDbc: -30 };
+export const NOC_LIMITS = { xpdDb: 30, circularXpdDb: 27, minIboDb: 3, neighborCiDb: 25, spuriousDbc: -30 };
 
 export interface NocCarrier {
     index: number;
@@ -215,7 +215,7 @@ export interface NocCarrier {
 
 export interface NocReport {
     carriers: NocCarrier[];
-    neighbours: { satId: string; name: string; ciDb: number }[];
+    neighbors: { satId: string; name: string; ciDb: number }[];
     transmitter: Transmitter;
     xpdLimitDb: number;
     violations: string[];
@@ -253,7 +253,7 @@ export function nocReport(ctx: UplinkContext, u: UplinkSettings, tx: Transmitter
     }
     if (tx.imDbc > NOC_LIMITS.spuriousDbc) violations.push(`transmitter intermodulation ${tx.imDbc.toFixed(1)} dBc: back off`);
 
-    const neighbours: NocReport["neighbours"] = [];
+    const neighbors: NocReport["neighbors"] = [];
     for (const other of ctx.satellites) {
         let worst = Infinity;
         for (const h of hits.filter(h => h.satId === other.id && !own.has(h.tpId))) {
@@ -268,8 +268,8 @@ export function nocReport(ctx: UplinkContext, u: UplinkSettings, tx: Transmitter
             }
         }
         if (worst === Infinity) continue;
-        neighbours.push({ satId: other.id, name: other.name, ciDb: worst });
-        if (worst < NOC_LIMITS.neighbourCiDb) violations.push(`interfering with ${other.name}: C/I ${worst.toFixed(1)} dB`);
+        neighbors.push({ satId: other.id, name: other.name, ciDb: worst });
+        if (worst < NOC_LIMITS.neighborCiDb) violations.push(`interfering with ${other.name}: C/I ${worst.toFixed(1)} dB`);
     }
-    return { carriers, neighbours: neighbours.sort((a, b) => a.ciDb - b.ciDb), transmitter: tx, xpdLimitDb: xpdLimit, violations };
+    return { carriers, neighbors: neighbors.sort((a, b) => a.ciDb - b.ciDb), transmitter: tx, xpdLimitDb: xpdLimit, violations };
 }

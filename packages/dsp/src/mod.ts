@@ -31,7 +31,7 @@ export function map_bits(symbols: ArrayLike<number> | ndarray, points: number, s
 
 // ---- constellations -------------------------------------------------------
 
-/** Gray-labelled constellation with unit average power. points[2*label], points[2*label+1] = I, Q. */
+/** Gray-labeled constellation with unit average power. points[2*label], points[2*label+1] = I, Q. */
 export interface Constellation {
     name: string;
     bitsPerSymbol: number;
