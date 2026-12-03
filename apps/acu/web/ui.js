@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /* The console: wires controls to a `Acu.Simulator` and redraws it. All behavior lives in the package. */
 (function () {
-    const { $ } = rsl.ui, P = { ...AcuPlots, spectrum: AcuPlots.analyzer, timed: rsl.ui.timed };
+    const { $ } = rsl.ui, P = { ...AcuPlots, timed: rsl.ui.timed };
     rsl.ui.header({ title: "RSL ACU", pick: { id: "lesson", label: "Lesson" }, layout: true, time: "simulated", run: `<span id="clock"></span>` });
     // Time: simulated seconds per real second (an older address called it `rate`); about 12 updates a second
     const pace = rsl.ui.pace({ times: [1, 2, 5, 10, 30], time: 1, rate: 12, legacy: (q) => (q.has("rate") ? Number(q.get("rate")) : null) });
@@ -17,7 +17,7 @@
     const marked = () => ({ ...lesson, highlight: [...highlight] });
     const shows = (item, level = levels.level) => Acu.shows(marked(), level, item);
     const pages = () => Acu.STEPS.filter((id) => id === askedTab || Acu.pagesFor(marked(), levels.level).includes(id));
-    let sim, beaconLevels = [], tick = 0, logShown = "", picks = [], signalKeys = null;
+    let sim, falls = { key: "", rows: [], times: [] }, margins = { key: "", points: [] }, beaconLevels = [], tick = 0, logShown = "", picks = [], signalKeys = null;
     let page, peak = "beacon", values, locks = new Set(), highlight = new Set(), tracker = null, lesson, scenario, ready = false;
 
     const num = (id) => Number($(id).value);
@@ -58,6 +58,7 @@
         window.sim = sim;
         sim.acu.speed = $("speed").value;
         beaconLevels = [];
+        falls.key = margins.key = "";
         logShown = "";
         if (tracker) tracker.reset();
         signalKeys = null;
@@ -208,9 +209,43 @@
         });
         let freq = Array.from(t.freq, shown), dbm = Array.from(t.dbm);
         if (freq[0] > freq[freq.length - 1]) { freq.reverse(); dbm.reverse(); }
-        P.spectrum($("spectrum"), { freq, dbm },
-            { center: num("center") * 1e6, span: num("span"), ref: num("ref"), perDiv: num("perdiv"), marks,
-              title: `Port ${$("port").value}   RBW ${num("rbw") >= 1e6 ? num("rbw") / 1e6 + " MHz" : num("rbw") / 1e3 + " kHz"}` });
+        const title = `Port ${$("port").value}   RBW ${num("rbw") >= 1e6 ? num("rbw") / 1e6 + " MHz" : num("rbw") / 1e3 + " kHz"}`;
+        if ($("display").value === "waterfall") return drawWaterfall(freq, dbm, title);
+        const ref = num("ref"), perDiv = num("perdiv");
+        rsl.ui.showView($("spectrum"), { type: "spectrum", title, segments: [{ freq, dbmPerHz: dbm }], outlines: marks, ylabel: "dBm/RBW",
+            yRange: [ref - 10 * perDiv, ref], ystep: perDiv, base: num("span") >= 5e6 ? 0 : Math.round(num("center")) * 1e6 });
+    }
+
+    /** the analyzer's sweeps stacked in time; a changed setting starts again */
+    function drawWaterfall(freq, dbm, title) {
+        const key = `${title}|${freq[0]}|${freq.at(-1)}`;
+        if (key !== falls.key) falls = { key, rows: [], times: [] };
+        // one row per moment: a redraw for another reason replaces the newest
+        if (falls.times.at(-1) === sim.timeS) { falls.rows.pop(); falls.times.pop(); }
+        falls.rows.push(dbm); falls.times.push(sim.timeS);
+        if (falls.rows.length > 150) { falls.rows.shift(); falls.times.shift(); }
+        rsl.ui.showView($("spectrum"), { type: "waterfall", title: `${title}   waterfall`, level: "dBm/RBW", freq, cols: freq.length,
+            rows: falls.rows.length, values: falls.rows.flat(), spanS: Math.max(1, sim.timeS - falls.times[0]) });
+    }
+
+    /** the selected signal's margin, noted as time passes */
+    function sampleMargin() {
+        const t = transponder(), on = signalList(sim.signals(t.id)), margin = on ? sim.marginDb(on) : null;
+        const key = `${sim.acu.selected}|${t.id}|${$("signal").value}`;
+        if (key !== margins.key) margins = { key, points: [] };
+        margins.points.push({ t: sim.timeS, db: margin });
+        if (margins.points.length > 600) margins.points.shift();
+    }
+
+    function drawMargin() {
+        const had = margins.points.filter((p) => p.db !== null);
+        if (had.length < 2) return P.constellation($("constellation"), null, "no modulated carrier yet");
+        // far below need is simply lost: the scale stays with the fades
+        const x = had.map((p) => p.t - sim.timeS), y = had.map((p) => Math.max(-10, p.db)), first = Math.min(x[0], -10);
+        const locked = Math.round(100 * y.filter((v) => v >= 0).length / y.length);
+        rsl.ui.showView($("constellation"), { type: "line", title: `Margin: locked ${locked} % of the time`, xlabel: "seconds ago", ylabel: "dB above need",
+            xRange: [first, 0], yRange: [Math.min(-3, ...y) - 1, Math.max(3, ...y) + 4],
+            series: [{ x, y, name: "margin" }, { x: [first, 0], y: [0, 0], name: "needed", reference: true }] });
     }
 
     function drawCloseUp() {
@@ -301,6 +336,7 @@
         const t = transponder();
         $("tpinfo").textContent = `uplink ${mhz(t.uplinkHz).toFixed(1)} MHz ${t.uplinkPol}, ${t.carriers.length} carriers, gain step ${t.padDb} dB`;
         if (!visible("constellation") && !visible("readouts")) return;
+        if ($("rxview").value === "margin") drawMargin();
         const f = sim.figures(t.downlinkHz);
         const on = signalList(sim.signals(t.id));
         const station = [["Station"], ["G/T", db(f.gOverTDbK, "dB/K")], ["System noise temperature", `${f.systemTempK.toFixed(0)} K`],
@@ -309,14 +345,14 @@
         if (on) {
             const q = sim.carrierQuality(on), d = sim.demodulate(on);
             const STATE = { locked: ["Locked, quasi error free", "good"], errors: ["Locked, decoder failing", "warn"], unlocked: ["No lock", "bad"] };
-            P.constellation($("constellation"), d, d ? `${d.modcod.name}: ${STATE[d.state][0]}` : "unmodulated carrier");
+            if ($("rxview").value !== "margin") P.constellation($("constellation"), d, d ? `${d.modcod.name}: ${STATE[d.state][0]}` : "unmodulated carrier");
             if (d) rows.push(["Demodulator"], ["State", STATE[d.state][0], STATE[d.state][1]], [`Margin (needs ${d.modcod.esn0Db} dB)`, db(d.marginDb), STATE[d.state][1]],
                 ["Error ratio before decoding", d.ber < 1e-12 ? "< 1e-12" : d.ber.toExponential(1)]);
             rows.push(["Carrier budget"], ["Carrier level", db(q.carrierDbm, "dBm")], ["C/N0", db(q.cn0DbHz, "dBHz")], ["C/(N+I), Es/(N0+I0)", db(q.cnTotalDb)],
                 ["Downlink thermal C/N", db(q.cnDownDb)], ["Relayed uplink C/N", db(q.cnUpDb)], ["C/IM", db(q.cimDb)], ["C/XPI", db(q.cxpiDb)],
                 ["C/ASI", db(q.casiDb)], ["C/I co-channel", db(q.cciDb)], ["Transponder pedestal rise", db(q.pedestalDb)]);
         } else {
-            P.constellation($("constellation"), null, "no carrier on air");
+            if ($("rxview").value !== "margin") P.constellation($("constellation"), null, "no carrier on air");
             const r = sim.received(), relay = r.components.find((c) => c.tpId === t.id && c.kind === "relay");
             rows.push(["No carrier on air"], ["Transponder pedestal rise", db(relay ? 10 * Math.log10(1 + relay.x / r.noise) : 0)]);
         }
@@ -706,12 +742,15 @@
             else { const o = sim.sky.find((s) => s.id === near.id); sim.acu.say(`${o.name} has no ${sim.band.name}-band payload; change band to receive it`); }
         };
         $("signal").onchange = drawLink;
+        // the canvases the shared views draw on: pointer read-out, markers and hold
+        rsl.ui.wireCanvas($("spectrum")); rsl.ui.wireCanvas($("constellation"));
+        $("rxview").onchange = () => { $("constellation").shown = undefined; drawLink(); };
         $("rxpol").onchange = () => {
             sim.acu.rxPol = $("rxpol").value; sim.touch(); beaconLevels = []; transponderList(); sample(); redrawAll();
         };
         $("satname").onclick = () => { if (!expert()) showPage("antenna"); };
         // a changed analyzer or close-up setting shows at once
-        for (const x of ["port", "center", "span", "rbw", "avg", "ref", "perdiv", "lband", "zoom"]) $(x).addEventListener("change", () => draw());
+        for (const x of ["display", "port", "center", "span", "rbw", "avg", "ref", "perdiv", "lband", "zoom"]) $(x).addEventListener("change", () => draw());
         $("drive").onclick = () => sim.acu.gotoTarget();
         $("speed").onchange = () => { sim.acu.speed = $("speed").value; };
         $("stop").onclick = $("stop2").onclick = () => sim.acu.abort();
@@ -790,7 +829,7 @@
         rsl.ui.clock({
             time: pace.time, updates: pace.updates, slice: () => 0.25, paused: () => false, busy: () => false,
             // the readouts change slowly and cost more: every fourth update
-            advance, draw: () => { sample(); draw(); if (++tick % 4 === 0) { drawLink(); drawUplink(); } }, report: (text) => { $("achieved").textContent = text; },
+            advance, draw: () => { sample(); sampleMargin(); draw(); if (++tick % 4 === 0) { drawLink(); drawUplink(); } }, report: (text) => { $("achieved").textContent = text; },
         });
     }
     rsl.content.apply(Acu.addContent);

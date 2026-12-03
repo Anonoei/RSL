@@ -14,6 +14,12 @@ const requestRedraw = (canvas) => { canvas.pending ||= requestAnimationFrame(() 
 export function plotCard(parent, className = "") {
     const card = element("div", "", `card ${className}`.trim()), canvas = document.createElement("canvas");
     card.appendChild(canvas); parent.appendChild(card);
+    wireCanvas(canvas, card);
+    return card;
+}
+
+/** gives a page's own canvas the pointer read-out and the spectrum's markers and hold that a plot card's has */
+export function wireCanvas(canvas, card = canvas.parentElement) {
     canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); pointers.set(canvas, { x: e.clientX - r.left, y: e.clientY - r.top }); requestRedraw(canvas); };
     canvas.onpointerleave = () => { pointers.delete(canvas); requestRedraw(canvas); };
     // on a spectrum: a click places a marker, a double click holds. A card that does something on a click keeps it
@@ -24,7 +30,6 @@ export function plotCard(parent, className = "") {
         else if (e.detail === 1 && canvas.frequencyAt(x) !== null) a.mark(canvas.frequencyAt(x));
         requestRedraw(canvas);
     };
-    return card;
 }
 
 /** draws `view` on a card's canvas, with `other` (the pinned run) behind it */

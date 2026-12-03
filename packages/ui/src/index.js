@@ -11,7 +11,7 @@ export { layout, layoutModel } from "./layout.js";
 export { studentsList, studentsPanel } from "./students.js";
 export { contentButton } from "./content.js";
 export { openMenu, closeMenu } from "./menu.js";
-export { plotCard, showView, showSlot, cardList, fillGrid, onFrame, onScreen } from "./view-grid.js";
+export { plotCard, wireCanvas, showView, showSlot, cardList, fillGrid, onFrame, onScreen } from "./view-grid.js";
 export { readingsTable, truthTable, setHtml, keyValues } from "./readings.js";
 export { warmer } from "./warm.js";
 export { levelControl, resolveLevel } from "./level.js";

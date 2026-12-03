@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* Canvas plots for the antenna console: analyzer, beacon strip, sky, pattern cut, footprint, belt, constellation. */
+/* Canvas plots of the antenna console's own (the analyzer is the shared spectrum view): beacon strip, sky, pattern cut, footprint, belt, constellation. */
 (function () {
     const { css, niceStep, setup: baseSetup } = rsl.ui;
 
@@ -41,24 +41,6 @@
             pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
         }
         ctx.stroke();
-    }
-
-    /** trace: {freq (Hz), dbm}; marks: [{lo, hi, label}] drawn as published channel outlines */
-    function analyzer(canvas, trace, o) {
-        const { ctx, w, h } = setup(canvas);
-        const scale = o.span >= 5e6 ? [1e6, "MHz"] : [1e3, "kHz"], base = o.span >= 5e6 ? 0 : Math.round((o.center) / 1e6) * 1e6;
-        const xs = Array.from(trace.freq, (f) => (f - base) / scale[0]);
-        const a = axes(ctx, w, h, [xs[0], xs[xs.length - 1]], [o.ref - 10 * o.perDiv, o.ref], { ystep: o.perDiv });
-        for (const k of o.marks || []) {
-            const x0 = a.X((k.lo - base) / scale[0]), x1 = a.X((k.hi - base) / scale[0]);
-            if (x1 < a.m.l || x0 > a.m.l + a.pw) continue;
-            ctx.fillStyle = css("--mark"); ctx.fillRect(x0, a.m.t + a.ph - 14, x1 - x0, 14);
-            if (x1 - x0 > 34) { ctx.fillStyle = css("--dim"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k.label, (x0 + x1) / 2, a.m.t + a.ph - 7); }
-        }
-        line(ctx, a, xs, trace.dbm, css("--accent"));
-        ctx.fillStyle = css("--fg"); ctx.textAlign = "left"; ctx.textBaseline = "top";
-        ctx.fillText(`${o.title}   axis ${scale[1]}${base ? ` from ${(base / 1e6).toFixed(0)} MHz` : ""}   dBm/RBW`, a.m.l + 6, a.m.t + 4);
-        a.done();
     }
 
     function strip(canvas, history, predicted) {
@@ -209,5 +191,5 @@
         ctx.fillStyle = css("--fg"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(message, a.m.l + 6, a.m.t + 4);
     }
 
-    window.AcuPlots = { analyzer, strip, sky, pattern, map, belt, constellation };
+    window.AcuPlots = { strip, sky, pattern, map, belt, constellation };
 })();

@@ -14,6 +14,7 @@ import {
 import { Component, Port, Received, IntermodCache, computeDownlink } from "./link/downlink";
 import { SpectrumSettings, bandPower, noisyDbm, spectrum, quality } from "./link/receivers";
 import { demodulate } from "./link/modem";
+import { modcod } from "./scenario/modcod";
 import { Acu, Plant } from "./control/acu";
 import { Operations } from "./operations";
 import type { Action } from "./operations";
@@ -287,13 +288,24 @@ export class Simulator implements Plant {
         return component ? { component, ...quality(this.received(), component, "X") } : null;
     }
 
-    /** demodulate a modulated signal; null for an unmodulated one */
-    demodulate(component: Component) {
+    /** the modcod a signal is sent with; null for an unmodulated one */
+    private modcodOf(component: Component): string | null {
         const name = component.kind === "uplink" ? (this.uplink.carriers[component.uplink!]?.mode === "carrier" ? this.uplink.carriers[component.uplink!]!.modcod : "CW")
             : this.satellites.find(s => s.id === component.satId)?.transponders.find(t => t.id === component.tpId)
                 ?.carriers.find(c => c.id === component.carrierId)?.modcod;
-        if (!name || name === "CW") return null;
-        return demodulate(name, quality(this.received(), component, "X").cnTotalDb, this.rng);
+        return !name || name === "CW" ? null : name;
+    }
+
+    /** demodulate a modulated signal; null for an unmodulated one */
+    demodulate(component: Component) {
+        const name = this.modcodOf(component);
+        return name ? demodulate(name, quality(this.received(), component, "X").cnTotalDb, this.rng) : null;
+    }
+
+    /** how far a modulated signal is above what its modcod needs, without drawing symbols; null for an unmodulated one */
+    marginDb(component: Component): number | null {
+        const name = this.modcodOf(component);
+        return name ? quality(this.received(), component, "X").cnTotalDb - modcod(name).esn0Db : null;
     }
 
     /** station figures of merit at a downlink frequency */

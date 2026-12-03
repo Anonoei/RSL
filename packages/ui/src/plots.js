@@ -30,7 +30,7 @@ function frame(ctx, w, h, xr, yr, o = {}) {
     const fg = css("--fg", "#d8dee9"), grid = css("--grid", "#2b3340"), dim = css("--dim", "#8b95a5");
     const X = (x) => m.l + (x - xr[0]) / (xr[1] - xr[0]) * pw, Y = (y) => m.t + (1 - (y - yr[0]) / (yr[1] - yr[0])) * ph;
     ctx.font = "11px system-ui, sans-serif"; ctx.lineWidth = 1;
-    const xs = niceStep(xr[1] - xr[0], Math.max(2, Math.min(6, Math.floor(pw / 40)))), ys = niceStep(yr[1] - yr[0], 5);
+    const xs = niceStep(xr[1] - xr[0], Math.max(2, Math.min(6, Math.floor(pw / 40)))), ys = o.ystep || niceStep(yr[1] - yr[0], 5);
     ctx.strokeStyle = grid; ctx.fillStyle = dim; ctx.textBaseline = "top"; ctx.textAlign = "center";
     for (let x = Math.ceil(xr[0] / xs) * xs; x <= xr[1] + 1e-9; x += xs) {
         ctx.beginPath(); ctx.moveTo(X(x), m.t); ctx.lineTo(X(x), m.t + ph); ctx.stroke();
@@ -216,7 +216,7 @@ const nearest = (xs, x) => { let b = 0; for (let i = 1; i < xs.length; i++) if (
 const short = (v) => Math.abs(v) >= 100 || Number.isInteger(v) ? v.toFixed(0) : v.toPrecision(3);
 
 function framed(ctx, w, h, xr, yr, view) {
-    const f = frame(ctx, w, h, xr, yr, { title: view.title, xlabel: view.xlabel, ylabel: view.ylabel });
+    const f = frame(ctx, w, h, xr, yr, { title: view.title, xlabel: view.xlabel, ylabel: view.ylabel, ystep: view.ystep });
     f.invX = (px) => xr[0] + (px - f.m.l) / f.pw * (xr[1] - xr[0]);
     return f;
 }
@@ -280,8 +280,19 @@ const draw = {
         for (const s of all) { lo = Math.min(lo, s.freq[0]); hi = Math.max(hi, s.freq[s.freq.length - 1]); for (const v of s.dbmPerHz) top = Math.max(top, v); }
         top = Math.ceil((top + 5) / 10) * 10;
         const unit = hi - lo >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"];
-        const f = framed(ctx, w, h, [lo / unit[0], hi / unit[0]], [top - 90, top], { title: view.title, xlabel: unit[1], ylabel: "dBm/Hz" });
-        const x = (s) => Float64Array.from(s.freq, v => v / unit[0]);
+        // a view may fix the level range and its grid, name the level's unit, and count the axis from `base` Hz
+        const base = view.base || 0, level = view.ylabel || "dBm/Hz", X = (hz) => (hz - base) / unit[0];
+        const f = framed(ctx, w, h, [X(lo), X(hi)], view.yRange || [top - 90, top], { title: view.title, ylabel: level, ystep: view.ystep,
+            xlabel: base ? `${unit[1]} from ${(base / 1e6).toFixed(0)} MHz` : unit[1] });
+        const x = (s) => Float64Array.from(s.freq, X);
+        // published channel outlines {lo, hi (Hz), label} along the bottom
+        ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (const o of view.outlines || []) {
+            const x0 = f.X(X(o.lo)), x1 = f.X(X(o.hi));
+            if (x1 < f.m.l || x0 > f.m.l + f.pw) continue;
+            ctx.fillStyle = css("--mark", "#33405a"); ctx.fillRect(x0, f.m.t + f.ph - 14, x1 - x0, 14);
+            if (x1 - x0 > 34) { ctx.fillStyle = css("--dim", "#8b95a5"); ctx.fillText(o.label, (x0 + x1) / 2, f.m.t + f.ph - 7); }
+        }
         if (pin) for (const s of pin.segments) line(ctx, f, x(s), s.dbmPerHz, pinned(), 1.4);
         if (view.held) for (const s of view.held.max) line(ctx, f, x(s), s.dbmPerHz, css("--bad", "#e05555"), 1);
         ctx.globalAlpha = view.held ? 0.4 : 1;
@@ -297,26 +308,26 @@ const draw = {
         ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "bottom";
         // on a patch of the panel color, to be read over the trace
         const write = (text, x, y) => {
-            const wide = ctx.measureText(text).width;
-            ctx.fillStyle = css("--panel", "#181e28"); ctx.fillRect((ctx.textAlign === "right" ? x - wide : x) - 2, y - 12, wide + 4, 13);
+            const wide = ctx.measureText(text).width, before = { right: 1, center: 0.5 }[ctx.textAlign] ?? 0;
+            ctx.fillStyle = css("--panel", "#181e28"); ctx.fillRect(x - before * wide - 2, y - 12, wide + 4, 13);
             ctx.fillStyle = css("--fg", "#d8dee9"); ctx.fillText(text, x, y);
         };
+        // each marker carries its number; the readings are listed in a corner, where two cannot cover each other
+        const readings = marks.map((m, k) => `${k + 1}: ${X(m.hz).toFixed(3)} ${unit[1]}, ${m.level.toFixed(1)}`);
+        if (marks.length === 2) readings.push(`2 - 1: ${((marks[1].hz - marks[0].hz) / unit[0]).toFixed(3)} ${unit[1]}, ${(marks[1].level - marks[0].level).toFixed(1)} dB`);
         marks.forEach((m, k) => {
-            const px = f.X(m.hz / unit[0]), py = f.Y(m.level), right = px > f.m.l + f.pw / 2;
+            const px = f.X(X(m.hz)), py = f.Y(m.level);
             ctx.fillStyle = css("--fg", "#d8dee9"); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 4, py - 7); ctx.lineTo(px + 4, py - 7); ctx.fill();
-            ctx.textAlign = right ? "right" : "left";
-            write(`${k + 1}: ${(m.hz / unit[0]).toFixed(3)} ${unit[1]}, ${m.level.toFixed(1)}`, px + (right ? -6 : 6), py - 8 - 12 * k);
+            ctx.textAlign = "center"; ctx.textBaseline = "bottom"; write(String(k + 1), px, py - 8);
         });
-        if (marks.length === 2) {
-            ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-            write(`2 - 1: ${((marks[1].hz - marks[0].hz) / unit[0]).toFixed(3)} ${unit[1]}, ${(marks[1].level - marks[0].level).toFixed(1)} dB`, f.m.l + f.pw - 4, f.m.t + f.ph - 4);
-        }
-        ctx.canvas.frequencyAt = (px) => (px >= f.m.l && px <= f.m.l + f.pw ? f.invX(px) * unit[0] : null);
+        ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+        readings.forEach((text, k) => write(text, f.m.l + f.pw - 4, f.m.t + 15 + 14 * k));
+        ctx.canvas.frequencyAt = (px) => (px >= f.m.l && px <= f.m.l + f.pw ? f.invX(px) * unit[0] + base : null);
         crosshair(ctx, f, at, (fx) => {
             const out = [`${fx.toFixed(2)} ${unit[1]}`];
             for (const [list, tag] of [[segs, "live"], [pin ? pin.segments : [], "A"]]) {
-                const s = list.find(s => fx * unit[0] >= s.freq[0] && fx * unit[0] <= s.freq[s.freq.length - 1]);
-                if (s) out.push(`${tag} ${s.dbmPerHz[nearest(s.freq, fx * unit[0])].toFixed(1)} dBm/Hz`);
+                const hz = fx * unit[0] + base, s = list.find(s => hz >= s.freq[0] && hz <= s.freq[s.freq.length - 1]);
+                if (s) out.push(`${tag} ${s.dbmPerHz[nearest(s.freq, hz)].toFixed(1)} ${level}`);
             }
             return out;
         });
@@ -422,7 +433,7 @@ function heatImage(view, lo, hi) {
  */
 draw.waterfall = (ctx, w, h, view, pin, at) => {
     const lo = view.freq[0], hi = view.freq[view.cols - 1];
-    const unit = hi - lo >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"], time = view.spanS >= 2e-3 ? [1e-3, "ms"] : [1e-6, "us"];
+    const unit = hi - lo >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"], time = view.spanS >= 2 ? [1, "s"] : view.spanS >= 2e-3 ? [1e-3, "ms"] : [1e-6, "us"];
     let top = -Infinity;
     for (const v of view.values) if (v > top) top = v;
     top = Math.ceil(top / 5) * 5;
@@ -438,7 +449,7 @@ draw.waterfall = (ctx, w, h, view, pin, at) => {
         ctx.imageSmoothingEnabled = true;
         crosshair(ctx, f, local, (fx) => {
             const row = Math.max(0, Math.min(v.rows - 1, Math.floor((1 - (local.y - f.m.t) / f.ph) * v.rows)));
-            return [`${fx.toFixed(2)} ${unit[1]}`, `${v.values[row * v.cols + nearest(v.freq, fx * unit[0])].toFixed(1)} dBm/Hz`, `scale: ${top - 60} to ${top}`];
+            return [`${fx.toFixed(2)} ${unit[1]}`, `${v.values[row * v.cols + nearest(v.freq, fx * unit[0])].toFixed(1)} ${v.level || "dBm/Hz"}`, `scale: ${top - 60} to ${top}`];
         });
         f.restore();
         ctx.restore();

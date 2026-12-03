@@ -237,6 +237,7 @@
                 <h2><span class="t">Spectrum analyzer</span></h2>
                 <div class="plot"><canvas id="spectrum"></canvas></div>
                 <div class="bar" id="analyzer-bar">
+                    <label data-item="analyzer-more">Show <select id="display"><option value="spectrum">Spectrum</option><option value="waterfall">Waterfall</option></select></label>
                     <label data-item="analyzer-more">Port <select id="port"><option value="X">X (receive)</option><option value="Y">Y (cross-pol)</option></select></label>
                     <label>Center MHz <input id="center" type="number" step="1"></label>
                     <label>Span <select id="span"></select></label>
@@ -299,7 +300,8 @@
     <div class="col">
         <section class="card panel" id="receiver-card" data-panel="receiver">
             <h2><span class="t">Receiver</span></h2>
-            <div class="bar"><label>Signal <select id="signal"></select></label></div>
+            <div class="bar"><label>Signal <select id="signal"></select></label>
+                <label data-item="analyzer-more">Show <select id="rxview"><option value="constellation">Constellation</option><option value="margin">Margin over time</option></select></label></div>
             <div class="plot"><canvas id="constellation"></canvas></div>
             <div class="kv" id="readouts"></div>
         </section>

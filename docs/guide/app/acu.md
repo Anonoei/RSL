@@ -112,11 +112,20 @@ page fits a desktop window without scrolling; a narrow screen puts everything in
 Drag a card by its heading to move it up, down or into another column on screen. The browser remembers the order;
 **Layout**, **Reset layout** puts it back. Dragging does not work on touch screens.
 
+## Analyzer and receiver views
+The analyzer's **Show** switches between the spectrum and a **waterfall**, with the newest sweep at the top: watch a
+carrier come on, or the whole band sink as you mispoint or add rain. On the spectrum, click for a marker, click again
+for a second one with the difference, and click once more to take them away. Double-click to hold the largest and the
+mean of the sweeps from then on; double-click again to let go. A changed port or resolution bandwidth starts both over.
+
+The receiver's **Show** swaps the constellation for **Margin over time**: how many dB the selected signal is above what
+its modcod needs, and the share of the time it was locked. Add rain or wind, or mispoint, and watch the fade.
+
 ## Levels
 | Level | What is on the console |
 |---|---|
 | Basic | the pages the lesson works on; the satellite list, sky, position, drive, jog and stop, beacon receiver and Mark peak; the analyzer's center, span and auto level; the demodulator readings on Receive |
-| Advanced | all four pages, **Operations**, **Messages**, the automatic routines, **Go to a position**, the **Beam close-up**, the whole analyzer bar, receive polarization and transponder, the link budget, **Time**, **Updates**, **Keys** and **Load content** |
+| Advanced | all four pages, **Operations**, **Messages**, the automatic routines, **Go to a position**, the **Beam close-up**, the whole analyzer bar (with the waterfall), the margin over time, receive polarization and transponder, the link budget, **Time**, **Updates**, **Keys** and **Load content** |
 | Expert | every card of every page at once, with the beacon receiver and beam close-up both shown; the window scrolls on a desktop |
 
 A higher level only adds. A part that a lesson highlights or needs is there at Basic too: **Operations** in the lessons
