@@ -16,8 +16,10 @@ export type Params = Record<string, Value>;
 /** what blocks of one graph share: the modem's frame format and the station's frequency reference */
 export interface Shared { link: modem.LinkFormat; station?: block.ReferenceStation }
 
-export type Category = "Oscillators" | "Sources" | "Basic" | "Modem transmit" | "Modem receive" | "Converters" | "Amplifiers" | "Passive"
-    | "Antennas" | "Paths" | "Propagation" | "Equipment" | "Measure";
+/** the palette's groups, in the order they are listed */
+export const CATEGORY_ORDER = ["Sources", "Math", "Filters", "Modem transmit", "Modem receive", "Framing", "Oscillators and power", "Converters",
+    "Amplifiers", "Passive", "Antennas", "Propagation", "Station reference", "Measure"] as const;
+export type Category = (typeof CATEGORY_ORDER)[number];
 
 export interface BlockType {
     type: string;
@@ -97,18 +99,18 @@ const basic = { ...block } as Record<string, unknown>, mdm = { ...modem } as Rec
 
 // ------------------------------------------------------------------ sources and basic blocks
 add(basic, "ToneSource", "Sources", { label: "Tone source" });
-add(basic, "Jammer", "Sources", { label: "Jammer (a source of its own)" });
-add(basic, "Interference", "Basic", { label: "Interference (adds a jammer)" });
+add(basic, "Jammer", "Sources", { label: "Jammer source" });
+add(basic, "Interference", "Sources", { label: "Add jammer" });
 add(basic, "ModSource", "Sources", { label: "Modulated source" });
 add(mdm, "BitSource", "Sources", { label: "Bit source", out: "bits" });
-add(basic, "Gain", "Basic");
-add(basic, "Awgn", "Basic", { label: "Noise (AWGN)" });
-add(basic, "FreqShift", "Basic", { label: "Frequency shift" });
-add(basic, "Sum", "Basic", { label: "Sum" });
-add(basic, "Orient", "Basic");
+add(basic, "Gain", "Math");
+add(basic, "Awgn", "Math", { label: "Noise (AWGN)" });
+add(basic, "FreqShift", "Math", { label: "Frequency shift" });
+add(basic, "Sum", "Math", { label: "Sum" });
+add(basic, "Orient", "Math", { label: "Un-invert spectrum" });
 add(basic, "Mixer", "Converters", { oscIn: "lo", oscFrequency: "loHz" });
-add(basic, "BandFilter", "Basic", { label: "Band filter" });
-add(basic, "FIRBlock", "Basic", {
+add(basic, "BandFilter", "Filters", { label: "Band filter" });
+add(basic, "FIRBlock", "Filters", {
     label: "FIR filter (pulse shape)",
     extra: [
         { name: "shape", level: "basic", label: "Pulse", type: "enum", default: "rrc", options: ["rrc", "rc"] },
@@ -147,24 +149,24 @@ add(mdm, "Deinterleaver", "Modem receive", { link: true, out: "same" });
 add(mdm, "Decoder", "Modem receive", { link: true, out: "bits", label: "FEC decoder" });
 add(mdm, "Descrambler", "Modem receive", { link: true, out: "bits" });
 add(mdm, "BerMeter", "Measure", { out: "bits", label: "Error meter" });
-add(mdm, "PacketSource", "Sources", { out: "bits", label: "Packet source" });
-add(mdm, "PacketMeter", "Measure", { out: "bits", label: "Packet meter" });
-add(mdm, "Encapsulator", "Sources", { out: "bits", label: "Encapsulator" });
-add(mdm, "Deframer", "Measure", { out: "bits", label: "Deframer" });
+add(mdm, "PacketSource", "Framing", { out: "bits", label: "Packet source" });
+add(mdm, "PacketMeter", "Framing", { out: "bits", label: "Packet meter" });
+add(mdm, "Encapsulator", "Framing", { out: "bits", label: "Encapsulator" });
+add(mdm, "Deframer", "Framing", { out: "bits", label: "Deframer" });
 
 // ------------------------------------------------------------------ equipment that locks to the station reference
-add(basic, "ModulatorReference", "Equipment", { label: "Modulator reference", reference: true, refIn: true });
-add(basic, "BucReference", "Equipment", { label: "Up-converter (BUC) reference", reference: true, refIn: true });
-add(basic, "LnbReference", "Equipment", { label: "LNB reference", reference: true, refIn: true });
-add(basic, "DemodulatorReference", "Equipment", { label: "Demodulator reference", reference: true, refIn: true });
+add(basic, "ModulatorReference", "Station reference", { label: "Modulator reference", reference: true, refIn: true });
+add(basic, "BucReference", "Station reference", { label: "Up-converter (BUC) reference", reference: true, refIn: true });
+add(basic, "LnbReference", "Station reference", { label: "LNB reference", reference: true, refIn: true });
+add(basic, "DemodulatorReference", "Station reference", { label: "Demodulator reference", reference: true, refIn: true });
 
 // ------------------------------------------------------------------ oscillators, for the oscillator inputs
-add(basic, "LocalOscillator", "Oscillators", { label: "Local oscillator / synthesizer", out: "osc", oscOut: "lo" });
-add(basic, "ClockGenerator", "Oscillators", { label: "Clock generator", out: "osc", oscOut: "clock" });
-add(basic, "ReferenceSource", "Oscillators", { label: "10 MHz reference source", out: "osc", oscOut: "ref10" });
-add(basic, "ReferenceDistribution", "Oscillators", { label: "10 MHz distribution amplifier", out: "osc", oscOut: "ref10", refIn: true });
-add(basic, "DcSupply", "Oscillators", { label: "DC supply", out: "osc", oscOut: "dc" });
-add(basic, "Pll", "Oscillators", { label: "PLL", out: "osc", oscIn: "reference", oscOut: "any" });
+add(basic, "LocalOscillator", "Oscillators and power", { label: "Local oscillator / synthesizer", out: "osc", oscOut: "lo" });
+add(basic, "ClockGenerator", "Oscillators and power", { label: "Clock generator", out: "osc", oscOut: "clock" });
+add(basic, "ReferenceSource", "Oscillators and power", { label: "10 MHz reference source", out: "osc", oscOut: "ref10" });
+add(basic, "ReferenceDistribution", "Oscillators and power", { label: "10 MHz distribution amplifier", out: "osc", oscOut: "ref10", refIn: true });
+add(basic, "DcSupply", "Oscillators and power", { label: "DC supply", out: "osc", oscOut: "dc" });
+add(basic, "Pll", "Oscillators and power", { label: "PLL", out: "osc", oscIn: "reference", oscOut: "any" });
 
 // ------------------------------------------------------------------ RF
 add(rfs, "Amplifier", "Amplifiers");
@@ -201,10 +203,10 @@ add(rfs, "Ddc", "Converters", { label: "Digital down-converter", refIn: true, ou
 add(rfs, "Duc", "Converters", { label: "Digital up-converter", refIn: true, out: "real-if", oscIn: "lo", oscFrequency: "ifHz" });
 add(rfs, "Interpolator", "Converters");
 add(rfs, "Decimator", "Converters");
-add(rfs, "IfFilter", "Passive", { label: "IF filter" });
+add(rfs, "IfFilter", "Filters", { label: "IF filter" });
 add(rfs, "Attenuator", "Passive");
-add(basic, "BiasT", "Passive", { label: "Bias-T", refIn: true, dcIn: true });
-add(basic, "DcBlock", "Passive", { label: "DC block" });
+add(basic, "BiasT", "Oscillators and power", { label: "Bias-T", refIn: true, dcIn: true });
+add(basic, "DcBlock", "Oscillators and power", { label: "DC block" });
 add(rfs, "Isolator", "Passive");
 add(rfs, "Circulator", "Passive");
 add(rfs, "RfSwitch", "Passive", { label: "RF switch" });
@@ -223,19 +225,19 @@ add(rfs, "Rfof", "Passive", { label: "RF over fiber" });
 add(rfs, "PowerMeter", "Measure", { label: "Power meter" });
 add(rfs, "FrequencyCounter", "Measure", { label: "Frequency counter" });
 add(rfs, "Antenna", "Antennas", { label: "Dish antenna" });
-add(rfs, "PolRotation", "Antennas", { label: "Polarization rotation" });
+add(rfs, "PolRotation", "Propagation", { label: "Polarization rotation" });
 add(rfs, "YagiAntenna", "Antennas", { label: "Yagi antenna" });
 add(rfs, "WireAntenna", "Antennas", { label: "Wire antenna" });
-add(rfs, "FreeSpacePath", "Paths", { label: "Free-space path" });
-add(rfs, "Atmosphere", "Paths");
-add(rfs, "TwoRayPath", "Paths", { label: "Two-ray ground path" });
-add(rfs, "TerrainPath", "Paths", { label: "Terrain path" });
-add(rfs, "LongPath", "Paths", { label: "Long path (ground wave)" });
-add(rfs, "SkywavePath", "Paths", { label: "HF skywave path" });
+add(rfs, "FreeSpacePath", "Propagation", { label: "Free-space path" });
+add(rfs, "Atmosphere", "Propagation");
+add(rfs, "TwoRayPath", "Propagation", { label: "Two-ray ground path" });
+add(rfs, "TerrainPath", "Propagation", { label: "Terrain path" });
+add(rfs, "LongPath", "Propagation", { label: "Long path (ground wave)" });
+add(rfs, "SkywavePath", "Propagation", { label: "HF skywave path" });
 add(rfs, "HfChannel", "Propagation", { label: "HF fading channel" });
 add(rfs, "LowElevationMultipath", "Propagation", { label: "Low-elevation multipath" });
 add(rfs, "Depolarizer", "Propagation", { label: "Rain depolarization" });
-add(rfs, "Ionosphere", "Propagation", { label: "Faraday rotation" });
+add(rfs, "Ionosphere", "Propagation", { label: "Ionospheric rotation and delay" });
 
 /** blocks that a graph document cannot hold, and why */
 export const EXCLUDED: Record<string, string> = {
@@ -248,7 +250,7 @@ export const EXCLUDED: Record<string, string> = {
 
 export const types = (): BlockType[] => [...TYPES.values()];
 export const typeOf = (type: string): BlockType | undefined => TYPES.get(type);
-export const categories = (): Category[] => [...new Set(types().map(t => t.category))];
+export const categories = (): Category[] => CATEGORY_ORDER.filter(c => types().some(t => t.category === c));
 
 /** the blocks the packages export, by class name */
 export function exportedBlocks(): string[] {

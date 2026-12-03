@@ -28,7 +28,7 @@ const run = (d, steps = 8) => { const b = sb.build(d); for (let i = 0; i < steps
 test("the oscillator blocks are registered, with what they take and give", () => {
     const t = (type) => sb.typeOf(type);
     for (const type of ["LocalOscillator", "ClockGenerator", "Pll"]) {
-        assert.deepEqual([t(type).category, t(type).out, t(type).minIn, t(type).maxIn], ["Oscillators", "osc", 0, 0], type);
+        assert.deepEqual([t(type).category, t(type).out, t(type).minIn, t(type).maxIn], ["Oscillators and power", "osc", 0, 0], type);
     }
     assert.deepEqual([t("LocalOscillator").oscOut, t("ClockGenerator").oscOut, t("Pll").oscOut], ["lo", "clock", "any"]);
     assert.deepEqual([t("Pll").oscIn, t("Mixer").oscIn, t("Converter").oscIn, t("Duc").oscIn, t("Ddc").oscIn, t("Dac").oscIn, t("Adc").oscIn],

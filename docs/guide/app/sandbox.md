@@ -60,7 +60,7 @@ The transmit path, the satellite uplink, the receive path, the whole bent-pipe s
 folding, a VHF/UHF link over ground, HF skywave, a modem link, a lost station reference, and an empty canvas.
 
 ## The station reference (GPS, 10 MHz)
-The **Equipment** blocks stand for the reference input of a modulator, up-converter (BUC), LNB and demodulator. Put one
+The **Station reference** blocks stand for the reference input of a modulator, up-converter (BUC), LNB and demodulator. Put one
 where the unit is in the path. A **Frequency converter** takes the reference too, when its **10 MHz reference** setting
 is external or unconnected.
 
@@ -78,7 +78,7 @@ noise. The spectrum-only view shows the shift, muting, phase noise, spurs and I/
 The values are illustrative.
 
 ### Interference and packets
-A **Jammer** (a source of its own) or **Interference** (added to the signal that passes, at its own sample rate and center
+A **Jammer source** or **Add jammer** (added to the signal that passes, at its own sample rate and center
 frequency, so it can sit ahead of any receiver) makes band-limited noise, a swept carrier or a pulsed carrier at the power it
 has while on. Noise raises the floor in its band; a swept or pulsed carrier hits for part of the time, in bursts.
 
@@ -174,7 +174,7 @@ clock. Every converter has its own oscillator, so up-converting and down-convert
 Instructors can lock the station settings with the other locks.
 
 ### Oscillators as blocks
-Under **Oscillators** there are three blocks that put out an oscillator, not a signal:
+Under **Oscillators and power** there are three blocks that put out an oscillator, not a signal:
 
 | Block | Is |
 |---|---|
