@@ -48,6 +48,9 @@ usually starts at Basic.
   signal after another, newest at the top, lighter where there is more power.
 - An **Equalizer** that is on also has its taps and its gain across the band (from Advanced) and its group delay (at
   Expert): what it has adapted to, which is the opposite of what the path did.
+- From Advanced, a block with a power also has a **level diagram**: the power after each block from the start of the
+  chain to this one, one row each, so that gains and path losses can be added up. An amplifier also has its **AM/AM**
+  and **AM/PM** points: output power and added phase against input power.
 - At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
   lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Anonoei
 /** Plot data for what a node puts out, in the shapes that `rsl.ui.plots.view` draws. Plain arrays, no drawing. */
 import type { UnitReference, UnitState } from "@rsl/block";
+import { Probe } from "@rsl/block";
 import { Equalizer } from "@rsl/modem";
 import type { Built } from "./doc";
 import { inputsOf, ioOf, referenceStatus } from "./doc";
@@ -22,7 +23,9 @@ const prefixed = (prefix: string, v: View[]): View[] => v.map(x => ({ ...x, id: 
 
 /** every view of one node's output; ids start with `prefix`, so that the views of a pinned graph can be laid over them */
 export function nodeViews(built: Built, id: string, prefix = "out", opts: Options = {}): View[] {
-    return visible(allViews(built, id, prefix, opts), prefix, opts, opts.owner ?? id, v => `out.${v}`);
+    const own = allViews(built, id, prefix, opts);
+    const more = own.length ? prefixed(prefix, [...amplifierViews(built, id), ...levelViews(built, id, opts)]) : [];
+    return visible([...own, ...more], prefix, opts, opts.owner ?? id, v => `out.${v}`);
 }
 
 /** the plots of the graph's input or output column: the first two of its first block */
@@ -51,6 +54,33 @@ function allViews(built: Built, id: string, prefix: string, opts: Options): View
 export function inputViews(built: Built, id: string, opts: Options = {}): { from: string; views: View[] }[] {
     return inputsOf(built.doc, id).map((e, i) => ({ from: e.from,
         views: visible(allViews(built, e.from, `in${i}`, opts), `in${i}`, opts, id, v => `in.${v}`) }));
+}
+
+/** the power after each block on the way to this one (first inputs followed back); needs two blocks with a power */
+function levelViews(built: Built, id: string, opts: Viewer): View[] {
+    const path: string[] = [];
+    for (let at: string | undefined = id; at && !path.includes(at); at = inputsOf(built.doc, at)[0]?.from) path.unshift(at);
+    const rows: { label: string; value: number }[] = [];
+    for (const node of path) {
+        // a block whose power the viewer may not read is left out
+        const w = !opts.sees || opts.sees(`${node}/reading/power`) ? powerOf(built, node) : null;
+        if (w && w.watts > 0) rows.push({ label: built.doc.nodes.find(n => n.id === node)?.label ?? node, value: w.dbm });
+    }
+    return rows.length < 2 ? [] : [{ id: "levels", type: "levels", title: "Level diagram: power after each block", unit: "dBm", rows }];
+}
+
+/** an amplifier's output power and added phase against its input power: samples, beside its curve */
+function amplifierViews(built: Built, id: string): View[] {
+    const b = built.blocks.get(id) as unknown as { curve?: unknown; latencySamples?: number } | undefined;
+    const from = inputsOf(built.doc, id)[0]?.from, input = from ? built.probes.get(from) : undefined, output = built.probes.get(id);
+    if (!b || typeof b.curve !== "function" || !input?.count || !output?.count) return [];
+    const lag = b.latencySamples ?? 0, n = Math.min(2000, input.count, output.count - lag);
+    if (n < 16 || input.meta!.Fs !== output.meta!.Fs) return [];
+    const a = Probe.amam(input, output, n, lag);
+    const scatter = (view: string, title: string, ylabel: string, y: ArrayLike<number>): View =>
+        ({ id: view, type: "line", title, xlabel: "input (dBm)", ylabel, series: [], dots: { x: a.pinDbm, y } });
+    return [scatter("amam", "AM/AM: output against input power", "output (dBm)", a.poutDbm),
+        scatter("ampm", "AM/PM: added phase against input power", "degrees", a.phaseDeg)];
 }
 
 type P = NonNullable<ReturnType<Built["probes"]["get"]>>;

@@ -514,6 +514,32 @@ draw.bands = (ctx, w, h, view) => {
     ctx.fillText(view.axis || view.counts === false ? view.xlabel : `${end} ${view.xlabel}`, left + pw / 2, h - 16);
 };
 
+/**
+ * A level diagram, one row per stage from the top: {rows: [{label, value}], unit}. Each row marks its value on a shared
+ * scale and a line joins them, so that gains lean right and losses left.
+ */
+draw.levels = (ctx, w, h, view) => {
+    const left = Math.min(150, w * 0.36), right = 48, top = 26, bottom = 30, pw = w - left - right, row = (h - top - bottom) / view.rows.length;
+    const values = view.rows.map((r) => r.value), step = niceStep(Math.max(...values) - Math.min(...values) || 1, 4);
+    const lo = Math.floor(Math.min(...values) / step) * step, hi = Math.max(lo + step, Math.ceil(Math.max(...values) / step) * step);
+    const X = (v) => left + (v - lo) / (hi - lo) * pw, Y = (k) => top + (k + 0.5) * row;
+    ctx.fillStyle = css("--fg", "#d8dee9"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(view.title, 12, 4, w - 16);
+    ctx.font = "10px system-ui, sans-serif"; ctx.strokeStyle = css("--grid", "#2b3340"); ctx.lineWidth = 1; ctx.textAlign = "center";
+    for (let v = lo; v <= hi + step * 1e-6; v += step) {
+        ctx.beginPath(); ctx.moveTo(X(v), top); ctx.lineTo(X(v), h - bottom); ctx.stroke();
+        ctx.fillStyle = css("--dim", "#8b95a5"); ctx.fillText(String(Number(v.toFixed(3))), X(v), h - bottom + 4);
+    }
+    ctx.fillStyle = css("--dim", "#8b95a5"); ctx.fillText(view.unit, left + pw / 2, h - 13);
+    line(ctx, { X, Y }, values, values.map((_, k) => k), live(), 1.4);
+    ctx.textBaseline = "middle";
+    view.rows.forEach((r, k) => {
+        ctx.fillStyle = live(); ctx.beginPath(); ctx.arc(X(r.value), Y(k), 3, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = css("--fg", "#d8dee9"); ctx.textAlign = "left"; ctx.fillText(r.label, 8, Y(k), left - 14);
+        ctx.textAlign = "right"; ctx.fillText(r.value.toFixed(1), w - 6, Y(k));
+    });
+};
+
 /** draw one view of the model, optionally with the same view of a pinned run, and a crosshair at `at` */
 function view(canvas, v, pin, at) {
     const { ctx, w, h } = setup(canvas);
