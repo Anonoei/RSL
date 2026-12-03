@@ -42,3 +42,9 @@ export function timed(name, fn) {
         return out;
     };
 }
+
+/** a tick spacing of 1, 2 or 5 per decade that cuts `span` into about `target` parts */
+export function niceStep(span, target = 6) {
+    const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
+    return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
+}

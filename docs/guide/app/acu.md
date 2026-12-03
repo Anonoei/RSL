@@ -10,6 +10,9 @@ polarization isolation is, and why an operator checks before transmitting.
 file: nothing is installed and it needs no network once loaded.
 
 ## First walkthrough
+The switch **Basic | Advanced | Expert** at the top says how much of the console you see. At Basic only what the
+lesson needs is there; see [Levels](#levels).
+
 1. Pick the lesson **Find the satellite** at the top. The task card on the left says what has to be done.
 2. Press **Drive to target**. The antenna slews to where the satellite should be.
 3. Watch the **beacon receiver**: its level should rise towards the dashed predicted line.
@@ -39,7 +42,7 @@ or **Bring up a clean carrier**. The last one assigns a satellite, frequency, sy
 the task card. The task card says when the goal has held long enough. A lesson can lock
 settings (band, seed, site, antenna, rain, wind) and parts of the console, and mark parts worth a look.
 
-**Time** in the header is how much simulated time passes in one real second, and **Updates** how often the console is
+At Advanced and Expert, **Time** in the header is how much simulated time passes in one real second, and **Updates** how often the console is
 drawn.
 
 ## A first session
@@ -72,7 +75,7 @@ routine), you switch the receive polarization (peak again afterwards), or you se
 press **Reset inhibit**, then **Transmit** again. Program track moves the antenna without tripping it. Changing a
 carrier's frequency, power, mode or symbol rate switches that carrier off until you tick it **On** again.
 
-**Instructor mode** reveals the true off-axis angle, true satellite positions, mount errors and the dish pattern.
+[Instructor mode](#for-instructors) reveals the true off-axis angle, true satellite positions, mount errors and the dish pattern.
 
 ### Operations
 The **Operations** card holds what an operator does around the controller. Where a lesson asks for it, the console is locked until
@@ -103,8 +106,20 @@ antenna's position).
 | Receive | Spectrum analyzer, receiver (constellation and link budget) |
 | Transmit | Uplink carriers, spectrum analyzer, network operations (NOC) report |
 
-The analyzer is the same one on every page that shows it, with the same settings. The Antenna page fits a desktop window
-without scrolling; a narrow screen puts everything in one column.
+The analyzer is the same one on every page that shows it, with the same settings. At Basic and Advanced the Antenna
+page fits a desktop window without scrolling; a narrow screen puts everything in one column.
+
+## Levels
+| Level | What is on the console |
+|---|---|
+| Basic | the pages the lesson works on; the satellite list, sky, position, drive, jog and stop, beacon receiver and Mark peak; the analyzer's center, span and auto level; the demodulator readings on Receive |
+| Advanced | all four pages, **Operations**, **Messages**, the automatic routines, **Go to a position**, the **Beam close-up**, the whole analyzer bar, receive polarization and transponder, the link budget, **Time**, **Updates**, **Keys** and **Load content** |
+| Expert | every card of every page at once, with the beacon receiver and beam close-up both shown; the window scrolls on a desktop |
+
+A higher level only adds. A part that a lesson highlights or needs is there at Basic too: **Operations** in the lessons
+about logging in, faults and stowing, for example, or the routines in **Peak the antenna**. **Free practice** starts at
+Advanced. A line under the task says how much more Advanced has. The `0` to `3` keys do nothing for a page that is not
+offered.
 
 
 ## The sky view
@@ -172,13 +187,24 @@ the `id` (sites: `name`, antennas: `diameterM`) of one that is there replaces it
 you can also edit them and reload the page; `npm run bundle` puts them into the single-file pages.
 
 ## For instructors
-**Instructor mode** (add `?instructor=1` to the address) reveals the true off-axis angle, true satellite positions,
-mount errors and the dish pattern, and adds **Reset to lesson start** and **Override interlock**, which transmits
-regardless. URL parameters:
-`?scenario=peak&tab=antenna&set=wind:2,dish:3.8&lock=uplink&highlight=beacon&sat=S4&time=10&updates=12&instructor=1`. The older
-`band`, `seed`, `site`, `dish` parameters and `rate` (now `time`) still work. With `instructor=1` locks are shown but not enforced, can be set
-on every panel, the true pointing is shown, and **Copy student link** gives the address without the flag, with a warning if the exercise is
-already solved as it stands.
+Open the page with `?instructor=1`. The console then looks as a student's does, with an instructor's bar, and shows the
+true off-axis angle, true satellite positions, mount errors, the dish pattern, fault injection and **Override
+interlock**, which transmits regardless.
 
-Locks guide a class but are no access control: anyone can edit an address. If you hand out the page as a file, give
-students the file and the part of the link from `?` onwards.
+| Control | Does |
+|---|---|
+| **Reset to lesson start** | restores the lesson as it was opened |
+| **Edit what students get** | shows the lock and highlight ticks on every panel and setting |
+| **Preview as student** | applies the locks and level cap, and hides the true values, as a student would have them |
+| **Start at** | the level the student link opens at |
+| **Students may go up to** | the highest level a student can switch to |
+| **Copy student link** | gives the address without the instructor flag, with a warning if the exercise is already solved |
+
+URL parameters:
+`?scenario=peak&tab=antenna&level=basic&max=advanced&set=wind:2,dish:3.8&lock=uplink&highlight=beacon&sat=S4&time=10&updates=12&instructor=1`.
+The older `band`, `seed`, `site`, `dish` parameters and `rate` (now `time`) still work. In a content file a lesson can
+set `level` (where it starts), `maxLevel` (the cap) and `show` (parts to have on the page at every level: panel names,
+`routines`, `goto`, `analyzer-more`, `context`, `messages`).
+
+Locks and level caps guide a class but are no access control: anyone can edit an address. If you hand out the page as a
+file, give students the file and the part of the link from `?` onwards.

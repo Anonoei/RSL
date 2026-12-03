@@ -8,6 +8,15 @@
     const pace = rsl.ui.pace({ times: [1, 2, 5, 10, 30], time: 1, rate: 12, legacy: (q) => (q.has("rate") ? Number(q.get("rate")) : null) });
     /** instructor mode (?instructor=1): locks are shown but not enforced and can be set, and the truth panels are shown */
     const INSTRUCTOR = new URLSearchParams(location.search).get("instructor") === "1";
+    /** an instructor who is showing the ticks that set what students get, or looking at the page as a student does */
+    let editing = false, preview = false;
+    const marking = () => INSTRUCTOR && editing, privileged = () => INSTRUCTOR && !preview;
+    /** the level switch (see packages/ui), and the page that the address asked for */
+    let levels, askedTab;
+    const expert = () => levels.level === "expert";
+    const marked = () => ({ ...lesson, highlight: [...highlight] });
+    const shows = (item, level = levels.level) => Acu.shows(marked(), level, item);
+    const pages = () => Acu.STEPS.filter((id) => id === askedTab || Acu.pagesFor(marked(), levels.level).includes(id));
     let sim, beaconLevels = [], tick = 0, logShown = "", picks = [], signalKeys = null;
     let page, peak = "beacon", values, locks = new Set(), highlight = new Set(), tracker = null, lesson, scenario, ready = false;
 
@@ -212,8 +221,8 @@
             const g = acu.target(x.id);
             return { ...rel(g.az, g.el, enc.az, enc.el), label: x.name, kind: x.id === s.id ? "selected" : "other" };
         });
-        $("pattern").hidden = !INSTRUCTOR;
-        if (INSTRUCTOR) {
+        $("pattern").hidden = !privileged();
+        if (privileged()) {
             const truth = sim.truth();
             for (const x of truth.satellites) points.push({ x: x.rightDeg, y: x.upDeg, kind: "truth" });
             const me = truth.satellites.find((x) => x.id === s.id), hp = acu.beamwidthDeg(s.id);
@@ -269,7 +278,7 @@
         // measured from the middle of the travel, so a reading at a limit stays on its own side
         const middle = (travel.minDeg + travel.maxDeg) / 2, limit = (travel.maxDeg - travel.minDeg) / 2;
         const antenna = { x: enc.az - middle, y: enc.el, pol: enc.pol, az: ((enc.az % 360) + 360) % 360, el: enc.el };
-        const truth = INSTRUCTOR ? sim.truth().pointing : null;
+        const truth = privileged() ? sim.truth().pointing : null;
         picks = P.belt($("belt"), { half: limit + 4, meridian: view.meridianDeg, limit, belt: arc, sats, antenna, truth: truth && at(truth.az, truth.el) });
     }
 
@@ -311,7 +320,9 @@
             const r = sim.received(), relay = r.components.find((c) => c.tpId === t.id && c.kind === "relay");
             rows.push(["No carrier on air"], ["Transponder pedestal rise", db(relay ? 10 * Math.log10(1 + relay.x / r.noise) : 0)]);
         }
-        kv($("readouts"), [...rows, ...station]);
+        // basic keeps to the demodulator
+        const budget = rows.findIndex((r) => r[0] === "Carrier budget");
+        kv($("readouts"), levels.level === "basic" ? (budget < 0 ? rows : rows.slice(0, budget)) : [...rows, ...station]);
     }
 
     const downlinkMhz = (c) => mhz(c.freqHz - sim.band.translationHz).toFixed(2);
@@ -375,7 +386,7 @@
         if (o.faulted("tx-interlock")) buttons.push(`<button data-remedy="interlock">Reset TX interlock</button>`);
         if (o.faulted("beacon-receiver") && !o.restarting) buttons.push(`<button data-remedy="beacon">Restart beacon receiver</button>`);
         setHtml($("remedies"), buttons.join(""));
-        $("faultbar").hidden = !INSTRUCTOR;
+        $("faultbar").hidden = !privileged();
     }
     function opsControls() {
         const o = () => sim.ops;
@@ -441,13 +452,14 @@
             ["Azimuth travel", `${(travel.maxDeg - travel.minDeg).toFixed(0)}°`], ["Satellites in this band", `${sim.satellites.length} of ${sim.sky.length} visible`]]);
     }
 
-    const frozen = (id) => locks.has(id) && !INSTRUCTOR;
-    const showKey = () => rsl.ui.showKey(highlight.size, locks.size, INSTRUCTOR, "Panel");
+    const frozen = (id) => locks.has(id) && !privileged();
+    const showKey = () => rsl.ui.showKey(highlight.size, locks.size, privileged(), "Panel");
 
     function stepBar() {
         const refocus = rsl.ui.keepFocus($("stepbar"));
-        $("stepbar").replaceChildren(...Acu.STEPS.map((id, i) => {
-            const { label, panels } = PAGES[id], shut = panels.filter((p) => locks.has(p)).length;
+        // expert shows every page at once, so there is nothing to switch
+        $("stepbar").replaceChildren(...(expert() ? [] : pages()).map((id) => {
+            const i = Acu.STEPS.indexOf(id), { label, panels } = PAGES[id], shut = panels.filter((p) => locks.has(p)).length;
             return rsl.ui.stageButton({ id: `step-${id}`, label: `${i} ${label}`, pressed: id === page, parts: "panels",
                 highlighted: panels.some((p) => highlight.has(p)), locked: shut === panels.length, someLocked: shut > 0, onclick: () => showPage(id) });
         }));
@@ -457,14 +469,55 @@
     function showPage(id) {
         if (id === page) return;
         page = id;
-        document.querySelector("main").dataset.page = id;
-        for (const el of document.querySelectorAll(".page")) el.hidden = el.dataset.page !== id;
-        // one analyzer, with its settings, serves every page that has a place for it
-        $(`slot-${id}`)?.appendChild(document.querySelector('[data-panel="analyzer"]'));
-        $("mini").hidden = id === "antenna";
+        placePages();
         stepBar();
         if (sim) redrawAll();
         saveAddress();
+    }
+
+    /** where expert puts each card: two columns beside the rail, the uplink's table getting the wide one */
+    const DENSE = { "dense-main": ['[data-panel="sky"]', "#slot-antenna", '[data-panel="uplink"]', "#noc-card", "#station-card", "#summary-card", '[data-panel="footprint"]'],
+        "dense-side": ['[data-panel="controller"]', "#peaking", "#receiver-card"] };
+    const homes = [];
+    function dense(on) {
+        if (on === !!homes.length) return;
+        if (!on) { for (const { card, home } of homes.splice(0)) home.replaceWith(card); return; }
+        for (const [id, list] of Object.entries(DENSE)) for (const selector of list) {
+            const card = document.querySelector(selector), home = document.createComment("");
+            card.before(home);
+            homes.push({ card, home });
+            $(id).appendChild(card);
+        }
+    }
+
+    function placePages() {
+        document.querySelector("main").dataset.page = expert() ? "all" : page;
+        dense(expert());
+        for (const el of document.querySelectorAll(".page")) el.hidden = expert() || el.dataset.page !== page;
+        // one analyzer, with its settings, serves every page that has a place for it
+        $(`slot-${expert() ? "antenna" : page}`)?.appendChild(document.querySelector('[data-panel="analyzer"]'));
+        // the position and STOP follow wherever the controller may be out of sight
+        $("mini").hidden = !expert() && page === "antenna";
+    }
+
+    /** puts on the page what the level and the lesson call for */
+    function arrange() {
+        for (const e of document.querySelectorAll("[data-item]")) e.classList.toggle("below", !shows(e.dataset.item));
+        for (const e of document.querySelectorAll(".panel[data-panel]")) e.classList.toggle("below", !shows(e.dataset.panel));
+        $("more-parts")?.remove();
+        const next = rsl.block.LEVELS[rsl.block.LEVELS.indexOf(levels.level) + 1];
+        const hidden = levels.level === "basic" ? [...Acu.PANELS, ...Acu.EXTRAS].filter((x) => !shows(x) && shows(x, next)).length : 0;
+        const more = levels.more(hidden, "part");
+        if (more) { more.id = "more-parts"; $("rail").appendChild(more); }
+        if (page && !pages().includes(page)) page = lesson.tab ?? "antenna";
+        if (page) placePages();
+        stepBar(); peakBar();
+    }
+    function relevel() {
+        arrange(); applyMarks(); applyLocks(); showKey(); stationControls();
+        $("overridebox").hidden = !privileged();
+        if (!privileged() && sim.uplink.override) { sim.uplink.override = $("override").checked = false; sim.touch(); }
+        redrawAll(); saveAddress();
     }
 
     /** which of the two peaking aids is in its place */
@@ -475,9 +528,13 @@
     }
     function peakBar() {
         const refocus = rsl.ui.keepFocus($("peakbar"));
-        $("peakbar").replaceChildren(...Object.entries(PEAKING).map(([id, label]) => rsl.ui.stageButton({ id: `peak-${id}`, label, pressed: id === peak,
+        const offered = Object.keys(PEAKING).filter((id) => shows(id));
+        if (!offered.includes(peak)) peak = offered[0];
+        $("peakbar").replaceChildren(...offered.map((id) => rsl.ui.stageButton({ id: `peak-${id}`, label: PEAKING[id], pressed: id === peak,
             highlighted: highlight.has(id), locked: locks.has(id), onclick: () => showPeaking(id) })));
-        for (const id in PEAKING) document.querySelector(`.panel[data-panel="${id}"]`).hidden = id !== peak;
+        // expert has room for both
+        $("peakbar").hidden = expert() || offered.length < 2;
+        for (const id in PEAKING) document.querySelector(`.panel[data-panel="${id}"]`).hidden = !expert() && id !== peak;
         refocus();
     }
 
@@ -486,7 +543,7 @@
         const box = $("station");
         box.innerHTML = "";
         rsl.ui.controls(box, Acu.CONTROLS, {
-            value: (id) => values[id], locked: (id) => locks.has(id), wholeLocked: false, instructor: INSTRUCTOR,
+            value: (id) => values[id], locked: (id) => locks.has(id), wholeLocked: false, instructor: marking(), override: privileged(),
             change: (c, v) => {
                 values[c.id] = c.options ? (c.options.find((o) => String(o) === String(v)) ?? v) : v;
                 if (c.id === "rain") { sim.rainDb = Number(values.rain); sim.touch(); }
@@ -525,7 +582,7 @@
             h.querySelectorAll(".mk").forEach((e) => e.remove());
             const add = (e) => { e.classList.add("mk"); h.appendChild(e); };
             if (locks.has(id)) add(rsl.ui.padlock());
-            if (INSTRUCTOR) {
+            if (marking()) {
                 const toggle = (set, on) => { if (on) set.add(id); else set.delete(id); marksChanged(); };
                 add(rsl.ui.tick("locked for students", locks.has(id), (on) => toggle(locks, on), `lock-panel-${id}`));
                 add(rsl.ui.tick("worth a look", highlight.has(id), (on) => toggle(highlight, on), `mark-panel-${id}`));
@@ -534,7 +591,7 @@
     }
 
     /** everything that shows what is locked or marked */
-    function marksChanged() { applyLocks(); applyMarks(); showKey(); stepBar(); peakBar(); saveAddress(); }
+    function marksChanged() { arrange(); applyLocks(); applyMarks(); showKey(); saveAddress(); }
 
     /** writes what is on screen into the address, leaving out what the lesson starts with, so that it can be shared */
     function saveAddress() {
@@ -550,6 +607,7 @@
         if (!same([...locks], scenario.lock)) q.set("lock", [...locks].join(","));
         if (!same([...highlight], scenario.highlight)) q.set("highlight", [...highlight].join(","));
         if (sim.acu.selected !== scenario.sat) q.set("sat", sim.acu.selected);
+        levels.write(q);
         pace.write(q);
         rsl.ui.writeAddress(q);
     }
@@ -568,13 +626,14 @@
         listLessons();
         const now = source();
         stationControls();
-        if (now.lesson !== loadedFrom.lesson) load(scenario.id);
+        if (now.lesson !== loadedFrom.lesson) load(scenario.id, { keepLevel: true });
         // a replaced site or antenna: the same lesson and choices, with the station made again
         else if (now.station !== loadedFrom.station) { build(); redrawAll(); loadedFrom = now; }
     }
 
-    function load(id, { changes = {}, lock, marked, tab } = {}) {
+    function load(id, { changes = {}, lock, marked, tab, keepLevel = !ready } = {}) {
         lesson = Acu.lesson(id);
+        askedTab = tab;
         values = Acu.valuesFor({ ...lesson.settings, ...changes });
         locks = new Set(lock ?? lesson.lock); highlight = new Set(marked ?? lesson.highlight);
         // the station is made again when a setting of it changes, so the evaluator asks for the one of the moment
@@ -583,8 +642,10 @@
         $("lesson").value = id;
         rsl.ui.showTask(lesson, INSTRUCTOR);
         rsl.ui.showSolved(lesson.goal ? "unsolved" : null);
-        showPage(tab ?? lesson.tab);
-        stepBar(); showPeaking(highlight.has("beam") && !highlight.has("beacon") ? "beam" : "beacon"); showKey(); stationControls(); build();
+        levels.lesson(lesson, { keep: keepLevel });
+        peak = highlight.has("beam") && !highlight.has("beacon") ? "beam" : "beacon";
+        showPage(tab ?? lesson.tab ?? "antenna");
+        arrange(); showKey(); stationControls(); build();
         scenario.sat = sim.acu.selected;
         applyMarks(); applyLocks(); saveAddress();
         loadedFrom = source();
@@ -597,7 +658,15 @@
         const tab = Acu.STEPS.includes(asked) ? asked : undefined;
         $("task-slot").replaceWith(rsl.ui.taskCard());
         listLessons();
-        document.querySelector("header.appbar .tools").append(rsl.ui.contentButton(Acu.addContent, contentLoaded));
+        const adder = rsl.ui.contentButton(Acu.addContent, contentLoaded);
+        document.querySelector("header.appbar .tools").append(adder);
+        rsl.ui.instructorBar(INSTRUCTOR, () => rsl.ui.studentLink(levels.link()), {
+            solved: rsl.ui.isSolved, reset: () => load(lesson.id, { keepLevel: true }),
+            edit: (on) => { editing = on; relevel(); },
+            preview: (on) => { preview = on; levels.preview = on; relevel(); },
+        });
+        levels = rsl.ui.levelControl({ levels: rsl.block.LEVELS, instructor: INSTRUCTOR, change: relevel });
+        if (!INSTRUCTOR) adder.dataset.min = "advanced";
         options($("span"), [520e6, 200e6, 100e6, 50e6, 20e6, 5e6, 1e6, 200e3, 50e3].map((v) => [v, v >= 1e6 ? `${v / 1e6} MHz` : `${v / 1e3} kHz`]));
         options($("rbw"), [3e6, 1e6, 300e3, 100e3, 30e3, 10e3, 3e3, 1e3, 300].map((v) => [v, v >= 1e6 ? `${v / 1e6} MHz` : v >= 1e3 ? `${v / 1e3} kHz` : `${v} Hz`]));
         options($("rxpol"), ["H", "V", "R", "L"].map((v) => [v, Acu.polName(v)]));
@@ -632,7 +701,7 @@
         $("rxpol").onchange = () => {
             sim.acu.rxPol = $("rxpol").value; sim.touch(); beaconLevels = []; transponderList(); sample(); redrawAll();
         };
-        $("satname").onclick = () => showPage("antenna");
+        $("satname").onclick = () => { if (!expert()) showPage("antenna"); };
         // a changed analyzer or close-up setting shows at once
         for (const x of ["port", "center", "span", "rbw", "avg", "ref", "perdiv", "lband", "zoom"]) $(x).addEventListener("change", () => draw());
         $("drive").onclick = () => sim.acu.gotoTarget();
@@ -674,12 +743,11 @@
         };
         window.addEventListener("keydown", space, true); window.addEventListener("keyup", space, true);
         rsl.ui.keys({ ...Object.fromEntries(Object.entries(JOG).map(([k, v]) => [k, jog(v)])),
-            ...Object.fromEntries(Acu.STEPS.map((id, i) => [String(i), () => showPage(id)])),
-            "?": () => dialog.showModal() }, { dialog, repeat: () => false });
+            ...Object.fromEntries(Acu.STEPS.map((id, i) => [String(i), () => { if (!expert() && pages().includes(id)) showPage(id); }])),
+            "?": () => { if (levels.reached("advanced")) dialog.showModal(); } }, { dialog, repeat: () => false });
         // wherever the focus has gone since the key went down (a release does nothing during a routine)
         window.addEventListener("keyup", (e) => { const k = JOG[e.key]; if (k) sim.acu.release(k[0]); });
         window.addEventListener("blur", () => { for (const a of Acu.AXES) sim.acu.release(a); });
-        rsl.ui.instructorBar(INSTRUCTOR, () => rsl.ui.studentLink(), { solved: rsl.ui.isSolved, reset: () => load(lesson.id) });
         // plots follow the size of their boxes, which the window and the page decide
         let queued = 0;
         const resized = new ResizeObserver(() => { queued ||= requestAnimationFrame(() => { queued = 0; redrawAll(); }); });
@@ -698,7 +766,7 @@
         $("tx").onclick = () => { sim.uplink.on = !sim.uplink.on; sim.step(0.05); redrawAll(); };
         $("txreset").onclick = () => { sim.resetAlarm(); redrawAll(); };
         opsControls();
-        $("overridebox").hidden = !INSTRUCTOR;
+        $("overridebox").hidden = !privileged();
         $("override").onchange = () => { sim.uplink.override = $("override").checked; sim.touch(); redrawAll(); };
         $("addcarrier").onclick = () => {
             const c = { ...sim.uplink.carriers.at(-1) };

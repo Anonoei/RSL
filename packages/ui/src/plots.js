@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /* Canvas plots for stage views: spectrum, time series, constellation, eye, pattern. No dependencies. */
-import { css, setup } from "./plot-core.js";
+import { css, setup, niceStep } from "./plot-core.js";
 const COLORS = ["#4fc3f7", "#ffb74d", "#81c784", "#e57373", "#ba68c8", "#4db6ac", "#fff176", "#f06292", "#90a4ae", "#a1887f"];
-function niceStep(span, target = 6) {
-    const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
-    return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
-}
 function fmt(v, step) {
     if (Math.abs(v) < step * 1e-6) v = 0;                      // tick positions accumulate rounding error
     if (v !== 0 && Math.abs(v) < 0.01) return v.toExponential(0);

@@ -5,6 +5,8 @@ import { SITES, ANTENNAS, DISH_SIZES, Site, AntennaRecord, antennaOf } from "./s
 import { KU } from "./scenario/band";
 import { LESSONS, CONTROLS, PANELS, STEPS, Lesson } from "./lessons";
 import { FAULTS, MODES } from "./operations";
+import { LEVELS } from "@rsl/block";
+import { EXTRAS } from "./visibility";
 
 type Obj = Record<string, unknown>;
 /** [field, is it right, what it has to be] */
@@ -64,6 +66,9 @@ function lessonChecks(l: Obj, sites: string[], sizes: number[]): Check[] {
         ["lock", optional(l.lock, v => among(v, marks)), `takes ${marks.join(", ")}`],
         ["highlight", optional(l.highlight, v => among(v, marks)), `takes ${marks.join(", ")}`],
         ["tab", optional(l.tab, v => (STEPS as readonly unknown[]).includes(v)), `has to be one of ${STEPS.join(", ")}`],
+        ["level", optional(l.level, v => (LEVELS as readonly unknown[]).includes(v)), `has to be one of ${LEVELS.join(", ")}`],
+        ["maxLevel", optional(l.maxLevel, v => (LEVELS as readonly unknown[]).includes(v)), `has to be one of ${LEVELS.join(", ")}`],
+        ["show", optional(l.show, v => among(v, [...PANELS, ...EXTRAS])), `takes ${[...PANELS, ...EXTRAS].join(", ")}`],
         ["select", optional(l.select, v => v === "linear" || v === "circular" || num(v, 0)), "has to be a number, linear or circular"],
         ["ops", optional(ops, v => isObj(v) && optional(v.access, x => typeof x === "boolean")
             && optional(v.faults, x => among(x, Object.keys(FAULTS))) && optional(v.mode, x => (MODES as unknown[]).includes(x))),

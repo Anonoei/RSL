@@ -5,6 +5,7 @@ rsl.content.add({
   "lessons": [
     {
       "id": "free",
+      "level": "advanced",
       "title": "Free practice",
       "tab": "antenna",
       "task": "A station with a random sky. Select a satellite, point at it, peak it and, if you like, transmit."
@@ -43,6 +44,7 @@ rsl.content.add({
     },
     {
       "id": "peak",
+      "show": ["routines"],
       "title": "Peak the antenna",
       "tab": "antenna",
       "task": "Peak the antenna on the satellite: get the beam center to within a tenth of a beamwidth.",
@@ -77,6 +79,7 @@ rsl.content.add({
     },
     {
       "id": "polarization",
+      "show": ["routines", "analyzer-more"],
       "title": "Optimize the polarization",
       "tab": "antenna",
       "task": "Turn the feed until it matches the satellite's linear polarization, to within one degree.",
@@ -192,6 +195,7 @@ rsl.content.add({
     },
     {
       "id": "beacon-fault",
+      "show": ["routines"],
       "title": "The beacon receiver is offline",
       "tab": "antenna",
       "task": "Peaking finds nothing: the beacon level reads far below the prediction. Find the cause, clear it, and peak the antenna to within a tenth of a beamwidth.",
@@ -266,6 +270,7 @@ rsl.content.add({
     },
     {
       "id": "uplink",
+      "show": ["context"],
       "title": "Bring up a clean carrier",
       "tab": "transmit",
       "task": "Put up the assigned carrier, and only it, without any NOC violation: no mute, no intermodulation and no interference to the neighbors.",

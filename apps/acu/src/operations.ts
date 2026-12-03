@@ -9,11 +9,11 @@
 import { AXES, AxisName } from "./mechanics/pedestal";
 import type { Simulator } from "./sim";
 
-export type Level = "none" | "operator" | "supervisor";
+export type Role = "none" | "operator" | "supervisor";
 export type Mode = "standby" | "manual" | "auto" | "stow";
 export const MODES: Mode[] = ["standby", "manual", "auto", "stow"];
 export type FaultKind = "az-drive" | "el-drive" | "pol-drive" | "beacon-receiver" | "tx-interlock";
-export const FAULTS: Record<FaultKind, { label: string; needs: Level; fix: string }> = {
+export const FAULTS: Record<FaultKind, { label: string; needs: Role; fix: string }> = {
     "az-drive": { label: "Azimuth drive trip", needs: "supervisor", fix: "reset the azimuth drive" },
     "el-drive": { label: "Elevation drive trip", needs: "supervisor", fix: "reset the elevation drive" },
     "pol-drive": { label: "Polarization drive trip", needs: "supervisor", fix: "reset the polarization drive" },
@@ -22,8 +22,8 @@ export const FAULTS: Record<FaultKind, { label: string; needs: Level; fix: strin
 };
 
 /** the access codes (the same on every station: this is practice, not security) */
-export const ACCESS_CODES: Record<Exclude<Level, "none">, string> = { operator: "1234", supervisor: "4321" };
-const RANK: Record<Level, number> = { none: 0, operator: 1, supervisor: 2 };
+export const ACCESS_CODES: Record<Exclude<Role, "none">, string> = { operator: "1234", supervisor: "4321" };
+const RANK: Record<Role, number> = { none: 0, operator: 1, supervisor: 2 };
 /** wrong codes in a row that lock the console, and for how long (simulated seconds) */
 export const MAX_ATTEMPTS = 3, LOCKOUT_S = 60;
 /** a restart of the beacon receiver takes this long (s) */
@@ -39,7 +39,7 @@ export interface TestLine { name: string; ok: boolean; detail: string }
 export class Operations {
     /** the console asks for a login before anything can be done */
     accessRequired = false;
-    private current: Level = "supervisor";
+    private current: Role = "supervisor";
     mode: Mode = "auto";
     private faults = new Map<FaultKind, number>();
     private restartAt: number | null = null;
@@ -53,10 +53,10 @@ export class Operations {
     constructor(private sim: Simulator) {}
 
     // ---- access
-    get level(): Level { return this.accessRequired ? this.current : "supervisor"; }
+    get level(): Role { return this.accessRequired ? this.current : "supervisor"; }
     /** require a login from now on, starting logged out */
     requireAccess(on = true) { this.accessRequired = on; this.current = on ? "none" : "supervisor"; this.wrong = 0; }
-    can(level: Exclude<Level, "none">): boolean { return RANK[this.level] >= RANK[level]; }
+    can(level: Exclude<Role, "none">): boolean { return RANK[this.level] >= RANK[level]; }
     get lockedOut(): boolean { return this.sim.timeS < this.lockedUntil; }
 
     /** enter an access code; says what happened */
@@ -64,7 +64,7 @@ export class Operations {
         const say = (t: string) => { this.sim.acu.say(t); return t; };
         if (!this.accessRequired) return "no login is needed";
         if (this.lockedOut) return say(`console locked: try again in ${Math.ceil(this.lockedUntil - this.sim.timeS)} s`);
-        const level = (Object.keys(ACCESS_CODES) as Exclude<Level, "none">[]).find(l => ACCESS_CODES[l] === code.trim());
+        const level = (Object.keys(ACCESS_CODES) as Exclude<Role, "none">[]).find(l => ACCESS_CODES[l] === code.trim());
         if (!level) {
             if (++this.wrong >= MAX_ATTEMPTS) { this.wrong = 0; this.lockedUntil = this.sim.timeS + LOCKOUT_S; return say(`wrong code: console locked for ${LOCKOUT_S} s`); }
             return say(`wrong code (${this.wrong} of ${MAX_ATTEMPTS})`);

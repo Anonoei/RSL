@@ -2,17 +2,13 @@
 // Copyright (C) 2026 Anonoei
 /* Canvas plots for the antenna console: analyzer, beacon strip, sky, pattern cut, footprint, belt, constellation. */
 (function () {
-    const { css, setup: baseSetup } = rsl.ui;
+    const { css, niceStep, setup: baseSetup } = rsl.ui;
 
     function setup(canvas) {
         const s = baseSetup(canvas);
         s.ctx.font = "11px system-ui, sans-serif";
         return s;
     }
-    const niceStep = (span, target) => {
-        const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag;
-        return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
-    };
     const fmt = (v, step) => (Math.abs(v) < step * 1e-6 ? 0 : v).toFixed(Math.min(6, Math.max(0, -Math.floor(Math.log10(step)))));
 
     function axes(ctx, w, h, xr, yr, o = {}) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 export * as plots from "./plots.js";
-export { timed, css, setup } from "./plot-core.js";
+export { timed, css, setup, niceStep } from "./plot-core.js";
 export { controls, typeValue } from "./controls.js";
 export { $, fmt, element, padlock, keepFocus, tick } from "./dom.js";
 export { formatSettings, parseSettings, fitValue, parseIds, queryText, writeAddress } from "./address.js";

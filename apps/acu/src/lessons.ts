@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Lessons for the console: a starting station, what the student may change, and a goal that the simulator can check. */
-import { Goal, Evaluate, Condition } from "@rsl/block";
+import { Goal, Evaluate, Condition, Level } from "@rsl/block";
 import { Simulator } from "./sim";
 import { BandName } from "./scenario/band";
 import { SITES, DISH_SIZES } from "./scenario/station";
 import { clearSlots } from "./link/uplink";
-import type { FaultKind, Level, Mode } from "./operations";
+import type { FaultKind, Role, Mode } from "./operations";
 
 export type Setting = string | number | boolean;
 
@@ -54,6 +54,11 @@ export interface Lesson {
     highlight?: string[];
     /** the page the lesson opens on */
     tab?: Step;
+    /** the level the lesson starts at (basic) and the highest a student may switch to (expert) */
+    level?: Level;
+    maxLevel?: Level;
+    /** panels and extras to show at any level, besides those highlighted */
+    show?: string[];
     /** the satellite to select first: an index, or the first with this polarization */
     select?: number | "linear" | "circular";
     /** how the console starts: a login asked for, faults on the station, the operating mode */
@@ -126,7 +131,7 @@ export function evaluator(sim: Simulator): Evaluate {
     return c => {
         // what is about the console and not the sky
         if (c.kind === "faultsClear") return sim.ops.activeFaults.length === 0;
-        if (c.kind === "loggedIn") return rank[sim.ops.level as Level] >= rank[c.level as Level];
+        if (c.kind === "loggedIn") return rank[sim.ops.level as Role] >= rank[c.level as Role];
         if (c.kind === "mode") return sim.ops.mode === c.mode;
         if (c.kind === "stowed") return sim.ops.stowed;
         const id = sim.acu.selected;

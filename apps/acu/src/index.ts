@@ -35,7 +35,7 @@ export type { Component, Received, Port } from "./link/downlink";
 export { spectrum, bandPower, powerIn, quality, noisyDbm } from "./link/receivers";
 export type { SpectrumSettings, Quality } from "./link/receivers";
 export { Operations, ACCESS_CODES, MODES, FAULTS, MAX_ATTEMPTS, LOCKOUT_S, RESTART_S, WIND_WARNING } from "./operations";
-export type { Level, Mode, FaultKind, Alarm, TestLine, Action } from "./operations";
+export type { Role, Mode, FaultKind, Alarm, TestLine, Action } from "./operations";
 export { Acu, ROUTINES, PEAK_MARGIN_DB } from "./control/acu";
 export type { Plant, Target, Reference } from "./control/acu";
 export {
@@ -49,3 +49,4 @@ export {
 export type { Lesson, AcuControl, Setting, Step, Assignment } from "./lessons";
 export { GoalTracker } from "@rsl/block";
 export type { Goal } from "@rsl/block";
+export * from "./visibility";

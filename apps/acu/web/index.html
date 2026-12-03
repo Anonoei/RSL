@@ -145,6 +145,29 @@
         .page[data-page="receive"], .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 280px; }
         .page[data-page="setup"] { grid-template-columns: 300px minmax(0, 1fr); }
     }
+    /* a level leaves these out */
+    .below { display: none !important; }
+    .dense:empty { display: none; }
+    #more-parts { flex: none; align-self: flex-start; }
+    /* expert, on a wide screen: every page's cards at once, and the window scrolls. The messages and the other shared
+       cards stay on the left, pointing is at the top, and the other pages follow below it */
+    @media (min-width: 901px) {
+        html:has(body[data-level="expert"]) { height: auto; }
+        body[data-level="expert"] { display: block; height: auto; min-height: 100dvh; overflow: auto; }
+        body[data-level="expert"] main { display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; align-items: start; gap: var(--gap); overflow: visible; padding: var(--gap) 16px; }
+        body[data-level="expert"] main .col { overflow: visible; gap: var(--gap); }
+        body[data-level="expert"] main > #rail { grid-column: 1; }
+        body[data-level="expert"] main > #dense-main { grid-column: 2; }
+        body[data-level="expert"] main > #dense-side { grid-column: 3; }
+        body[data-level="expert"] main .col > .card, body[data-level="expert"] main :is(#task, #peaking, .slot, .slot > .card) { flex: none; max-height: none; }
+        body[data-level="expert"] main { grid-template-columns: 300px minmax(0, 1fr) 360px; }
+        body[data-level="expert"] main > .col > #sats-card { flex: none; }
+        body[data-level="expert"] main #sats { max-height: 260px; }
+        body[data-level="expert"] main #log { flex: none; height: 200px; }
+        body[data-level="expert"] main .plot { flex: none; height: 230px; }
+        body[data-level="expert"] main [data-panel="sky"] .plot { height: 200px; }
+        body[data-level="expert"] main #peaking .plot { height: 150px; }
+    }
     @media (max-width: 900px) {
         /* one column, and the page scrolls as a whole */
         main { display: flex; flex-direction: column; overflow: visible; padding-inline: 16px; gap: 10px; }
@@ -175,9 +198,9 @@
     <div class="side" id="stepbar"></div>
     <div id="context">
         <label>Satellite <button id="satname" title="Choose another satellite (Antenna page)"></button></label>
-        <label title="Receive polarization">Rx pol <select id="rxpol"></select></label>
-        <label>Transponder <select id="tp"></select></label>
-        <span id="tpinfo"></span>
+        <label title="Receive polarization" data-item="context">Rx pol <select id="rxpol"></select></label>
+        <label data-item="context">Transponder <select id="tp"></select></label>
+        <span id="tpinfo" data-item="context"></span>
         <span id="txstate" role="status"></span>
         <button id="txreset" title="Acknowledge the alarm; the transmitter stays off until switched on again" hidden>Reset inhibit</button>
     </div>
@@ -200,7 +223,7 @@
         <div class="bar" id="faultbar" hidden><label>Fault <select id="faultpick" aria-label="Fault to put on"></select></label> <button id="faultadd">Put on</button> <button id="faultclear">Take all off</button></div>
     </section>
     <div id="task-slot"></div>
-    <section class="card" id="log-card"><h2>Messages</h2><div id="log"></div></section>
+    <section class="card" id="log-card" data-item="messages"><h2>Messages</h2><div id="log"></div></section>
 </div>
 
 <div class="page" data-page="antenna">
@@ -214,15 +237,15 @@
                 <h2><span class="t">Spectrum analyzer</span></h2>
                 <div class="plot"><canvas id="spectrum"></canvas></div>
                 <div class="bar" id="analyzer-bar">
-                    <label>Port <select id="port"><option value="X">X (receive)</option><option value="Y">Y (cross-pol)</option></select></label>
+                    <label data-item="analyzer-more">Port <select id="port"><option value="X">X (receive)</option><option value="Y">Y (cross-pol)</option></select></label>
                     <label>Center MHz <input id="center" type="number" step="1"></label>
                     <label>Span <select id="span"></select></label>
-                    <label>RBW <select id="rbw"></select></label>
-                    <label>Avg <select id="avg"><option>1</option><option>4</option><option>16</option><option selected>64</option></select></label>
-                    <label>Ref dBm <input id="ref" type="number" step="5" value="-30"></label>
-                    <label>dB/div <select id="perdiv"><option>1</option><option>2</option><option selected>5</option><option>10</option></select></label>
-                    <label><input id="lband" type="checkbox"> L-band axis</label>
-                    <button id="full">Full band</button><button id="tobeacon">Beacon</button><button id="auto">Auto level</button>
+                    <label data-item="analyzer-more">RBW <select id="rbw"></select></label>
+                    <label data-item="analyzer-more">Avg <select id="avg"><option>1</option><option>4</option><option>16</option><option selected>64</option></select></label>
+                    <label data-item="analyzer-more">Ref dBm <input id="ref" type="number" step="5" value="-30"></label>
+                    <label data-item="analyzer-more">dB/div <select id="perdiv"><option>1</option><option>2</option><option selected>5</option><option>10</option></select></label>
+                    <label data-item="analyzer-more"><input id="lband" type="checkbox"> L-band axis</label>
+                    <button id="full" data-item="analyzer-more">Full band</button><button id="tobeacon" data-item="analyzer-more">Beacon</button><button id="auto">Auto level</button>
                 </div>
             </section>
         </div>
@@ -243,8 +266,8 @@
                 <button data-jog="az,-1" title="Left arrow">◀ Az</button><button id="stop" title="Space">STOP</button><button data-jog="az,1" title="Right arrow">Az ▶</button>
                 <span></span><button data-jog="el,-1" title="Down arrow">El ▼</button><label id="speed-label"><select id="speed" aria-label="Jog speed" title="Jog speed"><option value="slow">Slow</option><option value="fast">Fast</option></select></label>
             </div>
-            <div id="routines" role="group" aria-label="Automatic"></div>
-            <details id="goto-box">
+            <div id="routines" data-item="routines" role="group" aria-label="Automatic"></div>
+            <details id="goto-box" data-item="goto">
                 <summary>Go to a position</summary>
                 <form id="goto" class="bar">
                     <label>Az bearing <input id="gaz" type="number" step="any"></label>
@@ -313,6 +336,8 @@
         <section class="card panel grow" data-panel="footprint"><h2><span class="t">Footprint</span></h2><div class="plot"><canvas id="map"></canvas></div></section>
     </div>
 </div>
+<div class="col dense" id="dense-main"></div>
+<div class="col dense" id="dense-side"></div>
 </main>
 <script src="../../../packages/rsl/dist/rsl.iife.js"></script>
 <script src="../dist/acu.iife.js"></script>
