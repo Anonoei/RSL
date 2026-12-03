@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Look angles to satellites. Sources for the constants and formulas: docs/REFERENCES.md, "Geometry and orbits". */
-import { R_EARTH, geodeticToEcef, EarthModel } from "@rsl/rf";
+import { geodeticToEcef, EarthModel } from "@rsl/rf";
 
 /** geostationary orbit radius from Earth's center, m */
 export const R_GEO = 42164.17e3;

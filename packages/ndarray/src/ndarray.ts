@@ -3,7 +3,7 @@
 import * as dt from "./dtype";
 import * as utils from "./utils";
 import type { Dtype, TypedArray } from "./dtype";
-import type { scalar, complex } from "./scalar";
+import type { scalar } from "./scalar";
 import type { shape } from "./obj";
 
 export { dt };

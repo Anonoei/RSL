@@ -196,7 +196,7 @@ export class Dac extends Stage {
         const flaws = flawsOf(this.params), plain = isPlain(flawsOf(this.params));
         // the equalizer comes first, in the digital part
         const eq = this.params.inverseSinc ? scalePsd(b, firPower(inverseSincTaps(), null, b.signal.length), withMeta(b.meta, { delay: b.meta.delay + 31 / b.meta.Fs })) : b;
-        const m = eq.meta, n = eq.signal.length, A2 = dbmToW(this.num("fullScaleDbm")), step = 2 * Math.sqrt(A2) / 2 ** this.num("bits");
+        const m = eq.meta, A2 = dbmToW(this.num("fullScaleDbm")), step = 2 * Math.sqrt(A2) / 2 ** this.num("bits");
         // the imbalance acts on the clipped waveform, ahead of jitter and quantization noise; the offset comes after
         let x = iqImpairPsd(clipIq(eq, Math.sqrt(A2)), this.num("gainImbalanceDb"), this.num("phaseImbalanceDeg"), 0);
         x = clockedPsd(jittered(x, this.num("jitterPs") * 1e-12, f => f), this.clocks.spec(this.params, m.Fs), m.Fs, f => f);

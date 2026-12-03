@@ -227,7 +227,8 @@
     function twoTone(curve, fromDbm, toDbm, here) {
         const N = 64, x = [], tone = [], third = [];
         for (let dbm = fromDbm; dbm <= toDbm + 1e-9; dbm += 0.5) {
-            const peak = Math.sqrt(2 * 10 ** ((dbm - 30) / 10)) / Math.SQRT2;
+            // `dbm` is the total of the two tones, and `peak` the amplitude (sqrt(W)) of each
+            const peak = Math.sqrt(10 ** ((dbm - 30) / 10) / 2);
             const out = [1, 3].map(() => [0, 0]);
             for (let n = 0; n < N; n++) {
                 const w = 2 * Math.PI * n / N, a = 2 * peak * Math.cos(w);       // two tones at +1 and -1

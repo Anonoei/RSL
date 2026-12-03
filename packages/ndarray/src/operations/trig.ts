@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 import * as utils from "./utils";
-import { scalar, complex } from "../scalar";
+import { scalar } from "../scalar";
 
 export function  sinGet(a: scalar) { return utils.NI[utils.LUT_S(a)]!; }
 export function  cosGet(a: scalar) { return utils.NI[utils.LUT_S(a)]!; }

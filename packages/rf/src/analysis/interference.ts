@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Interference budgets: adjacent satellites, cross-polarization, adjacent channels, sun outage. */
-import { rc } from "@rsl/dsp";
 import type { Antenna } from "../antennas/dish";
 import { combineCn } from "./linkbudget";
 import { fromDb, toDb } from "../core/util";

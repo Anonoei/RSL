@@ -167,7 +167,7 @@ export class TimingRecovery extends Stage {
         return {
             name: "Timing recovery",
             summary: "A loop that steers an interpolator to the best sampling instant and follows the transmitter's clock. It learns from transitions: data with few of them (long runs) leaves it drifting.",
-            equations: ["Gardner: e = (y[k] - y[k-1]) conj-dot y[k - 1/2]", "Mueller-Muller: e = Re{ a*[k-1] y[k] - a*[k] y[k-1] }"],
+            equations: ["Gardner: e = Re{ (y[k] - y[k-1]) y*[k - 1/2] }", "Mueller-Muller: e = Re{ a*[k-1] y[k] - a*[k] y[k-1] }"],
             references: ["Gardner, F. M. (1986) IEEE Trans. Comm. 34", "Mueller & Muller (1976) IEEE Trans. Comm. 24"],
         };
     }

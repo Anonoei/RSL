@@ -122,7 +122,6 @@ export class Quantizer {
     private past: number[] = [0, 0, 0];
     private lastRect = 0;
     private integrators = [0, 0];
-    private previous = 0;
     private order: number;
     // unit elements: the order in use, the pointer of data-weighted matching, running sums for it
     private pick: Uint16Array;
@@ -194,7 +193,6 @@ export class Quantizer {
             const [a, b] = this.integrators;
             this.integrators[0] = a! + (u - y);
             if (this.order === 2) this.integrators[1] = b! + a! - 2 * y;
-            this.previous = y;
             this.lastDither = d;
             return this.level(this.codeOf(w + d)) - (f.subtractive ? d : 0);
         }

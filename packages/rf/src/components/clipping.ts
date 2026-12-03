@@ -4,7 +4,7 @@
  * Converter clipping on the spectrum path: the same limit as the sample engine, applied to a record of the signal (or to
  * Gaussian samples when the band is not one known carrier) and split into a scaled copy and the rest.
  */
-import { PsdBand, psdPower, addNoise, scalePsd, withMeta, singleCarrier } from "@rsl/block";
+import { PsdBand, psdPower, scalePsd, withMeta, singleCarrier } from "@rsl/block";
 import { RNG, welch } from "@rsl/dsp";
 import { ndarray, dt } from "@rsl/ndarray";
 

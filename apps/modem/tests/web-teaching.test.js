@@ -40,6 +40,11 @@ test("teaching: third-order products rise three times as fast as the tones", () 
     assert.ok(Math.abs(slope(tone) - 1) < 0.05 && Math.abs(slope(third) - 3) < 0.05, `${slope(tone)} ${slope(third)}`);
 });
 
+test("teaching: through a unit gain, each tone comes out at the power it went in with", () => {
+    const [tone] = ModemTeach.twoTone((a) => [a, 0], 10, 20, 15).series;
+    assert.ok(tone.x.every((x, k) => Math.abs(tone.y[k] - x) < 0.02), `${tone.x[0]} ${tone.y[0]}`);
+});
+
 test("teaching: each stage gives its views once the link has run", () => {
     const m = Modem.create({ "link.code": "hamming", "chan.esn0Db": 14 });
     m.run(32);

@@ -14,7 +14,6 @@ export function mul(a: scalar, b: scalar) { return mulGet(a, b)(a, b); }
 export function div(a: scalar, b: scalar) { return divGet(a, b)(a, b); }
 
 
-function conj(a: complex) { return {real: a.real, imag: -a.imag}; }
 export function _cM(a: number, b: number, c: number, d: number): complex {
     return {
         real: a*c - b*d,

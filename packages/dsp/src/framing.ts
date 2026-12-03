@@ -87,7 +87,6 @@ interface ByteSpec { flag: number; escape: number; xor: number; escaped: (b: num
 
 /** a byte stream with a delimiter byte: found at any bit position while hunting, then taken a byte at a time */
 function byteParser(spec: ByteSpec, frame: (bytes: number[]) => Parsed | null) {
-    const flagBits = H.lsbFirst(spec.flag, 8);
     let aligned = false, window = 0, count = 0, acc = 0, nbits = 0, cur: number[] = [], esc = false, bad = false, fails = 0, aborts = 0;
     const end = (out: (p: Parsed) => void) => {
         if (cur.length) {

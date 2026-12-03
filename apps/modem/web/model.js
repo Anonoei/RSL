@@ -472,7 +472,7 @@
             if (!showTruth || view?.type !== "spectrum") return;
             const fc = probes[unit].meta.fc ?? 0, lines = [], leak = values[unit === "mod" ? "mod.loLeakDbm" : "demod.dcDbm"];
             const gain = values[`${unit}.iqGainDb`], phase = values[`${unit}.iqPhaseDeg`];
-            if (leak > -200) lines.push({ hz: fc, label: `carrier leak: ${leak} dBm` });
+            if (leak > -200) lines.push({ hz: fc, label: `${unit === "mod" ? "carrier leak" : "DC offset, on the carrier"}: ${leak} dBm` });
             if (gain || phase) {
                 const { mu, nu } = block.iqCoefficients(gain, phase);
                 const image = 10 * Math.log10((nu[0] ** 2 + nu[1] ** 2) / (mu[0] ** 2 + mu[1] ** 2));
@@ -511,9 +511,12 @@
         /** how far each symbol fell from the nearest point of the constellation */
         function evmSymbols(symbols, points) {
             const n = Math.min(600, symbols.length / 2), from = symbols.length / 2 - n, x = [], y = [];
+            let power = 0;
+            for (const v of symbols) power += v * v;
+            const r = Math.sqrt(2 * power / symbols.length) || 1;
             for (let k = 0; k < n; k++) {
                 let d = Infinity;
-                for (let c = 0; c < points.length; c += 2) d = Math.min(d, (symbols[2 * (from + k)] - points[c]) ** 2 + (symbols[2 * (from + k) + 1] - points[c + 1]) ** 2);
+                for (let c = 0; c < points.length; c += 2) d = Math.min(d, (symbols[2 * (from + k)] / r - points[c]) ** 2 + (symbols[2 * (from + k) + 1] / r - points[c + 1]) ** 2);
                 x.push(k); y.push(100 * Math.sqrt(d));
             }
             return { id: "evm symbols", type: "line", title: "EVM of each symbol (distance to the nearest point)", xlabel: "symbol", ylabel: "%", series: [{ x, y }] };
@@ -609,10 +612,12 @@
             const t = blocks[node].trace;
             if (!t) return [];
             if (SYNC_VIEWS[node]) return SYNC_VIEWS[node]();
+            // what has a name of its own: [title, x axis, y axis]
+            const known = { "corrected": ["Errors the decoder corrected in each frame", "frame", "corrections"],
+                "iterations": ["LDPC iterations in each frame", "frame", "iterations"] };
             return t.names.map(name => {
-                const y = t.get(name);
-                return { id: `trace ${name}`, type: "line", title: `Loop history: ${name}`, xlabel: "update", ylabel: name,
-                    series: [{ x: axis(t, name, y.length), y }] };
+                const y = t.get(name), [title, xlabel, ylabel] = known[name] ?? [`Loop history: ${name}`, "update", name];
+                return { id: `trace ${name}`, type: "line", title, xlabel, ylabel, series: [{ x: axis(t, name, y.length), y }] };
             });
         }
 

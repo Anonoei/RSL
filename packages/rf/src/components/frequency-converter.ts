@@ -51,7 +51,6 @@ export class Converter extends Block {
     ];
     /** the station's reference, followed when `reference` is not "internal" */
     station?: StationLike;
-    private locked: boolean | null = null;
     /** an oscillator wired to the LO input: it replaces the built-in one, and its frequency is the LO's */
     oscillatorInput: OscillatorSource | null = null;
     private lo() { return this.oscillatorInput ? this.oscillatorInput.frequencyHz : this.tone && this.num("loHighHz") > 0 ? this.num("loHighHz") : this.num("loHz"); }

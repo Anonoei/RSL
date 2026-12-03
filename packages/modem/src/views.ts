@@ -56,5 +56,5 @@ export function phaseSpectrum(carrier: CarrierRecovery, symbolRate: number): Dec
         if (f > 0) { x.push(Math.log10(f)); y.push(10 * Math.log10(Math.max((w.psd as ArrayLike<number>)[i]!, 1e-20))); }
     });
     return { id: "link phase noise", type: "line", title: "Phase noise of the link, as the carrier loop sees it", xlabel: "log10 offset (Hz)",
-        ylabel: "dB rad²/Hz", series: [{ x, y }] };
+        ylabel: "dBc/Hz", series: [{ x, y }] };
 }

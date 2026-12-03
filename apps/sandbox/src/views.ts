@@ -120,8 +120,14 @@ function markIq(built: Built, id: string, views: View[], spectrum: string, opts:
     const p = b?.params, m = built.probes.get(id)?.meta;
     if (!view || !p || !m) return;
     const seen = (name: string) => !opts.sees || opts.sees(`${id}/setting/${name}`);
-    const lines: { hz: number; label: string }[] = [], leak = p.loLeakDbm ?? p.dcDbm;
-    if (leak !== undefined && leak > -200 && seen(p.loLeakDbm !== undefined ? "loLeakDbm" : "dcDbm")) lines.push({ hz: m.fc, label: `carrier leak: ${leak} dBm` });
+    const lines: { hz: number; label: string }[] = [], mixer = built.doc.nodes.find(n => n.id === id)?.type === "Mixer";
+    const add = (name: string, hz: number, what: string) => {
+        const dbm = p[name];
+        if (dbm !== undefined && dbm > -200 && seen(name)) lines.push({ hz, label: `${what}: ${dbm} dBm` });
+    };
+    // a mixer's local oscillator leaks at its own frequency; every other offset of an I/Q path lands on the carrier
+    add("loLeakDbm", mixer ? p.loHz! : m.fc, mixer ? "LO leakage" : "carrier leak");
+    add("dcDbm", m.fc, "DC offset, on the carrier");
     const gain = p.iqGainDb ?? 0, phase = p.iqPhaseDeg ?? 0;
     if ((gain || phase) && seen("iqGainDb") && seen("iqPhaseDeg")) {
         const { mu, nu } = iqCoefficients(gain, phase);
@@ -275,6 +281,7 @@ const TRACES: Record<string, [title: string, xlabel: string, ylabel: string]> = 
     "phase error (deg)": ["Phase error left at the carrier loop", "symbol", "degrees"],
     "equalizer error": ["Equalizer error as it adapts", "symbol", "error"],
     "corrected": ["Errors the decoder corrected in each frame", "frame", "corrections"],
+    "iterations": ["LDPC iterations in each frame", "frame", "iterations"],
     "block error ratio": ["Error ratio of each frame", "frame", "BER"],
     "latency (ms)": ["Latency of each packet received", "packet", "ms"],
     "loss (%)": ["Packet loss so far, against time", "update", "%"],

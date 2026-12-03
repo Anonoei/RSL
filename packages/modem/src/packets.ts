@@ -63,7 +63,7 @@ export class PacketSource extends Source {
 /**
  * Counts the packets that arrive. Inputs: [sent, received]. It finds each packet by its flag and checks its CRC: a packet
  * with a bad CRC arrived damaged, a sequence number that never turns up was lost, and the time between sending a packet
- * and receiving it is its latency (the propagation delay carried by the signal included).
+ * and receiving it is its latency (the delay of filters and path that the signal carries included).
  */
 export class PacketMeter extends Block {
     static override minIn = 2;
@@ -133,6 +133,6 @@ export class PacketMeter extends Block {
             ["Packet loss", this.lossRatio >= 0 ? `${(this.lossRatio * 100).toFixed(2)} %` : "-", "pktLoss"], ["Latency (mean / worst)", s.good ? `${ms(s.latencyS)} / ${ms(s.maxLatencyS)}` : "-", "pktLatency"]];
     }
     describe(): Description {
-        return { name: "Packet meter", summary: "Counts the packets that arrive intact, damaged or not at all, and how late they are. One bit error spoils a packet; a lost frame loses several.", equations: ["loss = (damaged + lost) / (intact + damaged + lost)", "latency = receive time - send time + propagation delay"] };
+        return { name: "Packet meter", summary: "Counts the packets that arrive intact, damaged or not at all, and how late they are. One bit error spoils a packet; a lost frame loses several.", equations: ["loss = (damaged + lost) / (intact + damaged + lost)", "latency = receive time - send time + delay of the filters and the path"] };
     }
 }

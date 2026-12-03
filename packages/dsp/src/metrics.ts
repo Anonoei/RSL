@@ -11,7 +11,6 @@ export const dbmToWatts = (dbm: number) => 10 ** ((dbm - 30) / 10);
 
 /** mean power E|x|^2 */
 export function power(x: ndarray): number {
-    const c = x.dtype.ncomp;
     let acc = 0;
     for (let i = 0; i < x.data.length; i++) acc += x.data[i]! * x.data[i]!;
     return x.size ? acc / x.size : 0;
