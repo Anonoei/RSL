@@ -109,6 +109,9 @@ antenna's position).
 The analyzer is the same one on every page that shows it, with the same settings. At Basic and Advanced the Antenna
 page fits a desktop window without scrolling; a narrow screen puts everything in one column.
 
+Drag a card by its heading to move it up, down or into another column on screen. The browser remembers the order;
+**Layout**, **Reset layout** puts it back. Dragging does not work on touch screens.
+
 ## Levels
 | Level | What is on the console |
 |---|---|

@@ -31,11 +31,6 @@ describe("sandbox item levels", () => {
         }
         assert.equal(SB.paletteAt(SB.builtin("wiring").policy, "basic", SB.builtin("wiring").lesson.goal), true);
     });
-    it('should keep the first view of a block at basic, and add the rest above it', () => {
-        const policy = { ...load().policy, show: ["n/plot/out.c"], levels: undefined }, views = ["out.a", "out.b", "out.c"].map(id => ({ id }));
-        assert.deepEqual(SB.mainViews(policy, "n", views, "basic").map(v => v.id), ["out.a", "out.c"]);
-        assert.deepEqual(SB.mainViews(policy, "n", views, "expert"), views);
-    });
     it('should check the level cap of a scenario', () => {
         const s = load();
         assert.equal(SB.check({ ...s, policy: { ...s.policy, maxLevel: "advanced" } }).policy.maxLevel, "advanced");

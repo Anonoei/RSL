@@ -20,7 +20,7 @@ const COMPARE = `<div class="hgroup compare" role="group" aria-label="Compare" d
 function headerMarkup(o) {
     return `<div class="bar1"><h1>${o.title}</h1>
 <label class="pick"><span class="tx">${o.pick.label}</span> <select id="${o.pick.id}" aria-label="${o.pick.label}"></select></label>
-<div class="hgroup tools" data-more>${o.layout ? `<button id="layout-button" data-min="advanced" title="Sidebar, widgets and layouts">Layout ▾</button>` : ""}<button id="keys-button" data-min="advanced" aria-keyshortcuts="?">Keys (?)</button></div>
+<div class="hgroup tools" data-more>${o.layout ? `<button id="layout-button" title="Sidebar, widgets and layouts">Layout ▾</button>` : ""}<button id="keys-button" data-min="advanced" aria-keyshortcuts="?">Keys (?)</button></div>
 <button id="more-button" aria-expanded="false" aria-controls="more-body" aria-label="More">⋯</button><div id="more-body"></div></div>
 <div class="bar2"><div class="hgroup run" role="group" aria-label="Run"><span class="glabel">Run</span>${o.pause ? RUN.pause : ""}${o.extra ?? ""}${RUN.pace(o.time)}${o.run ?? ""}<span id="achieved"></span></div>${o.compare ? COMPARE : ""}</div>
 <div id="instructor" class="strip" hidden><b>Instructor mode</b> <button id="share">Copy student link</button> <input id="link" readonly hidden aria-label="Student link"> <span id="copied" role="status"></span> ${o.strip ?? ""}</div>`;

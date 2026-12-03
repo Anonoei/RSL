@@ -142,9 +142,9 @@ Press `?` on the page for this list.
 A key whose control is not shown at the current level does nothing.
 
 ## Arranging the page
-Drag a panel's title onto another panel to share it as tabs, or onto an edge to put it beside, above or below. Drag the
+Drag a panel by its title bar onto another panel to share it as tabs, or onto an edge to put it beside, above or below. Drag the
 dividers to resize. Each panel's `⋯` menu does the same from the keyboard (dragging does not work on touch screens).
-**Layout** in the header (from Advanced) hides and shows panels and resets the arrangement. The browser remembers one
+**Layout** in the header hides and shows panels and resets the arrangement. The browser remembers one
 arrangement for each level.
 
 ## Adding your own content
@@ -201,8 +201,8 @@ and the part of the link from `?` onwards.
 ### Levels
 | Level | What is on the page |
 |---|---|
-| Basic | the key stages, the task and settings, a few readings, and the main plot of the chosen stage |
-| Advanced | every stage, the other plots and readings, the **Time**, **Updates** and compare controls, **Layout** and **Keys** |
+| Basic | the key stages, the task and settings, a few readings, and the main plot of the chosen stage (**Free exploration** shows every stage and the plots and readings of Advanced) |
+| Advanced | every stage, the other plots and readings, the **Time**, **Updates** and compare controls and **Keys** |
 | Expert | the same, packed more tightly, with **All stages** and **All readings** |
 
 A higher level only adds. Whatever a lesson sets, locks, highlights, shows or uses in its goal is there at any level, as
@@ -213,4 +213,5 @@ Students start at the lesson's level (Basic if it sets none) and may go up as fa
 level, set **Students may go up to** to it. In the address, `&level=advanced` sets where the page starts and
 `&max=advanced` how far it goes. A link without `max` leaves every level open. Like the locks, the cap guides a class and
 is no access control. In a lesson file, `"level"` sets the start, `"maxLevel"` the cap, and `"levels"` moves single
-items, e.g. `{"mf/setting/mf.match": "basic"}`, a stage by its id, or `"compare"`.
+items, e.g. `{"mf/setting/mf.match": "basic"}`, a stage by its id, or `"compare"`. `"detail": "advanced"` shows the stages,
+plots and readings of that level even below it, and leaves the settings with their level.

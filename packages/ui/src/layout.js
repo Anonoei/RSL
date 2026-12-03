@@ -141,6 +141,9 @@ export function layout(o) {
             b(maxed ? "⤡" : "⤢", maxed ? "Restore" : "Maximize", () => api.maximize(maxed ? null : active), "max"),
             b("⋯", "Widget menu", (e) => widgetMenu(active, e.currentTarget), "menu"));
         head.append(tabs, buttons);
+        // the whole title bar drags the widget in front, not only its tab
+        head.draggable = true;
+        dragSource(head, active);
         sec.append(head, body);
         dropTarget(sec, head);
         return sec;
@@ -180,7 +183,7 @@ export function layout(o) {
     // ------------------------------------------------------------------ dragging a widget by its tab
     let dragging = null, drop = null;
     function dragSource(tab, id) {
-        tab.ondragstart = (e) => { dragging = id; e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; o.main.classList.add("dragging"); };
+        tab.ondragstart = (e) => { e.stopPropagation(); dragging = id; e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; o.main.classList.add("dragging"); };
         tab.ondragend = () => { dragging = null; clearDrop(); o.main.classList.remove("dragging"); };
     }
     function clearDrop() { drop?.remove(); drop = null; }

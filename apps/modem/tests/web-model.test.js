@@ -638,6 +638,14 @@ describe("modem levels of a lesson", () => {
         assert.ok(basic.every((id) => advanced.includes(id)));
         assert.equal(advanced.length, context("fec", "basic").m.stages.length);
     });
+    it('should show detail up to the level a lesson asks for, but not its settings', () => {
+        const c = { level: "basic", lesson: { detail: "advanced" } };
+        assert.ok(Modem.atLevel("@link/plot/tx spectrum", c));
+        assert.ok(!Modem.atLevel("shaper/plot/acf", c));
+        assert.ok(!Modem.atLevel("mf/setting/mf.match", c));
+        assert.ok(Modem.stageAtLevel("lnb", c));
+        assert.equal(Modem.mainViews([{ id: "a" }, { id: "b" }], "shaper", c).length, 2);
+    });
     it('should show only the main plot of a stage at basic, and any the lesson asks for', () => {
         const views = [{ id: "spectrum" }, { id: "time" }, { id: "eye" }], ids = (o) => Modem.mainViews(views, "shaper", o).map((v) => v.id);
         assert.deepEqual(ids({}), ["spectrum"]);

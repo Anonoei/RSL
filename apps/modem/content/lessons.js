@@ -3,13 +3,15 @@
 // Lessons of the modem. `live` is the set-up to work on and `a`, where there is one, the target run beside it, a set-up that shows the goal
 // (both on top of `base`). `lock` lists the stages and single controls that cannot be changed, `highlight` those worth
 // looking at, `level` how much the page shows at first (basic, advanced or expert) and `maxLevel` how far students may
-// take it, `levels` the level of single items, and `goal` the conditions that all have to hold for the task to be done.
+// take it, `levels` the level of single items,
+// `detail` the level whose stages, plots and readings are shown even below it, and `goal` the conditions that all have to hold for the task to be done.
 rsl.content.add({
   "lessons": [
     {
       "id": "free",
       "level": "basic",
-      "levels": {"encoder": "basic", "compare": "basic", "@link/reading/dataRate": "basic"},
+      "detail": "advanced",
+      "levels": {"compare": "basic"},
       "title": "Free exploration",
       "stage": "shaper",
       "base": {},

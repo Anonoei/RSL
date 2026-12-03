@@ -189,7 +189,10 @@ td { text-align: right; padding: 0 0 0 8px; }
 .glance .card { cursor: pointer; }
 .glance .card.chosen { border-color: var(--accent); }
 .glance canvas { height: var(--plot-h-s); }
-.all-readings table { margin-bottom: 10px; white-space: normal; }
+/* in as many columns as fit; a panel of them that has not been given a height scrolls rather than stretch its row */
+.all-readings { columns: 220px; column-gap: 24px; }
+.all-readings table { margin-bottom: 10px; white-space: normal; break-inside: avoid; }
+.row:not(.sized) .group:not(.max) .gbody:has(.all-readings) { max-height: 60vh; overflow: auto; }
 /* the switch for a lesson's target, in the color the target has in the plots: filled while it is drawn */
 button#target { border-color: var(--pin); color: var(--pin); }
 button#target[aria-pressed="true"] { background: var(--pin); color: var(--panel); }
@@ -241,7 +244,9 @@ aside.zone, #content.zone, .menu, dialog, textarea { overscroll-behavior: contai
 .row { display: flex; min-width: 0; align-items: stretch; }
 .group { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; }
 .row.sized > .group { overflow: hidden; }
-.ghead { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border-bottom: 1px solid var(--line); min-height: 30px; }
+.ghead { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border-bottom: 1px solid var(--line); min-height: 30px; cursor: grab; }
+/* the grip says that a panel can be dragged by its title bar */
+.ghead::before, .movable::before { content: "⠿"; color: var(--faint); }
 .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; gap: 2px; scrollbar-width: none; }
 .tab { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 5px 8px; color: var(--dim); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; cursor: grab; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
@@ -268,6 +273,11 @@ aside.zone, #content.zone, .menu, dialog, textarea { overscroll-behavior: contai
 .sidetoggle { position: relative; z-index: 1; width: 18px; height: 28px; padding: 0; font-size: 9px; line-height: 1; border-radius: var(--radius-s); color: var(--dim); }
 .sidetoggle:hover { color: var(--fg); border-color: var(--accent); }
 main.dragging .group { outline: 1px dashed var(--line); outline-offset: -3px; }
+/* a page of fixed columns, whose cards can be dragged into another order (see sortable.js) */
+.movable { cursor: grab; }
+h2.movable::before { margin-right: 6px; }
+.sort-over { box-shadow: 0 -3px 0 var(--accent) !important; }
+.sort-over.after { box-shadow: 0 3px 0 var(--accent) !important; }
 .drop { position: absolute; z-index: 6; pointer-events: none; background: color-mix(in srgb, var(--accent) 20%, transparent); border: 2px solid var(--accent); border-radius: var(--radius-s); }
 .group.max { position: fixed; inset: var(--max-top, 56px) 8px 8px 8px; z-index: 20; flex: none !important; height: auto !important; box-shadow: 0 10px 48px #0009; overflow: hidden; }
 .menu { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; min-width: 210px; max-height: 80vh; overflow-y: auto; box-shadow: 0 6px 24px #0006; display: grid; }
@@ -286,6 +296,10 @@ main.dragging .group { outline: 1px dashed var(--line); outline-offset: -3px; }
 .fillwidget { display: flex; flex-direction: column; min-height: 0; }
 .row.sized .fillwidget, .group.max .fillwidget { flex: 1 1 auto; }
 .row.sized .fillbox, .group.max .fillbox { flex: 1 1 auto; height: auto; min-height: 100px; }
+/* beside a taller panel it takes the height there is */
+.row:not(.sized) .gbody:has(> .fillwidget) { display: flex; flex-direction: column; }
+.row:not(.sized) .fillwidget { flex: 1 0 auto; }
+.row:not(.sized) .fillbox { flex: 1 0 var(--fh, var(--plot-h)); }
 @media (max-width: 900px) {
     /* on a narrow screen the page scrolls as a whole */
     html, body { height: auto; }

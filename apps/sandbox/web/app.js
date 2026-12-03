@@ -493,7 +493,7 @@
         $("into-heading").hidden = !views.length;
         const theirsIn = pinned && pinned.blocks.has(selected) ? SB.inputViews(pinned, selected, opts()).flatMap((x) => x.views) : [];
         fillGrid(into, views, theirsIn);
-        const out = SB.mainViews(scenario.policy, selected, SB.nodeViews(built, selected, "out", opts()), level());
+        const out = SB.nodeViews(built, selected, "out", opts());
         // "nothing yet" is for a block that has put nothing out, not for one whose plots are hidden
         const made = SB.nodeViews(built, selected, "out").length > 0;
         $("out-heading").textContent = made && !out.length ? "" : `Out of ${label}`;
@@ -940,10 +940,10 @@
     // ------------------------------------------------------------------ the layout: sidebar and widgets (see packages/ui)
     const one = (...tabs) => ({ groups: [{ tabs }] }), row = (...groups) => ({ groups: groups.map(([id, w = 1]) => ({ tabs: [id], w })) });
     const aside = [one("task"), one("palette"), one("inspector"), one("author")];
-    const BASE = ["task", "palette", "inspector", "author", "graph", "out"], FULL = [...BASE, "overview", "into"];
+    const FULL = ["task", "palette", "inspector", "author", "graph", "out", "overview", "into"];
     /** the widgets and layouts of each level; advanced keeps the layout under the page's own name */
     const PROFILES = {
-        basic: { name: "basic", widgets: BASE, defaults: { zones: { aside, content: [one("graph"), one("out")] } }, presets: {} },
+        basic: { name: "basic", widgets: FULL, defaults: { zones: { aside, content: [one("graph"), row(["into"], ["out"]), one("overview")] } }, presets: {} },
         advanced: {
             name: "", widgets: FULL, defaults: { zones: { aside, content: [one("graph"), one("overview"), one("into"), one("out")] } },
             presets: {
@@ -954,8 +954,8 @@
         },
         expert: {
             name: "expert", widgets: [...FULL, "readings", "nodes"],
-            defaults: { sidebar: { width: 280 }, zones: { aside, content: [row(["graph", 3], ["readings"]), row(["into"], ["out"]), one("nodes"), one("overview")] } },
-            presets: { "Every block first": { sidebar: { width: 280 }, zones: { aside, content: [one("nodes"), row(["graph", 3], ["readings"]), row(["into"], ["out"]), one("overview")] } } },
+            defaults: { sidebar: { width: 280 }, zones: { aside, content: [one("graph"), row(["into"], ["out"]), one("nodes"), one("overview"), one("readings")] } },
+            presets: { "Every block first": { sidebar: { width: 280 }, zones: { aside, content: [one("nodes"), one("graph"), row(["into"], ["out"]), one("overview"), one("readings")] } } },
         },
     };
     function makeLayout() {

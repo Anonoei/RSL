@@ -76,7 +76,14 @@
         if (control && (id in (lesson.base ?? {}) || id in (lesson.live ?? {}) || locks.includes(id)
             || (lesson.goal?.conditions ?? []).some((c) => c.kind === "setting" && c.id === id)
             || (id in values && values[id] !== control.default))) return true;
-        return root.rsl.block.inLevel(item, level, levelOf(item, declared), lesson.levels, { hide: [], show });
+        // a lesson's `detail` brings its plots and readings down from that level; settings stay with the level
+        const viewer = kind === "setting" ? level : detailed(level, lesson);
+        return root.rsl.block.inLevel(item, viewer, levelOf(item, declared), lesson.levels, { hide: [], show });
+    }
+    /** the level that stages, plots and readings are shown at: the viewer's, or the lesson's `detail` if that is higher */
+    function detailed(level, lesson = {}) {
+        const { LEVELS } = root.rsl.block;
+        return LEVELS.indexOf(lesson.detail) > LEVELS.indexOf(level) ? lesson.detail : level;
     }
 
     /** the stages every lesson shows at basic: the way from the data to the errors */
@@ -95,11 +102,11 @@
             if (c.stage === id && (c.id in (lesson.base ?? {}) || c.id in (lesson.live ?? {}) || settings.includes(c.id) || locks.includes(c.id)
                 || highlight.includes(c.id) || (c.id in values && values[c.id] !== c.default))) return true;
         }
-        return root.rsl.block.inLevel(id, level, "advanced", lesson.levels);
+        return root.rsl.block.inLevel(id, detailed(level, lesson), "advanced", lesson.levels);
     }
     /** of a stage's plots, those shown at `level`: at basic only the main (first) one and any the lesson or link asks for */
     function mainViews(views, stage, { level = "basic", lesson = {}, show = [] } = {}) {
-        if (level !== "basic") return views;
+        if (detailed(level, lesson) !== "basic") return views;
         return views.filter((v, i) => i === 0 || lesson.levels?.[`${stage}/plot/${v.id}`] === "basic" || show.includes(`${stage}/plot/${v.id}`));
     }
 
@@ -892,6 +899,7 @@
         };
         return [
             ["level", l.level === undefined || isLevel(l.level), "has to be basic, advanced or expert"],
+            ["detail", l.detail === undefined || isLevel(l.detail), "has to be basic, advanced or expert"],
             ["maxLevel", l.maxLevel === undefined || isLevel(l.maxLevel), "has to be basic, advanced or expert"],
             ["levels", l.levels === undefined || (isObj(l.levels) && Object.entries(l.levels).every(([k, v]) => item(k) && isLevel(v))), "takes items that exist, each with a level"],
             ["title", isText(l.title), "has to be text"], ["task", isText(l.task), "has to be text"],

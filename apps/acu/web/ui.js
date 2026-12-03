@@ -3,7 +3,7 @@
 /* The console: wires controls to a `Acu.Simulator` and redraws it. All behavior lives in the package. */
 (function () {
     const { $ } = rsl.ui, P = { ...AcuPlots, spectrum: AcuPlots.analyzer, timed: rsl.ui.timed };
-    rsl.ui.header({ title: "RSL ACU", pick: { id: "lesson", label: "Lesson" }, time: "simulated", run: `<span id="clock"></span>` });
+    rsl.ui.header({ title: "RSL ACU", pick: { id: "lesson", label: "Lesson" }, layout: true, time: "simulated", run: `<span id="clock"></span>` });
     // Time: simulated seconds per real second (an older address called it `rate`); about 12 updates a second
     const pace = rsl.ui.pace({ times: [1, 2, 5, 10, 30], time: 1, rate: 12, legacy: (q) => (q.has("rate") ? Number(q.get("rate")) : null) });
     /** instructor mode (?instructor=1): locks are shown but not enforced and can be set, and the truth panels are shown */
@@ -490,12 +490,14 @@
         }
     }
 
+    let order = null;
     function placePages() {
         document.querySelector("main").dataset.page = expert() ? "all" : page;
         dense(expert());
         for (const el of document.querySelectorAll(".page")) el.hidden = expert() || el.dataset.page !== page;
         // one analyzer, with its settings, serves every page that has a place for it
         $(`slot-${expert() ? "antenna" : page}`)?.appendChild(document.querySelector('[data-panel="analyzer"]'));
+        order?.apply(expert() ? "expert" : "");
         // the position and STOP follow wherever the controller may be out of sight
         $("mini").hidden = !expert() && page === "antenna";
     }
@@ -657,6 +659,12 @@
         const asked = OLD_PAGES[q.get("tab")] ?? q.get("tab");
         const tab = Acu.STEPS.includes(asked) ? asked : undefined;
         $("task-slot").replaceWith(rsl.ui.taskCard());
+        // the cards can be dragged by their headings into another order, or into another column that is on screen
+        order = rsl.ui.sortable({
+            key: "rsl-acu-order", columns: [...document.querySelectorAll("main .col")],
+            items: ":scope > .card, :scope > .slot, :scope > #peaking", handle: "h2, #peakbar", change: () => redrawAll(),
+        });
+        $("layout-button").onclick = () => rsl.ui.openMenu($("layout-button"), [{ label: "Reset layout", run: () => { order.reset(); placePages(); redrawAll(); } }]);
         listLessons();
         const adder = rsl.ui.contentButton(Acu.addContent, contentLoaded);
         document.querySelector("header.appbar .tools").append(adder);

@@ -249,11 +249,12 @@
                 "Whole link beside the block": { sidebar: { collapsed: false }, zones: { aside: side(), content: [row(["overview"], ["stage"])] } },
             },
         },
+        open: { name: "open", widgets: BASE, defaults: { zones: { aside: side(), content: [one("overview"), one("stage")] } }, presets: {} },
         expert: {
             name: "expert", widgets: [...BASE, "readings", "stages"],
-            defaults: { sidebar: { width: 280 }, zones: { aside: side(), content: [row(["overview", 3], ["readings"]), one("stage"), one("stages")] } },
+            defaults: { sidebar: { width: 280 }, zones: { aside: side(), content: [one("overview"), one("stage"), one("stages"), one("readings")] } },
             presets: {
-                "Every stage first": { sidebar: { width: 280 }, zones: { aside: side(), content: [one("stages"), row(["stage", 3], ["readings"]), one("overview")] } },
+                "Every stage first": { sidebar: { width: 280 }, zones: { aside: side(), content: [one("stages"), one("stage"), one("overview"), one("readings")] } },
             },
         },
     };
@@ -279,7 +280,12 @@
     }
 
     /** the layout and the stages of the level in force */
-    function relevel() { lay.setProfile(PROFILES[levels.level]); refresh(); }
+    function relevel() {
+        // a lesson that shows more detail at basic has too much for the side-by-side arrangement
+        const open = levels.level === "basic" && lesson.detail && lesson.detail !== "basic";
+        lay.setProfile(open ? PROFILES.open : PROFILES[levels.level]);
+        refresh();
+    }
     function refresh() { compareLevel(); stageButtons(); controls(); draw(); saveAddress(); }
     /** the compare controls come down to basic with a second run, so what the orange trace is can be seen and removed;
         a lesson whose task needs them brings them down to its level */

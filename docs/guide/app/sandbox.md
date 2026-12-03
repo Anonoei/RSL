@@ -60,6 +60,9 @@ The digital up-converter, DAC and ADC put out a **real** IF signal. Filters, cab
 take it as it is. Amplifiers, mixers, frequency converters and the other blocks whose model needs I and Q refuse it, so
 bring it back with a **Digital down-converter** first.
 
+Drag a panel by its title bar to share it as tabs or to put it beside, above or below another, and drag the dividers
+to resize. **Layout** in the header hides and shows panels and resets the arrangement.
+
 ## Scenarios
 - **Satellite:** the whole bent-pipe link, the transmit path, the uplink and the receive path.
 - **Modem:** a modem link, DVB-S2 code rates, interference and framing.
@@ -370,8 +373,8 @@ them import it.
 ### Levels
 | Level | What is on the page |
 |---|---|
-| Basic | the task, the block settings, the graph, and the selected block's main plot and readings |
-| Advanced | **Blocks** wherever they can be added, **Into the block**, **Whole graph**, the other plots and readings, the **Time**, **Updates** and compare controls, **Import…**, **Load content**, **Layout** and **Keys** |
+| Basic | the task, the block settings, the graph, the plots into and out of the selected block, its readings, and **Whole graph** |
+| Advanced | **Blocks** wherever they can be added, the other plots and readings, the **Time**, **Updates** and compare controls, **Import…**, **Load content** and **Keys** |
 | Expert | the same, packed more tightly, with **All blocks** and **All readings** |
 
 A higher level only adds. At Basic, **Blocks** is still there in a scenario that lets blocks be added and has a goal or
