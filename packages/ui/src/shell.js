@@ -4,11 +4,34 @@
 import { aboutDialog } from "./about.js";
 import { element } from "./dom.js";
 
+/** the pieces of the Run group that pages have in common */
+const RUN = {
+    pause: `<button id="pause" class="primary" aria-label="Pause"><span class="ic" aria-hidden="true">⏸</span><span class="tx">Pause</span></button>`,
+    pace: (what) => `<label title="How much ${what} time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>`
+        + `<label title="How often the page advances and the plots are drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>`,
+};
+const COMPARE = `<div class="hgroup compare" role="group" aria-label="Compare" data-more><span class="glabel">Compare</span>`
+    + `<label><input type="checkbox" id="passband"> Passband waveform</label><button id="pin">Pin as A</button><button id="unpin" hidden>Remove A</button></div>`;
+
 /**
- * Sets up the header (see the markup in the pages): on a narrow screen the elements marked `data-more` move into the
+ * The header's markup. o: {title, pick: {id, label} (the lesson or scenario list), layout (a Layout button), pause,
+ * time (what passes: "modem", "simulated"), run (more markup for the Run group), compare, strip (more instructor tools)}
+ */
+function headerMarkup(o) {
+    return `<div class="bar1"><h1>${o.title}</h1>
+<label class="pick"><span class="tx">${o.pick.label}</span> <select id="${o.pick.id}" aria-label="${o.pick.label}"></select></label>
+<div class="hgroup tools" data-more>${o.layout ? `<button id="layout-button" title="Sidebar, widgets and layouts">Layout ▾</button>` : ""}<button id="keys-button" aria-keyshortcuts="?">Keys (?)</button></div>
+<button id="more-button" aria-expanded="false" aria-controls="more-body" aria-label="More">⋯</button><div id="more-body"></div></div>
+<div class="bar2"><div class="hgroup run" role="group" aria-label="Run"><span class="glabel">Run</span>${o.pause ? RUN.pause : ""}${o.extra ?? ""}${RUN.pace(o.time)}${o.run ?? ""}<span id="achieved"></span></div>${o.compare ? COMPARE : ""}</div>
+<div id="instructor" class="strip" hidden><b>Instructor mode</b> <button id="share">Copy student link</button> <input id="link" readonly hidden aria-label="Student link"> <span id="copied" role="status"></span> ${o.strip ?? ""}</div>`;
+}
+
+/**
+ * Sets up the header: builds it from `spec` (see headerMarkup), if given. On a narrow screen the elements marked `data-more` move into the
  * menu behind the ⋯ button, and back again when the screen is wide. Adds the About button to the header's tools.
  */
-export function header() {
+export function header(spec) {
+    if (spec) document.querySelector("header.appbar").innerHTML = headerMarkup(spec);
     const tools = document.querySelector("header.appbar .tools");
     if (tools) {
         const about = element("button", "ⓘ"), dialog = aboutDialog();

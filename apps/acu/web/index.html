@@ -170,26 +170,7 @@
 </style>
 </head>
 <body>
-<header class="appbar">
-    <div class="bar1">
-        <h1>RSL ACU</h1>
-        <label class="pick"><span class="tx">Lesson</span> <select id="lesson" aria-label="Lesson"></select></label>
-        <div class="hgroup tools" data-more>
-            <button id="keys-button" aria-keyshortcuts="?">Keys (?)</button>
-        </div>
-        <button id="more-button" aria-expanded="false" aria-controls="more-body" aria-label="More">⋯</button>
-        <div id="more-body"></div>
-    </div>
-    <div class="bar2">
-        <div class="hgroup run" role="group" aria-label="Run">
-            <span class="glabel">Run</span>
-            <label title="How much simulated time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>
-            <label title="How often the station advances and the console is drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>
-            <span id="clock"></span><span id="achieved"></span>
-        </div>
-    </div>
-    <div id="instructor" class="strip" hidden><b>Instructor mode</b> <button id="share">Copy student link</button> <input id="link" readonly hidden aria-label="Student link"> <span id="copied" role="status"></span></div>
-</header>
+<header class="appbar"></header>
 <nav class="stages" id="steps" aria-label="Pages">
     <div class="side" id="stepbar"></div>
     <div id="context">

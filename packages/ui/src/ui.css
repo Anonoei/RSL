@@ -226,6 +226,11 @@ main.dragging .group { outline: 1px dashed var(--line); outline-offset: -3px; }
 .menu button:hover, .menu button:focus-visible { background: var(--grid); }
 .menu button:disabled { color: var(--dim); opacity: .5; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.menu-head { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); padding: 6px 8px 2px; }
+.menu-keys { color: var(--dim); }
+/* a right-click menu: smaller, with the keys at the right */
+.menu.context { min-width: 180px; max-height: min(420px, 90vh); font-size: 12px; }
+.menu.context button { display: flex; justify-content: space-between; gap: 18px; padding: 4px 8px; font-size: 12px; }
 /* a plot that takes the height of its panel once the panel has been given one */
 .fillbox { position: relative; height: var(--fh, 240px); }
 .fillbox > canvas, .fillbox > svg { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }

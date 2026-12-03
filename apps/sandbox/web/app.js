@@ -2,18 +2,23 @@
 // Copyright (C) 2026 Anonoei
 /* The sandbox page: wires the editor, the inspector and the plots to a running graph. The model is in sandbox. */
 (function () {
-    const { $, element } = rsl.ui, SB = Sandbox, plots = rsl.ui.plots;
+    const { $, element, plotCard, showView, fillGrid } = rsl.ui, SB = Sandbox;
     const Q = new URLSearchParams(location.search);
     /** instructor mode (?instructor=1): locks are shown but not enforced, and the scenario can be edited and shared */
     const INSTRUCTOR = Q.get("instructor") === "1";
-    const BUDGET = 70;                                 // the longest the warm-up computes at a time (ms)
+    rsl.ui.header({
+        title: "RSL Sandbox", pick: { id: "scenario", label: "Scenario" }, layout: true, pause: true, time: "simulated", compare: true,
+        extra: `<button id="reset" title="Start the graph from the beginning" aria-label="Restart"><span class="ic" aria-hidden="true">↻</span><span class="tx">Restart</span></button>`,
+        run: `<button id="import" title="Open a scenario file">Import…</button><input type="file" id="file" accept=".json,application/json" hidden>`,
+        strip: `<button id="export">Export .json</button>`,
+    });
     // the time scale depends on the scenario: by default one update covers about one chunk of its source
     const pace = rsl.ui.pace({ rate: 4, time: 1e-3 });
     let userTime = Q.has("time");
 
     let scenario, built = null, pinned = null, selected = null, selectedEdge = null, tracker = null, editor, paused = false;
-    let collapsed = false, ready = false, warming = 0, nextId = 1, custom = false, userLayout = null, asLoaded = "", loadedFrom = "";
-    const pointers = new Map(), overviewCards = new Map();
+    let ready = false, nextId = 1, custom = false, userLayout = null, asLoaded = "", loadedFrom = "";
+    const overviewCards = new Map();
 
     /** the level the address or the instructor asked for (null: the scenario's own) */
     let asked = SB.isLevel(Q.get("level")) ? Q.get("level") : null, showLevel = () => {};
@@ -28,26 +33,19 @@
 
     // ------------------------------------------------------------------ running
     const cold = () => [built, pinned].filter((b) => b && !b.error && b.chunks < b.run.warm);
-    function warm() {
-        if (warming) return;
-        const slice = () => {
-            const t0 = performance.now();
-            while (cold().length && performance.now() - t0 < BUDGET) { const b = cold()[0]; b.step(); b.chunks++; }
-            const left = cold();
-            if (left.length) {
-                const total = [built, pinned].filter(Boolean).reduce((a, b) => a + b.run.warm, 0);
-                const done = [built, pinned].filter(Boolean).reduce((a, b) => a + Math.min(b.chunks, b.run.warm), 0);
-                $("achieved").textContent = `(settling: ${Math.round(100 * done / total)} %)`;
-                warming = setTimeout(slice);
-            } else {
-                warming = 0; $("achieved").textContent = "";
-                const chunk = built && built.chunkSeconds();
-                if (chunk && !userTime) { pace.setDefault(chunk * pace.updates()); saveAddress(); }
-                draw();
-            }
-        };
-        warming = setTimeout(slice);
-    }
+    const warm = rsl.ui.warmer({
+        pending: () => cold().length > 0, step: () => { const b = cold()[0]; b.step(); b.chunks++; },
+        progress: () => {
+            const both = [built, pinned].filter(Boolean);
+            return [both.reduce((a, b) => a + Math.min(b.chunks, b.run.warm), 0), both.reduce((a, b) => a + b.run.warm, 0)];
+        },
+        report: (text) => { $("achieved").textContent = text; },
+        done: () => {
+            const chunk = built && built.chunkSeconds();
+            if (chunk && !userTime) { pace.setDefault(chunk * pace.updates()); saveAddress(); }
+            draw();
+        },
+    });
     /** runs the graphs for `seconds` of simulated time */
     const advance = (seconds) => { for (const b of [built, pinned]) if (b && !b.error) b.advance(seconds); };
 
@@ -341,39 +339,24 @@
     function showTruths() {
         for (const box of document.querySelectorAll("#inspector-body .truths")) {
             const rows = built ? SB.truths(built, box.dataset.owner, { sees: rules().sees }) : [];
-            const table = element("table");
-            for (const [label, value] of rows) { const tr = element("tr"); tr.append(element("th", label), element("td", value)); table.appendChild(tr); }
-            box.replaceChildren(...(rows.length ? [element("div", "True values", "group"), table] : []));
+            rsl.ui.truthTable(box, rows, element("div", "True values", "group"));
         }
     }
     const OWNER_LABELS = { "@in": "Graph input column", "@out": "Graph output column", "@link": "Link settings", "@reference": "Station reference" };
-    let studentsOpen = false, studentsShown = "";
     /** the owners shown in the list, with their items as the graph now stands */
     const studentOwners = (ids) => ids.map((owner) => ({ owner, label: ids.length > 1 ? OWNER_LABELS[owner] : "", items: SB.itemsOf(built, doc(), owner).filter((i) => onPage(i.item)) }));
-    const itemList = (owners) => owners.flatMap((o) => o.items.map((i) => i.item)).join();
+    const redoStudents = () => { editor.render(); inspector(); };
+    const students = rsl.ui.studentsPanel({
+        owners: (ids) => studentOwners(ids), seen: (item) => Sandbox.rules(scenario.policy).sees(item), hidesAll: (owner) => scenario.policy.hide.includes(owner),
+        setSeen: (item, on) => Sandbox.setSeen(scenario.policy, item, on), setHideAll: (owner, on) => Sandbox.setHideAll(scenario.policy, owner, on),
+        changed: redoStudents,
+    });
     /** the instructor's list of what students see, for the selected block or for the graph */
     function studentsSee(body, ids) {
         if (!INSTRUCTOR) return;
-        const p = scenario.policy, owners = studentOwners(ids);
-        studentsShown = itemList(owners);
-        const redo = () => { editor.render(); inspector(); };
-        const list = rsl.ui.studentsList({
-            id: "students", open: studentsOpen, toggled: (on) => { studentsOpen = on; refreshStudents(); }, owners,
-            seen: (item) => Sandbox.rules(p).sees(item), hidesAll: (owner) => p.hide.includes(owner),
-            setSeen: (item, on) => { Sandbox.setSeen(p, item, on); redo(); }, setHideAll: (owner, on) => { Sandbox.setHideAll(p, owner, on); redo(); },
-        });
-        list.dataset.owners = ids.join();
-        body.appendChild(list);
-    }
-    /** plots and readings join the list as the graph makes them */
-    function refreshStudents() {
-        const old = $("students");
-        if (!old || !old.open) return;
-        const ids = old.dataset.owners.split(",");
-        if (itemList(studentOwners(ids)) === studentsShown) return;
-        const restore = rsl.ui.keepFocus(old), holder = element("div");
-        studentsSee(holder, ids);
-        old.replaceWith(holder.firstChild); restore();
+        const box = element("div");
+        body.appendChild(box);
+        students.render(box, ids);
     }
 
     /** the settings of the equipment the block belongs to, as one unit */
@@ -450,25 +433,6 @@
     }
 
     // ------------------------------------------------------------------ plots
-    function plotCard(parent) {
-        const card = document.createElement("div"); card.className = "card";
-        const canvas = document.createElement("canvas"); card.appendChild(canvas); parent.appendChild(card);
-        canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); pointers.set(canvas, { x: e.clientX - r.left, y: e.clientY - r.top }); requestRedraw(canvas); };
-        canvas.onpointerleave = () => { pointers.delete(canvas); requestRedraw(canvas); };
-        return card;
-    }
-    const redraw = (canvas) => canvas.shown && plots.view(canvas, canvas.shown[0], canvas.shown[1], pointers.get(canvas));
-    const requestRedraw = (canvas) => { canvas.pending ||= requestAnimationFrame(() => { canvas.pending = 0; redraw(canvas); }); };
-    function show(canvas, view, other) {
-        canvas.shown = [view, other];
-        canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", view.title);
-        redraw(canvas);
-    }
-    function fill(grid, views, others) {
-        while (grid.children.length > views.length) grid.lastChild.remove();
-        while (grid.children.length < views.length) plotCard(grid);
-        views.forEach((v, i) => show(grid.children[i].firstChild, v, others.find((o) => o.id === v.id)));
-    }
     const opts = () => ({ passband: $("passband").checked, sees: rules().sees });
 
     /** the readings tables of a column ("@in" or "@out"); one with nothing for this viewer to see is left out */
@@ -477,15 +441,8 @@
         return ids.flatMap((id) => {
             const rows = SB.readings(built, id, viewer);
             if (!rows.length) return [];
-            const t = element("table"), cap = element("caption");
-            cap.appendChild(element("h2", labelOf(id))); t.appendChild(cap);
             const theirs = pinned && pinned.blocks.has(id) ? new Map(SB.readings(pinned, id, viewer)) : null;
-            for (const [label, value] of rows) {
-                const tr = element("tr"); tr.append(element("th", label), element("td", value));
-                if (theirs) tr.appendChild(element("td", theirs.get(label) ?? "", "a"));
-                t.appendChild(tr);
-            }
-            return [t];
+            return [rsl.ui.readingsTable(rows, { caption: labelOf(id), theirs: theirs && (([label]) => theirs.get(label)) })];
         });
     }
 
@@ -507,7 +464,7 @@
                 const v = mine.find((x) => x.id === all[k]?.id);
                 card.hidden = !!all[k] && !v;
                 card.style.visibility = v ? "" : "hidden";
-                if (v) show(card.firstChild, { ...v, title: `${labelOf(node)}: ${v.title}` }, theirs.find((o) => o.id === v.id));
+                if (v) showView(card.firstChild, { ...v, title: `${labelOf(node)}: ${v.title}` }, theirs.find((o) => o.id === v.id));
                 if (v) present.add(key);
             });
             column.querySelector("h2").textContent = col === "in" ? `Graph input${ids.length > 1 ? "s" : ""}` : `Graph output${ids.length > 1 ? "s" : ""}`;
@@ -531,13 +488,13 @@
         const views = inputs.flatMap(({ from, views: v }) => v.map((x) => ({ ...x, title: `${inputs.length > 1 ? `from ${labelOf(from)}: ` : ""}${x.title}` })));
         $("into-heading").hidden = !views.length;
         const theirsIn = pinned && pinned.blocks.has(selected) ? SB.inputViews(pinned, selected, opts()).flatMap((x) => x.views) : [];
-        fill(into, views, theirsIn);
+        fillGrid(into, views, theirsIn);
         const out = SB.nodeViews(built, selected, "out", opts());
         // "nothing yet" is for a block that has put nothing out, not for one whose plots are hidden
         const made = SB.nodeViews(built, selected, "out").length > 0;
         $("out-heading").textContent = made && !out.length ? "" : `Out of ${label}`;
         $("empty").hidden = made;
-        fill(grid, out, pinned && pinned.blocks.has(selected) ? SB.nodeViews(pinned, selected, "out", opts()) : []);
+        fillGrid(grid, out, pinned && pinned.blocks.has(selected) ? SB.nodeViews(pinned, selected, "out", opts()) : []);
     }
 
     function showSolved() {
@@ -560,7 +517,7 @@
         showSolved();
         showReference();
         showTruths();
-        refreshStudents();
+        if (INSTRUCTOR) students.refresh();
         const err = built && built.error;
         $("err").hidden = !err;
         if (err) $("err").textContent = `${err.node ? `${labelOf(err.node)}: ` : ""}${errorText(err.node, err.message)}`;
@@ -570,12 +527,11 @@
             $("into").replaceChildren(); $("plots").replaceChildren(); $("into-heading").textContent = ""; $("out-heading").textContent = ""; return;
         }
         if (cold().length) { warm(); return; }
-        if (!collapsed) drawOverview();
+        if (!folded.on) drawOverview();
         else document.querySelectorAll("#overview .readings").forEach((e, i) => e.replaceChildren(...tables(SB.ioOf(doc())[i ? "outputs" : "inputs"], i ? "@out" : "@in")));
         drawNode();
     });
-    let resizing = 0;
-    window.addEventListener("resize", () => { resizing ||= requestAnimationFrame(() => { resizing = 0; draw(); }); });
+    rsl.ui.onFrame(() => draw());
 
     // ------------------------------------------------------------------ the scenario
     const showKey = () => rsl.ui.showKey(scenario.policy.highlight.length, scenario.policy.lock.length, INSTRUCTOR);
@@ -697,7 +653,7 @@
                 { label: "Tidy", disabled: !INSTRUCTOR && scenario.policy.structure === "fixed", run: () => { tidy(); record(); } },
                 { label: "Fit in view", keys: "F", run: () => editor.fit() }];
         }
-        SandboxMenu.open(at, items);
+        rsl.ui.openMenu(at, items);
     }
 
     /** the shortcuts with Ctrl (or Cmd); a text field keeps its own */
@@ -839,8 +795,8 @@
         if (!custom && sourceOf(scenario.id) !== loadedFrom) load(SB.builtin(scenario.id));
         else $("scenario").value = custom ? "custom" : scenario.id;
     }
+    const folded = rsl.ui.collapse({ button: $("collapse"), target: $("overview"), key: "rsl-sandbox-overview", change: () => draw() });
     function header() {
-        rsl.ui.header();
         listScenarios();
         document.querySelector("header.appbar .tools").append(rsl.ui.contentButton(SB.addContent, contentLoaded));
         pace.onChange(() => { userTime = true; saveAddress(); });
@@ -851,14 +807,6 @@
         $("reset").onclick = () => { for (const b of [built, pinned]) if (b) { b.reset(); b.chunks = 0; } tracker?.reset(); draw(); };
         $("pin").onclick = () => { if (!built) return; try { pinned = make(doc()); } catch (e) { return; } $("unpin").hidden = false; draw(); };
         $("unpin").onclick = () => { pinned = null; $("unpin").hidden = true; draw(); };
-        $("collapse").onclick = () => {
-            collapsed = !collapsed; $("overview").classList.toggle("collapsed", collapsed);
-            $("collapse").textContent = collapsed ? "Show plots" : "Hide plots"; $("collapse").setAttribute("aria-expanded", !collapsed);
-            try { localStorage.setItem("rsl-sandbox-overview", collapsed ? "hidden" : "shown"); } catch { /* not remembered */ }
-            draw();
-        };
-        try { collapsed = localStorage.getItem("rsl-sandbox-overview") === "hidden"; } catch { collapsed = false; }
-        $("overview").classList.toggle("collapsed", collapsed); $("collapse").textContent = collapsed ? "Show plots" : "Hide plots";
         $("tidy").onclick = tidy;
         $("undo").onclick = () => travel(true); $("redo").onclick = () => travel(false);
         document.addEventListener("keydown", shortcut);
@@ -901,7 +849,7 @@
         ArrowLeft: () => step(-1), ArrowRight: () => step(1), " ": () => $("pause").click(),
         s: () => $("inspector-body").querySelector("input:enabled, select:enabled")?.focus(),
         p: () => $("pin").click(), u: () => { if (pinned) $("unpin").click(); },
-        w: () => $("passband").click(), o: () => $("collapse").click(), h: rsl.ui.nextHint, f: () => editor.fit(),
+        w: () => $("passband").click(), o: () => folded.toggle(), h: rsl.ui.nextHint, f: () => editor.fit(),
         Delete: () => { if (selectedEdge !== null) removeEdge(selectedEdge); else if (selected) removeNode(selected); },
         "+": () => pace.step(1), "-": () => pace.step(-1),
         b: () => lay.toggleSidebar(),

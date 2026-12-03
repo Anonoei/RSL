@@ -45,3 +45,11 @@ export function fitValue(control, text) {
 export function parseIds(text, known) {
     return [...new Set(String(text).split(","))].filter(id => known.has(id));
 }
+
+/** a query as text; ":" and "," may stand as they are, and are easier to read that way */
+export const queryText = (q) => String(q).replace(/%3A/g, ":").replace(/%2C/g, ",");
+
+/** puts a query (and the present fragment) into the address; some sandboxes do not allow it, and the page works without */
+export function writeAddress(q, hash = location.hash) {
+    try { window.history.replaceState(null, "", `?${queryText(q)}${hash}`); } catch { /* not written */ }
+}

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anonoei
+/* Cards of plots: each canvas follows the pointer for its read-out, and redraws are held to one per frame. */
+import { element } from "./dom.js";
+import { view as drawView } from "./plots.js";
+
+const pointers = new WeakMap();
+const redraw = (canvas) => canvas.shown && drawView(canvas, canvas.shown[0], canvas.shown[1], pointers.get(canvas));
+const requestRedraw = (canvas) => { canvas.pending ||= requestAnimationFrame(() => { canvas.pending = 0; redraw(canvas); }); };
+
+/** a new plot card at the end of `parent`; its canvas is the card's first child */
+export function plotCard(parent, className = "") {
+    const card = element("div", "", `card ${className}`.trim()), canvas = document.createElement("canvas");
+    card.appendChild(canvas); parent.appendChild(card);
+    canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); pointers.set(canvas, { x: e.clientX - r.left, y: e.clientY - r.top }); requestRedraw(canvas); };
+    canvas.onpointerleave = () => { pointers.delete(canvas); requestRedraw(canvas); };
+    return card;
+}
+
+/** draws `view` on a card's canvas, with `other` (the pinned run) behind it */
+export function showView(canvas, view, other) {
+    canvas.shown = [view, other];
+    canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", view.title);
+    redraw(canvas);
+}
+
+/** makes `grid` hold one card for each view; `others` are matched to them by id */
+export function fillGrid(grid, views, others = []) {
+    while (grid.children.length > views.length) grid.lastChild.remove();
+    while (grid.children.length < views.length) plotCard(grid);
+    views.forEach((v, i) => showView(grid.children[i].firstChild, v, others.find((o) => o.id === v.id)));
+}
+
+/** returns a function that calls `draw` at the next frame, once however often it is asked; a resize also asks */
+export function onFrame(draw) {
+    let queued = 0;
+    const ask = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); };
+    window.addEventListener("resize", ask);
+    return ask;
+}

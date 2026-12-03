@@ -3,6 +3,7 @@
 /* The layout manager: puts a page's widgets into a sidebar and a main area, as tabbed groups in rows, with draggable
  * dividers, a collapsible sidebar, maximize, hide and presets. The data and its operations are in layout-model.js. */
 import * as M from "./layout-model.js";
+import { openMenu } from "./menu.js";
 
 const el = (tag, className = "", text = "") => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
 const STEP = 16;
@@ -26,34 +27,6 @@ function guardWheel() {
             return;
         }
     }, { passive: false });
-}
-
-/** a small menu below `anchor`: items [{label, run, checked?, disabled?}] or "-" for a rule; closes on a choice, Esc or a click elsewhere */
-function popup(anchor, items) {
-    document.querySelectorAll(".menu").forEach(m => m.remove());
-    const menu = el("div", "menu"), r = anchor.getBoundingClientRect();
-    menu.setAttribute("role", "menu");
-    for (const it of items) {
-        if (it === "-") { menu.appendChild(el("hr")); continue; }
-        const b = el("button", "", `${it.checked === undefined ? "" : it.checked ? "✓ " : " "}${it.label}`);
-        b.type = "button"; b.setAttribute("role", it.checked === undefined ? "menuitem" : "menuitemcheckbox"); b.disabled = !!it.disabled;
-        if (it.checked !== undefined) b.setAttribute("aria-checked", it.checked);
-        b.onclick = () => { close(); it.run(); };
-        menu.appendChild(b);
-    }
-    document.body.appendChild(menu);
-    const w = menu.offsetWidth;
-    menu.style.left = `${Math.max(4, Math.min(innerWidth - w - 4, r.right - w))}px`; menu.style.top = `${Math.min(r.bottom + 2, innerHeight - menu.offsetHeight - 4)}px`;
-    const away = (e) => { if (!menu.contains(e.target)) close(); };
-    function close() { menu.remove(); document.removeEventListener("pointerdown", away, true); anchor.focus?.({ preventScroll: true }); }
-    document.addEventListener("pointerdown", away, true);
-    menu.onkeydown = (e) => {
-        const items = [...menu.querySelectorAll("button:enabled")], i = items.indexOf(document.activeElement);
-        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-    };
-    menu.querySelector("button:enabled")?.focus();
 }
 
 /**
@@ -172,7 +145,7 @@ export function layout(o) {
     // ------------------------------------------------------------------ menus
     function widgetMenu(id, anchor) {
         const at = M.find(state, id), n = M.neighbors(state, id), side = at.zone === "aside";
-        popup(anchor, [
+        openMenu(anchor, [
             { label: state.max === id ? "Restore" : "Maximize", run: () => api.maximize(state.max === id ? null : id) },
             { label: "Hide", run: () => apply(s => M.hide(s, id)) },
             "-",
@@ -196,7 +169,7 @@ export function layout(o) {
                 { label: "Reset layout", run: () => api.reset() },
             ];
             if (o.instructor) items.push("-", { label: "Include this layout in the student link", checked: shared, run: () => { shared = !shared; document.dispatchEvent(new CustomEvent("rsl-layout-share", { detail: shared })); } });
-            popup(button, items);
+            openMenu(button, items);
         };
     }
 

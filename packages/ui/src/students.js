@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /* The instructor's "Students see" list: a tick for each item of a block (or of another owner), and "hide all". */
-import { element, tick } from "./dom.js";
+import { element, tick, keepFocus } from "./dom.js";
 
 const KINDS = [["setting", "Settings"], ["reading", "Readings"], ["plot", "Plots"], ["truth", "True values"]];
 
@@ -28,4 +28,29 @@ export function studentsList(o) {
         }
     }
     return box;
+}
+
+/**
+ * The "Students see" list of the things on screen, kept up to date. o: {owners(ids) -> [{owner, label, items}],
+ * seen, hidesAll, setSeen, setHideAll, changed()}. Returns {render(box, ids), refresh()}.
+ */
+export function studentsPanel(o) {
+    let open = false, shown = "", at = null;
+    const itemList = (owners) => owners.flatMap((x) => x.items.map((i) => i.item)).join();
+    function render(box, ids) {
+        const owners = o.owners(ids), restore = keepFocus(box);
+        shown = itemList(owners); at = { box, ids };
+        box.replaceChildren(studentsList({
+            id: "students", open, owners, seen: o.seen, hidesAll: o.hidesAll,
+            toggled: (on) => { if (on !== open) { open = on; render(box, ids); } },
+            setSeen: (item, on) => { o.setSeen(item, on); o.changed(); },
+            setHideAll: (owner, on) => { o.setHideAll(owner, on); o.changed(); },
+        }));
+        restore();
+    }
+    return {
+        render,
+        /** plots and readings join the list as the model makes them */
+        refresh() { if (open && at?.box.isConnected && itemList(o.owners(at.ids)) !== shown) render(at.box, at.ids); },
+    };
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /* What every page with lessons shares: the task card, the key to the markers, the instructor bar and the keyboard. */
+import { queryText } from "./address.js";
 import { $, element, padlock } from "./dom.js";
 
 /** the task card: goal, solved badge, key to the markers, background and hints (ids: task, solved, goal, key, background, hints) */
@@ -135,7 +136,7 @@ export function studentLink(params = {}) {
     const url = new URL(location.href);
     url.searchParams.delete("instructor");
     for (const [k, v] of Object.entries(params)) { if (v === null || v === undefined) url.searchParams.delete(k); else url.searchParams.set(k, v); }
-    return url.href.replace(/%3A/g, ":").replace(/%2C/g, ",");
+    return queryText(url.href);
 }
 
 /**

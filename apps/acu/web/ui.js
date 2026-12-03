@@ -3,6 +3,7 @@
 /* The console: wires controls to a `Acu.Simulator` and redraws it. All behavior lives in the package. */
 (function () {
     const { $ } = rsl.ui, P = { ...AcuPlots, spectrum: AcuPlots.analyzer, timed: rsl.ui.timed };
+    rsl.ui.header({ title: "RSL ACU", pick: { id: "lesson", label: "Lesson" }, time: "simulated", run: `<span id="clock"></span>` });
     // Time: simulated seconds per real second (an older address called it `rate`); about 12 updates a second
     const pace = rsl.ui.pace({ times: [1, 2, 5, 10, 30], time: 1, rate: 12, legacy: (q) => (q.has("rate") ? Number(q.get("rate")) : null) });
     /** instructor mode (?instructor=1): locks are shown but not enforced and can be set, and the truth panels are shown */
@@ -30,12 +31,7 @@
         autoPeak: "Step-track, then optimize the polarization",
         programTrack: "Keep following the satellite's predicted position",
     };
-    /** replace an element's content only when it differs, so that an unchanged table costs no layout */
-    const written = new WeakMap();
-    const setHtml = (el, html) => { if (written.get(el) !== html) { written.set(el, html); el.innerHTML = html; } };
-    /** rows of [label, value, class]; a row of a label alone is the heading of the rows under it */
-    const kv = (el, rows) => setHtml(el, rows.map(([k, v, c]) => (v === undefined ? `<span class="kvh">${k}</span><span></span>`
-        : `<span>${k}</span><span class="${c || ""}">${v}</span>`)).join(""));
+    const { setHtml, keyValues: kv } = rsl.ui;
     const db = (v, unit = "dB") => (Number.isFinite(v) ? `${v.toFixed(1)} ${unit}` : "—");
     const mhz = (hz) => hz / 1e6;
     /** whether an element is on screen: on the present page and not switched away */
@@ -555,8 +551,7 @@
         if (!same([...highlight], scenario.highlight)) q.set("highlight", [...highlight].join(","));
         if (sim.acu.selected !== scenario.sat) q.set("sat", sim.acu.selected);
         pace.write(q);
-        const url = `?${q.toString().replace(/%3A/g, ":").replace(/%2C/g, ",")}${location.hash}`;
-        try { history.replaceState(null, "", url); } catch { /* some sandboxes do not allow it: the page works without */ }
+        rsl.ui.writeAddress(q);
     }
 
     /** opens a lesson; `changes` are settings on top of its own, `lock` and `marked` replace its lists */
@@ -601,7 +596,6 @@
         const asked = OLD_PAGES[q.get("tab")] ?? q.get("tab");
         const tab = Acu.STEPS.includes(asked) ? asked : undefined;
         $("task-slot").replaceWith(rsl.ui.taskCard());
-        rsl.ui.header();
         listLessons();
         document.querySelector("header.appbar .tools").append(rsl.ui.contentButton(Acu.addContent, contentLoaded));
         options($("span"), [520e6, 200e6, 100e6, 50e6, 20e6, 5e6, 1e6, 200e3, 50e3].map((v) => [v, v >= 1e6 ? `${v / 1e6} MHz` : `${v / 1e3} kHz`]));

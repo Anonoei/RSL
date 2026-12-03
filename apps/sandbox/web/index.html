@@ -31,12 +31,6 @@
     .condition { display: grid; gap: 4px; border-top: 1px solid var(--line); padding: 6px 0; font-size: 12px; }
     .condition button { justify-self: start; margin-top: 0; }
     #g-errors { font-size: 12px; color: var(--bad); }
-    .menu { position: fixed; z-index: 50; min-width: 180px; max-height: min(420px, 90vh); overflow-y: auto; padding: 4px; margin: 0; box-shadow: 0 4px 18px rgb(0 0 0 / .25); }
-    .menu button { display: flex; justify-content: space-between; gap: 18px; width: 100%; border: 0; background: none; text-align: left; font-size: 12px; padding: 4px 8px; }
-    .menu button:hover:enabled, .menu button:focus-visible { background: var(--grid); }
-    .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
-    .menu-head { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); padding: 6px 8px 2px; }
-    .menu-keys { color: var(--dim); }
     .unit-setting { display: grid; grid-template-columns: 1fr 110px; gap: 6px; align-items: center; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
     .unit-setting input[type=checkbox] { justify-self: start; }
     .lamp { font-size: 12px; margin: 0 0 8px; }
@@ -51,38 +45,7 @@
 </style>
 </head>
 <body>
-<header class="appbar">
-    <div class="bar1">
-        <h1>RSL Sandbox</h1>
-        <label class="pick"><span class="tx">Scenario</span> <select id="scenario" aria-label="Scenario"></select></label>
-        <div class="hgroup tools" data-more>
-            <button id="layout-button" title="Sidebar, widgets and layouts">Layout ▾</button>
-            <button id="keys-button" aria-keyshortcuts="?">Keys (?)</button>
-        </div>
-        <button id="more-button" aria-expanded="false" aria-controls="more-body" aria-label="More">⋯</button>
-        <div id="more-body"></div>
-    </div>
-    <div class="bar2">
-        <div class="hgroup run" role="group" aria-label="Run">
-            <span class="glabel">Run</span>
-            <button id="pause" class="primary" aria-label="Pause"><span class="ic" aria-hidden="true">⏸</span><span class="tx">Pause</span></button>
-            <button id="reset" title="Start the graph from the beginning" aria-label="Restart"><span class="ic" aria-hidden="true">↻</span><span class="tx">Restart</span></button>
-            <label title="How much simulated time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>
-            <label title="How often the graph advances and the plots are drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>
-            <button id="import" title="Open a scenario file">Import…</button><input type="file" id="file" accept=".json,application/json" hidden>
-            <span id="achieved"></span>
-        </div>
-        <div class="hgroup compare" role="group" aria-label="Compare" data-more>
-            <span class="glabel">Compare</span>
-            <label><input type="checkbox" id="passband"> Passband waveform</label>
-            <button id="pin">Pin as A</button>
-            <button id="unpin" hidden>Remove A</button>
-        </div>
-    </div>
-    <div id="instructor" class="strip" hidden><b>Instructor mode</b>
-        <button id="share">Copy student link</button> <input id="link" readonly hidden aria-label="Student link"> <span id="copied" role="status"></span>
-        <button id="export">Export .json</button></div>
-</header>
+<header class="appbar"></header>
 <main>
     <aside id="aside">
         <div class="card" id="palette-card">
@@ -151,7 +114,6 @@
 <script src="../content/scenarios.js"></script>
 <script src="../content/links.js"></script>
 <script src="editor.js"></script>
-<script src="menu.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
