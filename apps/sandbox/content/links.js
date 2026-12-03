@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-// Links described as data: what is at each end, what lies between them and what the student should achieve.
+// Links described as data: the two ends, the path between them and the student's goal.
 rsl.content.add({
   "links": [
     {
@@ -10,7 +10,7 @@ rsl.content.add({
       "task": "A 40 km line-of-sight hop at 11 GHz is going through a heavy rain cell, and the receiver gets too little over its noise. Without changing the transmitter or the distance, bring the carrier-to-noise ratio at the receiver to at least 22 dB.",
       "background": "Rain adds attenuation that grows with frequency and with the length of the path in the rain. A dish's gain grows with its area: doubling the diameter adds 6 dB at each end.",
       "hints": [
-        "Click the path: the free-space loss and the rain are two separate blocks.",
+        "The free-space loss and the rain are separate blocks. Click each one.",
         "The gain of a dish depends on its diameter and its efficiency.",
         "Doubling the receive dish's diameter adds 6 dB."
       ],
@@ -30,11 +30,11 @@ rsl.content.add({
       "level": "advanced",
       "title": "Handheld to repeater",
       "task": "A 5 W handheld at 435 MHz talks to a repeater on a hill 18 km away, over ground that reflects part of the signal. Raise the carrier-to-noise ratio at the repeater to at least 39 dB without more transmitter power.",
-      "background": "The signal that arrives is the direct ray plus the one that bounces off the ground; they add in phase or cancel, depending on the heights and the distance. Height changes which.",
+      "background": "The signal that arrives is the direct ray plus the one that bounces off the ground; The two add or cancel depending on the antenna heights and the distance.",
       "hints": [
-        "Click the path: the two-ray result shows the loss.",
-        "A higher antenna gets over the first interference minimum, and adds gain at the same time.",
-        "A Yagi at the repeater concentrates the power it receives."
+        "Click the path to see the two-ray loss.",
+        "At this distance the two rays nearly cancel. Raising either antenna increases the received power.",
+        "A Yagi with more gain at the repeater also helps."
       ],
       "tx": {"carrierHz":435000000,"symbolRate":12500,"powerDbm":37,"seed":5},
       "txAntenna": {"type":"WireAntenna","label":"Handheld","params":{"kind":"monopole","orientation":"vertical","heightM":1.5}},
@@ -53,7 +53,7 @@ rsl.content.add({
       "hints": [
         "The skywave block shows the MUF and the loss on its path.",
         "Move the carrier frequency of the transmitter, not its power.",
-        "A higher antenna lowers the ground loss."
+        "Raising the dipoles puts more of their power at the low elevation this circuit needs."
       ],
       "tx": {"carrierHz":20000000,"symbolRate":2400,"powerDbm":50,"seed":9},
       "txAntenna": {"type":"WireAntenna","label":"Dipole","params":{"kind":"dipole","heightM":10,"ground":"land","elevationDeg":18}},
@@ -66,10 +66,10 @@ rsl.content.add({
       "id": "groundwave",
       "level": "advanced",
       "title": "Medium-wave ground wave",
-      "task": "A beacon on 1.8 MHz sends along the ground to a receiver 400 km away, over very dry ground, and nothing is heard. Get the carrier-to-noise ratio at the receiver to at least 25 dB: by a route over better ground, or by a shorter one.",
-      "background": "A ground wave is guided by the surface, and the loss depends on how well the surface conducts: sea water carries it far, dry ground absorbs it.",
+      "task": "A beacon on 1.8 MHz sends along the ground to a receiver 400 km away, over very dry ground, and nothing is heard. Get the carrier-to-noise ratio at the receiver to at least 25 dB with a route over better ground or a shorter route.",
+      "background": "A ground wave follows the surface, and its loss depends on how well the surface conducts. Sea water carries it far. Dry ground absorbs it.",
       "hints": [
-        "Click the path: the ground setting changes the loss, the distance changes it more.",
+        "The ground setting changes the loss. The distance changes it more.",
         "Try the same distance over sea water and over wet ground."
       ],
       "tx": {"carrierHz":1800000,"symbolRate":100,"powerDbm":50,"seed":11},
@@ -94,15 +94,15 @@ rsl.content.add({
       "level": "advanced",
       "title": "Cell site in a city",
       "task": "A base station on 900 MHz serves a phone 3 km away in a large city. Raise the carrier-to-noise ratio at the phone to at least 38 dB without more transmitter power.",
-      "background": "In a city the path loss grows faster with distance than in free space, and the heights of both antennas matter: the Hata model puts them into the loss.",
+      "background": "In a city the path loss grows faster with distance than in free space, The Hata model includes the heights of both antennas in the loss.",
       "hints": [
-        "Click the path: the Hata loss is the loss in the city.",
+        "Click the path to see the Hata loss.",
         "Raise the base station's antenna height in the path block.",
-        "Try the suburban area class and see what the city costs you."
+        "Compare with the suburban area class to see how much the city costs."
       ],
       "tx": {"carrierHz":900000000,"symbolRate":100000,"powerDbm":43,"seed":13},
-      "txAntenna": {"type":"YagiAntenna","label":"Base station antenna","params":{"gainDbi":12,"tiltDeg":90,"heightM":25}},
-      "path": [{"type":"TerrainPath","label":"City path (Hata)","params":{"model":"hata","distanceM":3000,"txHeightM":25,"rxHeightM":1.5,"area":"urban"}}],
+      "txAntenna": {"type":"YagiAntenna","label":"Base station antenna","params":{"gainDbi":12,"tiltDeg":90,"heightM":30}},
+      "path": [{"type":"TerrainPath","label":"City path (Hata)","params":{"model":"hata","distanceM":3000,"txHeightM":30,"rxHeightM":1.5,"area":"urban"}}],
       "rxAntenna": {"type":"WireAntenna","label":"Phone","params":{"kind":"monopole","orientation":"vertical","heightM":1.5,"noiseEnvironment":"city"}},
       "lna": {"gainDb":15,"nfDb":3},
       "requiredCnDb": 38,
@@ -113,7 +113,7 @@ rsl.content.add({
       "level": "basic",
       "title": "Two hops over a ridge",
       "task": "A 6 GHz link from the north ridge to the valley town goes by way of a hill repeater, and the signal at the end is too weak. Find the leg that is at fault, and bring the carrier-to-noise ratio at the town to at least 25 dB without more transmitter power or a different route.",
-      "background": "The noise that matters is mostly that of the first amplifier after each receive antenna; a relay that amplifies the signal also amplifies the noise that came with it, so the first leg decides most of what the second can do.",
+      "background": "Most of the noise comes from the first amplifier after each receive antenna. A relay amplifies that noise along with the signal, so the second leg cannot do better than the first allows.",
       "hints": [
         "Click the blocks along the way: where does the carrier-to-noise ratio first fall short?",
         "A fault in a low-noise amplifier hurts more the nearer it is to the start."
