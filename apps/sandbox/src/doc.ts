@@ -180,6 +180,39 @@ export function validate(doc: GraphDoc): Issue[] {
         if (reason) issues.push({ level: "error", message: reason });
     });
     if (order(doc) === null) issues.push({ level: "error", message: "the connections form a loop" });
+    else issues.push(...outOfBand(doc));
+    return issues;
+}
+
+const hzText = (f: number): string => f >= 1e9 ? `${+(f / 1e9).toFixed(3)} GHz` : `${+(f / 1e6).toFixed(3)} MHz`;
+
+/**
+ * Warns where a carrier misses a band-pass filter, as when a unit is fed the wrong IF. The carrier frequency is followed
+ * through the graph from the settings alone; where they do not fix it (a mixer, a sampler, a combiner) nothing is said.
+ */
+function outOfBand(doc: GraphDoc): Issue[] {
+    const issues: Issue[] = [], carrier = new Map<string, number>();
+    const wired = new Set((doc.osc ?? []).filter(e => !e.input).map(e => e.to));
+    const unknown = new Set(["Mixer", "Adc", "Ddc", "Duc", "Sum", "PowerCombiner", "RfSwitch", "Diplexer", "Circulator"]);
+    for (const id of order(doc)!) {
+        const n = doc.nodes.find(x => x.id === id), t = n && typeOf(n.type);
+        if (!n || !t) continue;
+        const value = (name: string) => n.params[name] ?? t.params.find(p => p.name === name)?.default;
+        const from = inputsOf(doc, id)[0], fc = from ? carrier.get(from.from) : undefined;
+        const check = (center: string, width: string) => {
+            const f0 = Number(value(center)), half = Number(value(width)) / 2;
+            if (fc && Math.abs(fc - f0) > half) issues.push({ level: "warning", node: id, message: `gets ${hzText(fc)}, outside its passband of ${hzText(f0 - half)} to ${hzText(f0 + half)}` });
+        };
+        if (n.type === "BandFilter" && value("kind") === "bandpass") check("centerHz", "bandwidthHz");
+        if (n.type === "Lnb" || n.type === "Buc") check("inputCenterHz", "inputBandwidthHz");
+        let out = fc;
+        if (n.type === "ModSource" || n.type === "ToneSource" || n.type === "PulseShaper") out = Number(value("fc"));
+        else if (n.type === "Converter" || n.type === "Lnb" || n.type === "Buc") {
+            const up = n.type === "Buc" || (n.type === "Converter" && value("direction") === "up");
+            out = fc === undefined || wired.has(id) ? undefined : Math.abs(fc + (up ? 1 : -1) * Number(value("loHz")));
+        } else if (unknown.has(n.type)) out = undefined;
+        if (out !== undefined) carrier.set(id, out);
+    }
     return issues;
 }
 

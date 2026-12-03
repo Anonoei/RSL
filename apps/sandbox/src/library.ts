@@ -28,50 +28,61 @@ export interface LibraryItem {
     parts: Part[];
 }
 
-/** the way into a receive modem: level the IF, sample it, and bring the samples back to I and Q (40 MHz sampling puts 70 MHz at 30 MHz) */
-const DIGITIZER: Part[] = [{ id: "ifagc", type: "Agc", label: "IF AGC", params: { targetDbm: -12 } },
+/** the L band a modem and the outdoor units meet at, and the first IF inside a modem */
+const L_BAND_HZ = 1.2e9, IF_HZ = 70e6;
+
+/**
+ * The way into a receive modem: tune from L band to 70 MHz, level it, sample it and bring the samples back to I and Q
+ * (sampling at 40 MHz puts 70 MHz at 30 MHz).
+ */
+const DIGITIZER: Part[] = [{ id: "sel", type: "BandFilter", label: "L-band input filter", params: { centerHz: L_BAND_HZ, bandwidthHz: 60e6, insertionLossDb: 0 } },
+    { id: "tuner", type: "Converter", label: "Tuner", params: { direction: "down", loHz: L_BAND_HZ - IF_HZ, gainDb: 0, nfDb: 10, reference: "external" }, ref10: true },
+    { id: "ifagc", type: "Agc", label: "IF AGC", params: { targetDbm: -12 } },
     { id: "adc", type: "Adc", label: "ADC", params: { sampleRateHz: 40e6 }, ref10: true },
     { id: "ddc", type: "Ddc", label: "Digital down-converter", params: { ifHz: 30e6, bandwidthHz: 10e6 }, ref10: true }];
 
+/** the way out of a transmit modem: from the DAC's 70 MHz up to L band */
+const TO_L_BAND: Part = { id: "up", type: "Converter", label: "L-band up-converter", params: { direction: "up", loHz: L_BAND_HZ - IF_HZ, gainDb: 0, nfDb: 10, reference: "external" }, ref10: true };
+
 export const LIBRARY: LibraryItem[] = [
     {
-        id: "modulator", label: "Modulator", summary: "Turns symbols into a pulse-shaped carrier at its output level, converted by a DAC on the station's 10 MHz.",
+        id: "modulator", label: "Modulator", summary: "Shapes symbols into a carrier, converts it with a DAC and puts it out at L band.",
         parts: [{ id: "map", type: "SymbolMapper", label: "Symbol mapper" }, { id: "shape", type: "PulseShaper", label: "Pulse shaper", params: { sps: 8, fc: 70e6, powerDbm: 0 } },
-            { id: "dac", type: "Dac", label: "DAC", params: { images: 0, zoh: false }, ref10: true }],
+            { id: "dac", type: "Dac", label: "DAC", params: { images: 0, zoh: false }, ref10: true }, TO_L_BAND],
     },
     {
-        id: "demodulator", label: "Demodulator", summary: "Takes a 70 MHz carrier back to bits' soft decisions: ADC (sampling at 40 MHz, as the signal must be), down-conversion, AGC, matched filter, timing, equalizer, carrier recovery, frame sync and demapper.",
+        id: "demodulator", label: "Demodulator", summary: "Receives an L-band carrier and puts out soft bit values. The signal must be sampled at 40 MHz.",
         parts: [...DIGITIZER, { id: "agc", type: "RxAgc", label: "AGC" }, { id: "mf", type: "MatchedFilter", label: "Matched filter" },
             { id: "tim", type: "TimingRecovery", label: "Timing recovery" }, { id: "eq", type: "Equalizer", params: { enabled: false } }, { id: "fa", type: "FrequencyAcquisition", label: "Frequency acquisition" },
             { id: "car", type: "CarrierRecovery", label: "Carrier recovery" }, { id: "fs", type: "FrameSync", label: "Frame sync" }, { id: "dem", type: "Demapper" }],
     },
     {
-        id: "buc", label: "Up-converter (BUC)", summary: "Mixes the carrier up with its own oscillator, filters the image and amplifies it.",
-        parts: [{ id: "up", type: "Converter", label: "Up-converter", params: { direction: "up", loHz: 12.8e9, gainDb: 0, nfDb: 10, reference: "external" }, ref10: true },
-            { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 14.2e9, bandwidthHz: 500e6, insertionLossDb: 1 } },
+        id: "buc", label: "Up-converter (BUC)", summary: "Takes an L-band carrier up to the Ku transmit band, filters it and amplifies it.",
+        parts: [{ id: "up", type: "Converter", label: "Up-converter", params: { direction: "up", loHz: 13.05e9, gainDb: 0, nfDb: 10, reference: "external" }, ref10: true },
+            { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 14.25e9, bandwidthHz: 500e6, insertionLossDb: 1 } },
             { id: "pa", type: "Sspa", label: "Power amplifier", params: { gainDb: 40, psatDbm: 43 } }],
     },
     {
-        id: "lnb", label: "Low-noise block (LNB)", summary: "Amplifies the weak signal with as little noise as it can, and brings it down to an intermediate frequency.",
-        parts: [{ id: "lna", type: "Lna", label: "Low-noise amplifier" }, { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 12e9, bandwidthHz: 500e6, insertionLossDb: 0.5 } },
+        id: "lnb", label: "Low-noise block (LNB)", summary: "Amplifies the weak satellite signal with little added noise and brings it down to L band.",
+        parts: [{ id: "lna", type: "Lna", label: "Low-noise amplifier" }, { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 11.95e9, bandwidthHz: 500e6, insertionLossDb: 0.5 } },
             { id: "down", type: "Converter", label: "Down-converter", params: { direction: "down", loHz: 10.75e9, gainDb: 0, nfDb: 8, reference: "external" }, ref10: true }],
     },
     {
-        id: "repeater", label: "Repeater (transponder)", summary: "Receives a band, moves it to another frequency, selects the channel and amplifies it for retransmission.",
+        id: "repeater", label: "Repeater (transponder)", summary: "Receives a channel, moves it to another frequency, filters it and amplifies it for retransmission.",
         parts: [{ id: "lna", type: "Lna", label: "Receive amplifier" }, { id: "xlat", type: "Converter", label: "Translator", params: { direction: "down", loHz: 2.55e9, gainDb: 0, nfDb: 10, reference: "internal" } },
             { id: "chan", type: "BandFilter", label: "Channel filter", params: { centerHz: 11.7e9, bandwidthHz: 36e6, insertionLossDb: 1 } },
             { id: "twt", type: "Twta", label: "Power amplifier", params: { gainDb: 60, psatDbm: 50 } }],
     },
     {
-        id: "modemtx", label: "Modem (transmit)", summary: "Bits to a coded, framed and shaped carrier at 70 MHz.",
+        id: "modemtx", label: "Modem (transmit)", summary: "Codes, frames and shapes a bit stream, and puts it out as a carrier at L band.",
         parts: [{ id: "src", type: "BitSource", label: "Bit source", params: { pattern: "random", bitRate: 9653679.65368 } },
             { id: "scr", type: "Scrambler", params: { type: "additive dvb" } }, { id: "enc", type: "Encoder", label: "FEC encoder" }, { id: "il", type: "Interleaver" }, { id: "frm", type: "Framer" },
             { id: "pace", type: "Pacer", from: ["src", "frm"] }, { id: "map", type: "SymbolMapper", label: "Symbol mapper" },
             { id: "shape", type: "PulseShaper", label: "Pulse shaper", params: { sps: 8, fc: 70e6, powerDbm: -2 } },
-            { id: "dac", type: "Dac", label: "DAC", params: { images: 0, zoh: false }, ref10: true }],
+            { id: "dac", type: "Dac", label: "DAC", params: { images: 0, zoh: false }, ref10: true }, TO_L_BAND],
     },
     {
-        id: "modemrx", label: "Modem (receive)", summary: "A 70 MHz carrier back to bits: ADC and down-conversion (the signal must be sampled at 40 MHz), the demodulator, then de-interleaving, error correction and descrambling. With a transmit modem in the graph, an error meter compares the two.",
+        id: "modemrx", label: "Modem (receive)", summary: "Receives an L-band carrier, demodulates it, corrects errors and puts out bits. The signal must be sampled at 40 MHz. If the graph has a transmit modem, an error meter compares the two.",
         parts: [...DIGITIZER, { id: "agc", type: "RxAgc", label: "AGC" }, { id: "mf", type: "MatchedFilter", label: "Matched filter" },
             { id: "tim", type: "TimingRecovery", label: "Timing recovery" }, { id: "eq", type: "Equalizer", params: { enabled: false } }, { id: "fa", type: "FrequencyAcquisition", label: "Frequency acquisition" },
             { id: "car", type: "CarrierRecovery", label: "Carrier recovery" }, { id: "fs", type: "FrameSync", label: "Frame sync" }, { id: "dem", type: "Demapper" },
@@ -79,18 +90,18 @@ export const LIBRARY: LibraryItem[] = [
             { id: "ber", type: "BerMeter", label: "Error meter", from: ["dsc"], reference: true }],
     },
     {
-        id: "txpath", label: "Transmit path", summary: "A ground station's way out: up-converter from 70 MHz to 14.25 GHz, filter, power amplifier and dish.",
-        parts: [{ id: "up", type: "Converter", label: "Up-converter", params: { direction: "up", loHz: 14.18e9, gainDb: 0, nfDb: 10, phaseNoise: false }, ref10: true },
+        id: "txpath", label: "Transmit path", summary: "The transmit side of a ground station: up-converter from L band to 14.25 GHz, filter, power amplifier and dish.",
+        parts: [{ id: "up", type: "Converter", label: "Up-converter", params: { direction: "up", loHz: 13.05e9, gainDb: 0, nfDb: 10, phaseNoise: false }, ref10: true },
             { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 14.25e9, bandwidthHz: 39.6e6, insertionLossDb: 1 } },
             { id: "pa", type: "Amplifier", label: "Power amplifier", params: { model: "rapp", gainDb: 40, psatDbm: 46, smoothness: 2, nfDb: 0 } },
             { id: "ant", type: "Antenna", label: "Ground dish", params: { role: "tx", diameterM: 3, tiltDeg: 0 } }],
     },
     {
-        id: "uplink", label: "Uplink", summary: "The way up to a geostationary satellite: free space and atmosphere.",
+        id: "uplink", label: "Uplink", summary: "Free space and atmosphere on the way up to a geostationary satellite.",
         parts: [{ id: "fspl", type: "FreeSpacePath", label: "Free space", params: { distanceM: 37577388.2054 } }, { id: "atm", type: "Atmosphere", params: { gasDb: 0.3 } }],
     },
     {
-        id: "satellite", label: "Satellite (bent pipe)", summary: "Receives at 14.25 GHz, moves the channel to 11.95 GHz, amplifies it and sends it down.",
+        id: "satellite", label: "Satellite (bent pipe)", summary: "A transponder that receives at 14.25 GHz, converts to 11.95 GHz, amplifies and retransmits.",
         parts: [{ id: "rxant", type: "Antenna", label: "Receive dish", params: { role: "rx", diameterM: 0.6, antennaTempK: 290 } },
             { id: "imux", type: "BandFilter", label: "Input filter (IMUX)", params: { centerHz: 14.25e9, bandwidthHz: 39.6e6, insertionLossDb: 1, order: 4, physTempK: 290 } },
             { id: "lna", type: "Amplifier", label: "LNA", params: { model: "cubic", gainDb: 30, nfDb: 1.5, p1dbDbm: 20 } },
@@ -101,15 +112,15 @@ export const LIBRARY: LibraryItem[] = [
             { id: "txant", type: "Antenna", label: "Transmit dish", params: { role: "tx", diameterM: 0.6, tiltDeg: 90 } }],
     },
     {
-        id: "downlink", label: "Downlink", summary: "The way down from a geostationary satellite: free space and atmosphere.",
+        id: "downlink", label: "Downlink", summary: "Free space and atmosphere on the way down from a geostationary satellite.",
         parts: [{ id: "fspl", type: "FreeSpacePath", label: "Free space", params: { distanceM: 37314402.9126 } }, { id: "atm", type: "Atmosphere", params: { gasDb: 0.2 } }],
     },
     {
-        id: "rxpath", label: "Receive path", summary: "A ground station's way in: dish, low-noise amplifier, filter and down-converter to 70 MHz.",
+        id: "rxpath", label: "Receive path", summary: "The receive side of a ground station: dish, low-noise amplifier, filter and down-converter to L band.",
         parts: [{ id: "ant", type: "Antenna", label: "Ground dish", params: { role: "rx", diameterM: 1.2, tiltDeg: 90, antennaTempK: 40 } },
             { id: "lna", type: "Lna", label: "Low-noise amplifier", params: { gainDb: 40, nfDb: 1 } },
             { id: "filt", type: "BandFilter", label: "RF filter", params: { centerHz: 11.95e9, bandwidthHz: 39.6e6, insertionLossDb: 0.5 } },
-            { id: "down", type: "Converter", label: "Down-converter", params: { direction: "down", loHz: 11.88e9, gainDb: 0, nfDb: 12, phaseNoise: false }, ref10: true }],
+            { id: "down", type: "Converter", label: "Down-converter", params: { direction: "down", loHz: 10.75e9, gainDb: 0, nfDb: 12, phaseNoise: false }, ref10: true }],
     },
 ];
 

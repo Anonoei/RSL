@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import * as sb from "../dist/sandbox.esm.js";
 import { sees } from "@rsl/block";
 
-const source = { modulator: ["BitSource", {}], demodulator: ["ModSource", { fc: 70e6, symbolRate: 5e6 }], buc: ["ModSource", { fc: 1.5e9 }], lnb: ["ModSource", { fc: 12e9 }], repeater: ["ModSource", { fc: 14.25e9 }],
-    modemrx: ["ModSource", { fc: 70e6, symbolRate: 5e6 }], txpath: ["ModSource", { fc: 70e6 }], uplink: ["ModSource", { fc: 14.25e9 }], satellite: ["ModSource", { fc: 14.25e9 }],
+const source = { modulator: ["BitSource", {}], demodulator: ["ModSource", { fc: 1.2e9, symbolRate: 5e6 }], buc: ["ModSource", { fc: 1.2e9 }], lnb: ["ModSource", { fc: 12e9 }], repeater: ["ModSource", { fc: 14.25e9 }],
+    modemrx: ["ModSource", { fc: 1.2e9, symbolRate: 5e6 }], txpath: ["ModSource", { fc: 1.2e9 }], uplink: ["ModSource", { fc: 14.25e9 }], satellite: ["ModSource", { fc: 14.25e9 }],
     downlink: ["ModSource", { fc: 11.95e9 }], rxpath: ["ModSource", { fc: 11.95e9 }] };
 const doc = (id, opts) => {
     const d = sb.emptyDoc("lib");
@@ -79,10 +79,10 @@ test("no reference stands in a signal path: the units that need one are wired to
     assert.equal(d.nodes.filter((n) => n.type === "ReferenceSource").length, 1);
     for (const n of d.nodes.filter((n) => ["Adc", "Dac", "Ddc"].includes(n.type))) assert.ok(d.osc.some((w) => w.to === n.id && w.input === "ref"), n.id);
 });
-test("modem transmit ends at a DAC and modem receive starts at the IF AGC, ADC and down-converter", () => {
+test("modem transmit ends at L band and modem receive starts by tuning it down to its ADC", () => {
     const types = (id) => sb.LIBRARY.find((i) => i.id === id).parts.map((p) => p.type);
-    assert.equal(types("modemtx").at(-1), "Dac");
-    assert.deepEqual(types("modemrx").slice(0, 3), ["Agc", "Adc", "Ddc"]);
+    assert.deepEqual(types("modemtx").slice(-2), ["Dac", "Converter"]);
+    assert.deepEqual(types("modemrx").slice(0, 5), ["BandFilter", "Converter", "Agc", "Adc", "Ddc"]);
 });
 test("a pasted modem stays on the same 10 MHz source", () => {
     const d = sb.emptyDoc("p"), r = sb.insertLibrary(d, "modemtx", { x: 0, y: 0 });
@@ -94,4 +94,33 @@ test("without a transmit modem the receive modem comes without an error meter", 
     const d = sb.emptyDoc("rx");
     sb.insertLibrary(d, "modemrx", { x: 0, y: 0 });
     assert.ok(!d.nodes.some((n) => n.type === "BerMeter"));
+});
+
+test("one item feeds the next: modulator into BUC, and a modulator's carrier into the tuner of a demodulator", () => {
+    const d = sb.emptyDoc("if");
+    d.nodes.push({ id: "src", type: "BitSource", params: {}, x: 0, y: 0 });
+    const m = sb.insertLibrary(d, "modulator", { x: 0, y: 0 }), buc = sb.insertLibrary(d, "buc", { x: 0, y: 90 });
+    d.edges.push({ from: "src", to: m.input, port: 0 }, { from: m.output, to: buc.input, port: 0 });
+    assert.deepEqual(sb.validate(d), []);
+    const b = sb.build(d);
+    for (let i = 0; i < 4; i++) assert.ok(b.step(4096), b.error?.message);
+    const out = b.probes.get(buc.output);
+    assert.ok(Math.abs(out.meta.fc - 14.25e9) < 1e3, `${out.meta.fc}`);
+    assert.ok(out.power().dbm > 20, `${out.power().dbm}`);
+});
+test("the LNB puts out the L band that the receive modem tunes", () => {
+    const d = sb.emptyDoc("rx");
+    d.nodes.push({ id: "src", type: "ModSource", params: { fc: 11.95e9 }, x: 0, y: 0 });
+    const lnb = sb.insertLibrary(d, "lnb", { x: 0, y: 0 }), rx = sb.insertLibrary(d, "demodulator", { x: 0, y: 90 });
+    d.edges.push({ from: "src", to: lnb.input, port: 0 }, { from: lnb.output, to: rx.input, port: 0 });
+    assert.deepEqual(sb.validate(d), []);
+});
+test("a carrier that misses a filter is warned about", () => {
+    const d = sb.emptyDoc("miss");
+    d.nodes.push({ id: "src", type: "ModSource", params: { fc: 70e6 }, x: 0, y: 0 });
+    const buc = sb.insertLibrary(d, "buc", { x: 0, y: 0 });
+    d.edges.push({ from: "src", to: buc.input, port: 0 });
+    const issues = sb.validate(d);
+    assert.equal(issues.length, 1);
+    assert.match(issues[0].message, /outside its passband/);
 });

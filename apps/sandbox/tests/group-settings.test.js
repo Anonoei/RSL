@@ -24,14 +24,15 @@ test("every equipment setting writes real block settings, and setting its defaul
         }
     }
 });
-test("the receive modem's sample rate and carrier retune the ADC and the down-converter together", () => {
+test("the receive modem's sample rate retunes the ADC and down-converter, and its carrier retunes the tuner", () => {
     const { d, r } = made("modemrx");
     sb.setGroupSetting(d, r.group, "sampleRateHz", 20e6);
     assert.equal(param(d, r, "adc", "sampleRateHz"), 20e6);
     assert.equal(param(d, r, "ddc", "ifHz"), 10e6);
-    sb.setGroupSetting(d, r.group, "carrierHz", 75e6);
-    assert.equal(param(d, r, "ddc", "ifHz"), 15e6);
-    assert.equal(sb.groupValue(d, r.group, setting(d, r, "carrierHz")), 75e6);
+    sb.setGroupSetting(d, r.group, "carrierHz", 1.25e9);
+    assert.equal(param(d, r, "tuner", "loHz"), 1.18e9);
+    assert.equal(param(d, r, "sel", "centerHz"), 1.25e9);
+    assert.equal(sb.groupValue(d, r.group, setting(d, r, "carrierHz")), 1.25e9);
 });
 test("a value that cannot be used is refused", () => {
     const { d, r } = made("modemrx");
@@ -40,7 +41,7 @@ test("a value that cannot be used is refused", () => {
 });
 test("equipment settings survive a share link", async () => {
     const { d, r } = made("modemrx");
-    sb.setGroupSetting(d, r.group, "carrierHz", 75e6);
+    sb.setGroupSetting(d, r.group, "carrierHz", 1.25e9);
     const back = await sb.decode(await sb.encode({ doc: d, lesson: { title: "t", task: "t" }, policy: sb.openPolicy(), id: "x" }));
     assert.deepEqual(back.doc.groups, d.groups);
 });

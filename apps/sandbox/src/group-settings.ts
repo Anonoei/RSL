@@ -26,16 +26,19 @@ const hz = (name: string, label: string, def: number, writes: string[], more: Pa
 /** where a carrier lands when sampled at `rate`: what the down-converter has to be tuned to */
 const alias = (fc: number, rate: number) => rate > 0 ? ((fc % rate) + rate) % rate : fc;
 
+/** the first IF inside a modem */
+const IF_HZ = 70e6;
+
 const receive: GroupSetting[] = [
-    hz("carrierHz", "Carrier (IF) frequency", 70e6, ["ddc.ifHz"], { read: null, to: (v) => alias(v.carrierHz!, v.sampleRateHz!) }),
-    hz("sampleRateHz", "ADC sample rate (the signal's)", 40e6, ["adc.sampleRateHz", "ddc.ifHz"], { min: 1, to: (v, w) => w === "ddc.ifHz" ? alias(v.carrierHz!, v.sampleRateHz!) : v.sampleRateHz! }),
+    hz("carrierHz", "Input (L-band) frequency", 1.2e9, ["sel.centerHz", "tuner.loHz"], { read: "sel.centerHz", to: (v, w) => w === "tuner.loHz" ? v.carrierHz! - IF_HZ : v.carrierHz! }),
+    hz("sampleRateHz", "ADC sample rate (the signal's)", 40e6, ["adc.sampleRateHz", "ddc.ifHz"], { min: 1, to: (v, w) => w === "ddc.ifHz" ? alias(IF_HZ, v.sampleRateHz!) : v.sampleRateHz! }),
     hz("bandwidthHz", "Channel bandwidth", 10e6, ["ddc.bandwidthHz"], { min: 1 }),
     num("levelDbm", "Level into the ADC", -12, ["ifagc.targetDbm"], { unit: "dBm" }),
     num("adcBits", "ADC resolution", 12, ["adc.bits"], { unit: "bits", min: 1 }),
     { name: "equalizer", label: "Equalizer", type: "bool", default: false, writes: ["eq.enabled"] },
 ];
 const transmit = (powerDbm: number): GroupSetting[] => [
-    hz("carrierHz", "Carrier (IF) frequency", 70e6, ["shape.fc"]),
+    hz("carrierHz", "Output (L-band) frequency", 1.2e9, ["up.loHz"], { read: null, to: (v) => v.carrierHz! - IF_HZ }),
     num("powerDbm", "Output power", powerDbm, ["shape.powerDbm"], { unit: "dBm" }),
     num("dacBits", "DAC resolution", 12, ["dac.bits"], { unit: "bits", min: 1 }),
 ];
@@ -50,12 +53,12 @@ export const GROUP_SETTINGS: Record<string, GroupSetting[]> = {
     demodulator: receive,
     modemtx: [num("bitRate", "Bit rate", 9653679.65368, ["src.bitRate"], { unit: "bit/s", min: 1 }), ...transmit(-2)],
     modemrx: receive,
-    buc: [hz("loHz", "Oscillator frequency", 12.8e9, ["up.loHz"]), hz("rfHz", "Filter center", 14.2e9, ["filt.centerHz"]), num("gainDb", "Amplifier gain", 40, ["pa.gainDb"], { unit: "dB" })],
-    lnb: [hz("loHz", "Oscillator frequency", 10.75e9, ["down.loHz"]), hz("rfHz", "Filter center", 12e9, ["filt.centerHz"]), num("gainDb", "Amplifier gain", 30, ["lna.gainDb"], { unit: "dB" })],
+    buc: [hz("loHz", "Oscillator frequency", 13.05e9, ["up.loHz"]), hz("rfHz", "Filter center", 14.25e9, ["filt.centerHz"]), num("gainDb", "Amplifier gain", 40, ["pa.gainDb"], { unit: "dB" })],
+    lnb: [hz("loHz", "Oscillator frequency", 10.75e9, ["down.loHz"]), hz("rfHz", "Filter center", 11.95e9, ["filt.centerHz"]), num("gainDb", "Amplifier gain", 30, ["lna.gainDb"], { unit: "dB" })],
     repeater: [hz("loHz", "Translation frequency", 2.55e9, ["xlat.loHz"]), hz("channelHz", "Channel center", 11.7e9, ["chan.centerHz"]), hz("bandwidthHz", "Channel bandwidth", 36e6, ["chan.bandwidthHz"], { min: 1 })],
     txpath: [
         hz("rfHz", "Transmit (RF) frequency", 14.25e9, ["up.loHz", "filt.centerHz"], { read: "filt.centerHz", to: (v, w) => w === "up.loHz" ? v.rfHz! - v.ifHz! : v.rfHz! }),
-        hz("ifHz", "Input (IF) frequency", 70e6, ["up.loHz"], { read: null, to: (v) => v.rfHz! - v.ifHz! }),
+        hz("ifHz", "Input (L-band) frequency", 1.2e9, ["up.loHz"], { read: null, to: (v) => v.rfHz! - v.ifHz! }),
         num("gainDb", "Amplifier gain", 40, ["pa.gainDb"], { unit: "dB" }),
         num("psatDbm", "Saturated power", 46, ["pa.psatDbm"], { unit: "dBm" }),
         num("diameterM", "Dish diameter", 3, ["ant.diameterM"], { unit: "m", min: 0.01 }),
@@ -71,7 +74,7 @@ export const GROUP_SETTINGS: Record<string, GroupSetting[]> = {
     ],
     rxpath: [
         hz("rfHz", "Receive (RF) frequency", 11.95e9, ["filt.centerHz", "down.loHz"], { read: "filt.centerHz", to: (v, w) => w === "down.loHz" ? v.rfHz! - v.ifHz! : v.rfHz! }),
-        hz("ifHz", "Output (IF) frequency", 70e6, ["down.loHz"], { read: null, to: (v) => v.rfHz! - v.ifHz! }),
+        hz("ifHz", "Output (L-band) frequency", 1.2e9, ["down.loHz"], { read: null, to: (v) => v.rfHz! - v.ifHz! }),
         num("diameterM", "Dish diameter", 1.2, ["ant.diameterM"], { unit: "m", min: 0.01 }),
         num("gainDb", "LNA gain", 40, ["lna.gainDb"], { unit: "dB" }),
         num("nfDb", "LNA noise figure", 1, ["lna.nfDb"], { unit: "dB", min: 0 }),
