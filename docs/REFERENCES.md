@@ -57,7 +57,8 @@ older. Where a newer edition drops something without replacing it, the older val
 Note: the Handbook's azimuth section assumes an orbit/Earth radius ratio of 6.63. The values above give 6.61; the
 library uses the latter.
 
-Not modeled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
+The Kepler orbits with J2 secular rates leave out drag, J2 periodic terms and third-body forces; for two-line element
+sets use SGP4/SDP4 (below). UT1-UTC is not modeled.
 
 ## Polarization
 
@@ -114,7 +115,7 @@ Not modeled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 | Item | Value or formula | Source | Status |
 |---|---|---|---|
 | Ground constants (sea, soils, ice) | table in `propagation/ground.ts`, intended for ≤ 30 MHz | [HDB-59](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-59-2014-PDF-E.pdf), the surfaces of the P.368 curves | Source |
-| Frequency dependence above 30 MHz | not modeled | [ITU-R P.527](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.527-3-199203-S!!PDF-E.pdf) (version 3 read) | |
+| Frequency dependence above 30 MHz | not in this table; `waterGround` and `soilGround` model it (below) | [ITU-R P.527](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.527-3-199203-S!!PDF-E.pdf) (version 3 read) | |
 | Fresnel coefficients, ε = εr - j 60λσ | R = (sin ψ - C)/(sin ψ + C), C = √(ε - cos²ψ), divided by ε for vertical | [HDB-27](https://www.itu.int/dms_pub/itu-r/opb/hdb/R-HDB-27-1996-PDF-E.pdf) §8.2.1.1, eq. 8.1; permittivity also HDB-59 eq. 39 | Source; Test: `handbooks.test.js`, `terrestrial.test.js` |
 
 ## External noise
@@ -157,8 +158,8 @@ Not modeled: SGP4, drag, J2 periodic terms, third-body forces, UT1-UTC.
 | Channel conditions | delay and spread of the ten presets | F.1487 Annex 3 | Source |
 | Polarization through the ionosphere | carried unchanged (no magneto-ionic rotation) | simplification | Illustrative |
 
-Not modeled: ground wave (P.368), ITU-R P.533 or IRI prediction, multiple-edge diffraction, Longley-Rice,
-tropospheric scatter, sporadic E.
+Not modeled: ITU-R P.533 or IRI prediction. Ground wave, terrain diffraction, Longley-Rice, tropospheric scatter and
+sporadic E are under [Terrestrial prediction and optics](#terrestrial-prediction-and-optics).
 
 ## Where the handbooks differ from the library
 
@@ -172,15 +173,13 @@ tropospheric scatter, sporadic E.
 
 ## Methods in the handbooks that are not implemented
 
+Where the library has the effect, it follows the current Recommendations instead (below).
+
 | Effect | Where |
 |---|---|
-| Gas, rain and cloud attenuation prediction | HDB-27 ch. 3 |
-| Scintillation prediction from frequency, elevation and aperture | HDB-27 §6.2 |
-| Rain and ice depolarization | HDB-27 ch. 5 |
-| Faraday rotation (Ω = K M N_T / f²) and ionospheric group delay (1.34e-7 N_T / f²) | HDB-27 §7.3; `PolRotation` takes a hand-entered angle |
 | Rough-surface and spherical-Earth reflection | HDB-27 §8.2.1 |
-| Multiple and rounded obstacles, path clearance, multipath fading statistics, troposcatter | HDB-54 |
-| Ground (surface) wave, mixed land-sea paths, sea conductivity from salinity and temperature | HDB-59 §3, §6, §7 |
+| Rounded obstacles, multipath fading statistics | HDB-54 |
+| Mixed land-sea ground-wave paths | HDB-59 §6 |
 | Log-normal shadowing, empirical model tuning | HDB-44 §3.2, §4.1.2 |
 
 ## Cables
@@ -380,7 +379,7 @@ ITU-R Recommendations marked **Source** were downloaded from itu.int on 2026-11-
 | Item | Value or method | Source | Status |
 |---|---|---|---|
 | Rain specific attenuation | k, alpha fits | ITU-R P.838-3 | Source; Test: Table 5 in `rf/tests/itu.test.js` |
-| Slant-path rain attenuation, rain XPD, tropospheric scintillation, frequency scaling | sections 2.2.1, 4.1, 2.4.1, 2.2.1.3.2 | ITU-R P.618-14 | Source; trend tests only. The wet refractivity is entered by hand |
+| Slant-path rain attenuation, rain XPD, tropospheric scintillation, frequency scaling | sections 2.2.1, 4.1, 2.4.1, 2.2.1.3.2 | ITU-R P.618-14 | Source; trend tests only. The functions take the wet refractivity as an input; `climateAt` gives it for a place |
 | Cloud attenuation | double-Debye K_l, section 3.1 | ITU-R P.840-9 | Source; spot values |
 | Gaseous specific attenuation | line-by-line, Tables 1 and 2 (extracted from the text), eqs. 1-9 | ITU-R P.676-13 | Source; spot values at 60 and 22 GHz |
 | Zenith gas integration | 6.5 K/km lapse, hydrostatic pressure, 2 km vapour scale height, flat layers | simplified standard atmosphere, from background knowledge | Illustrative profile |

@@ -180,7 +180,7 @@ rsl.content.add({
       "hints": [
         "Look at the Pulse shaping spectrum: rectangular pulses spill power far outside the channel.",
         "Try the shapes. Some are narrow but leave interference between symbols when the receiver filters with the same shape: watch MER.",
-        "Choose rrc (root-raised cosine). Then try the roll-off: lower is narrower but peakier. To see a mismatch, turn off Same shape at Matched filter."
+        "Choose rrc (root-raised cosine). Then try the roll-off: lower is narrower but peakier. To see a mismatch, turn off Same shape at Matched filter and give it another shape."
       ]
     },
     {

@@ -8,13 +8,13 @@ Install [Node.js](https://nodejs.org) 22 or later, then:
 ```sh
 npm install
 npm run build          # every package and app, with type declarations
-npm test               # the quick tests, about a minute
+npm test               # the quick tests
 ```
 
 ## Layout
-`packages/` holds the libraries, built in this order, each depending only on earlier ones: content, ndarray, fft, dsp, block,
-modem, rf, satellite, then ui and, after the apps, rsl. `apps/` holds the three pages: modem (RSL Modem), acu (RSL ACU)
-and sandbox (RSL Sandbox). `rf` must not import `satellite`, and no library depends on an app (there are tests for this).
+`packages/` holds the libraries, which `packages/rsl` bundles into one. `apps/` holds the three pages: modem (RSL Modem),
+acu (RSL ACU) and sandbox (RSL Sandbox). `rf` must not import `satellite`, and no library depends on an app (there are
+tests for this).
 `docs/REFERENCES.md` lists the models and the known limitations.
 
 ## Commands
@@ -23,7 +23,7 @@ and sandbox (RSL Sandbox). `rf` must not import `satellite`, and no library depe
 | `npm run build` | builds every package and app into its `dist/`, and writes the type declarations |
 | `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked) |
 | `npm test` | the tests, without those marked `[slow]`; needs a build |
-| `npm run test-all` | every test (several minutes) |
+| `npm run test-all` | every test |
 | `npm run bundle` | the pages as single files in `bundles/` |
 | `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson; set `CHROMIUM` if it is not found |
 | `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |

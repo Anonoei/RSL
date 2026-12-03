@@ -32,7 +32,7 @@ source. Do not use illustrative values for engineering.
 | Error ratio before decoding | theory for QPSK and 8PSK; nearest-neighbor union bound for 16APSK (ring ratio 3.15, 2.85 or 2.70 for rate 2/3, 3/4 or 5/6) | Derived |
 | C/N figures | all carrier power against noise and interference in a bandwidth equal to the symbol rate | standard |
 | Atmosphere | gas 0.07 (Ku) / 0.04 (C) dB / sin(el); the rain setting is the Ku downlink loss, scaled by 1.4 on the Ku uplink, 0.1 and 0.25 at C | Illustrative |
-| Antenna noise | per-size constant + 90 exp(-el / 8) K spillover + sky at 275 K behind the path loss | Illustrative |
+| Antenna noise | per-size constant + 90 exp(-el / 8) K spillover + sky at 275 K behind the path loss, with 2.7 K from space | Illustrative |
 | Receive chain | LNB 0.8 dB NF at Ku, 0.3 dB at C (LO 5.15 GHz, high side), 60 dB gain; 0.2 dB feed; 12 dB cable; 15 dB analyzer NF; LNB offset up to ±15 kHz | Illustrative |
 | Trace and meter noise | averaged-power statistics; meter standard deviation 4.34 / sqrt(Bτ) dB | standard |
 

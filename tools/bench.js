@@ -31,7 +31,7 @@ for (const { id } of sandbox.builtinList()) {
     for (let i = 0; i < built.run.warm; i++) built.step(chunk);
     row(`${name}: step`, time(() => built.step(chunk), 8, 2));
     row(`${name}: views of ${last}`, time(() => sandbox.nodeViews(built, last)));
-    if (p.count) row(`${name}: readings`, time(() => sandbox.readings(built, last)));
+    if (p?.count) row(`${name}: readings`, time(() => sandbox.readings(built, last)));
 }
 
 const MODEMS = [["ideal", {}], ["70 MHz IF", { "tx.path": "70 MHz IF" }], ["140 MHz IF", { "tx.path": "140 MHz IF" }],
