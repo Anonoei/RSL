@@ -42,6 +42,8 @@ usually starts at Basic.
 - Add a block from **Blocks** (there is a search box). Drag from a round port to another block to wire them.
 - Click a block to see what comes out of it, with its readings, and to change its settings. From Advanced, **Into the
   block** shows what goes in, and the **Whole graph** plots show the graph's own input and output.
+- On a spectrum, click for a **marker** (a second gives the difference, a third removes them) and double-click to
+  **hold** the largest and mean values.
 - A block that puts out a waveform also has, from Advanced, a **waterfall**: the spectrum of one short piece of the
   signal after another, newest at the top, lighter where there is more power.
 - An **Equalizer** that is on also has its taps and its gain across the band (from Advanced) and its group delay (at

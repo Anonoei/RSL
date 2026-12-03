@@ -42,6 +42,7 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Two tones | at the amplifier: what two equal tones would give, and their third-order products, against input power. The products rise three times as fast |
 | Frequency plan | at the converters, amplifier and channel, where the chain converts the signal: where it sits after each stage |
 | Phase noise | at the converters: typical profiles of the kinds of oscillator, for comparison |
+| Markers and hold | click a spectrum for a marker, and again for a second one with the difference; a third click removes them. Double-click to hold: the largest value at each frequency and the mean, until you double-click again |
 | Measured BER | at bit errors, from Advanced: while you watch, a second copy of the link measures its error ratio at a row of Eb/N0 values, and the points fill in beside the uncoded theory. With coding on, the distance between them is the coding gain |
 | Efficiency and the Shannon limit | at bit errors, with noise on: data bits per symbol against Eb/N0, with this link as a dot. Nothing can work to the left of the curve |
 | MER | modulation error ratio: how close the symbols are to where they should be, in dB |

@@ -3,9 +3,11 @@
 /* Cards of plots: each canvas follows the pointer for its read-out, and redraws are held to one per frame. */
 import { element } from "./dom.js";
 import { view as drawView } from "./plots.js";
+import { analyzer } from "./analyzer.js";
 
-const pointers = new WeakMap();
-const redraw = (canvas) => canvas.shown && drawView(canvas, canvas.shown[0], canvas.shown[1], pointers.get(canvas));
+const pointers = new WeakMap(), analyzers = new WeakMap();
+const spectrumOf = (canvas) => (canvas.shown?.[0].type === "spectrum" ? analyzers.get(canvas) : undefined);
+const redraw = (canvas) => canvas.shown && drawView(canvas, spectrumOf(canvas)?.dress(canvas.shown[0]) ?? canvas.shown[0], canvas.shown[1], pointers.get(canvas));
 const requestRedraw = (canvas) => { canvas.pending ||= requestAnimationFrame(() => { canvas.pending = 0; redraw(canvas); }); };
 
 /** a new plot card at the end of `parent`; its canvas is the card's first child */
@@ -14,12 +16,24 @@ export function plotCard(parent, className = "") {
     card.appendChild(canvas); parent.appendChild(card);
     canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); pointers.set(canvas, { x: e.clientX - r.left, y: e.clientY - r.top }); requestRedraw(canvas); };
     canvas.onpointerleave = () => { pointers.delete(canvas); requestRedraw(canvas); };
+    // on a spectrum: a click places a marker, a double click holds. A card that does something on a click keeps it
+    canvas.onclick = (e) => {
+        const a = spectrumOf(canvas), x = e.clientX - canvas.getBoundingClientRect().left;
+        if (!a || card.onclick || !canvas.frequencyAt) return;
+        if (e.detail === 2) a.toggleHold();
+        else if (e.detail === 1 && canvas.frequencyAt(x) !== null) a.mark(canvas.frequencyAt(x));
+        requestRedraw(canvas);
+    };
     return card;
 }
 
 /** draws `view` on a card's canvas, with `other` (the pinned run) behind it */
 export function showView(canvas, view, other) {
     canvas.shown = [view, other];
+    if (view.type === "spectrum") {
+        if (!analyzers.has(canvas)) analyzers.set(canvas, analyzer());
+        analyzers.get(canvas).sweep(view);
+    }
     canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", view.title);
     redraw(canvas);
 }

@@ -283,8 +283,35 @@ const draw = {
         const f = framed(ctx, w, h, [lo / unit[0], hi / unit[0]], [top - 90, top], { title: view.title, xlabel: unit[1], ylabel: "dBm/Hz" });
         const x = (s) => Float64Array.from(s.freq, v => v / unit[0]);
         if (pin) for (const s of pin.segments) line(ctx, f, x(s), s.dbmPerHz, pinned(), 1.4);
+        if (view.held) for (const s of view.held.max) line(ctx, f, x(s), s.dbmPerHz, css("--bad", "#e05555"), 1);
+        ctx.globalAlpha = view.held ? 0.4 : 1;
         for (const s of segs) line(ctx, f, x(s), s.dbmPerHz, live(), 1.4);
-        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
+        ctx.globalAlpha = 1;
+        if (view.held) for (const s of view.held.mean) line(ctx, f, x(s), s.dbmPerHz, css("--fg", "#d8dee9"), 1.2);
+        if (view.held) legend(ctx, f, [[`largest of ${view.held.count}`, css("--bad", "#e05555")], ["mean", css("--fg", "#d8dee9")], ["now", live()]]);
+        else if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
+        // markers read the mean while holding, or else the trace; the second one also against the first
+        const shown = view.held ? view.held.mean : segs;
+        const levelAt = (hz) => { const s = shown.find(s => hz >= s.freq[0] && hz <= s.freq[s.freq.length - 1]); return s ? s.dbmPerHz[nearest(s.freq, hz)] : null; };
+        const marks = (view.marks || []).map(hz => ({ hz, level: levelAt(hz) })).filter(m => m.level !== null);
+        ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "bottom";
+        // on a patch of the panel color, to be read over the trace
+        const write = (text, x, y) => {
+            const wide = ctx.measureText(text).width;
+            ctx.fillStyle = css("--panel", "#181e28"); ctx.fillRect((ctx.textAlign === "right" ? x - wide : x) - 2, y - 12, wide + 4, 13);
+            ctx.fillStyle = css("--fg", "#d8dee9"); ctx.fillText(text, x, y);
+        };
+        marks.forEach((m, k) => {
+            const px = f.X(m.hz / unit[0]), py = f.Y(m.level), right = px > f.m.l + f.pw / 2;
+            ctx.fillStyle = css("--fg", "#d8dee9"); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 4, py - 7); ctx.lineTo(px + 4, py - 7); ctx.fill();
+            ctx.textAlign = right ? "right" : "left";
+            write(`${k + 1}: ${(m.hz / unit[0]).toFixed(3)} ${unit[1]}, ${m.level.toFixed(1)}`, px + (right ? -6 : 6), py - 8 - 12 * k);
+        });
+        if (marks.length === 2) {
+            ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+            write(`2 - 1: ${((marks[1].hz - marks[0].hz) / unit[0]).toFixed(3)} ${unit[1]}, ${(marks[1].level - marks[0].level).toFixed(1)} dB`, f.m.l + f.pw - 4, f.m.t + f.ph - 4);
+        }
+        ctx.canvas.frequencyAt = (px) => (px >= f.m.l && px <= f.m.l + f.pw ? f.invX(px) * unit[0] : null);
         crosshair(ctx, f, at, (fx) => {
             const out = [`${fx.toFixed(2)} ${unit[1]}`];
             for (const [list, tag] of [[segs, "live"], [pin ? pin.segments : [], "A"]]) {
