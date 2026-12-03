@@ -15,12 +15,12 @@
     .panel.key { border-color: var(--key); box-shadow: 0 0 0 1px var(--key); }
     .panel.key > h2::before { content: "★"; color: var(--key); }
     .panel > h2 .lock { margin: 0; }
-    .panel > h2 select { text-transform: none; letter-spacing: 0; font-size: 12px; padding: 1px 4px; }
+    .panel > h2 select { text-transform: none; letter-spacing: 0; font-size: var(--fs-s); padding: 1px 4px; }
     /* the pages, and beside them what they share: the satellite, the receive settings and the transmitter */
     #steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding-block: 6px; }
-    #context, #mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; }
+    #context, #mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--fs-s); }
     #context label { display: flex; align-items: center; gap: 6px; color: var(--dim); }
-    #context select, #context button, #mini button { font-size: 12px; padding: 2px 6px; }
+    #context select, #context button, #mini button { font-size: var(--fs-s); padding: 2px 6px; }
     #context select { max-width: 100%; }
     #satname { font-weight: 600; }
     #tpinfo { color: var(--dim); }
@@ -62,7 +62,7 @@
     #log { height: 90px; overflow: auto; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
     main:is([data-page="receive"], [data-page="transmit"]) .col > #log-card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 130px; }
     main:is([data-page="receive"], [data-page="transmit"]) #log { flex: 1; height: auto; min-height: 0; }
-    #task::before { content: "Task"; display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+    #task::before { content: "Task"; display: block; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
     td:first-child, th:first-child { text-align: left; }
     td, th { padding: 2px 4px; }
 
@@ -72,18 +72,18 @@
     #position td { font: 15px ui-monospace, monospace; padding-block: 0; }
     #position td:first-child { font: 12px system-ui, sans-serif; color: var(--dim); }
     #position td.target { color: var(--warn); }
-    #position td.delta { font-size: 12px; }
-    #lastmsg { font-size: 12px; color: var(--dim); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 2.8em; margin-bottom: 2px; }
+    #position td.delta { font-size: var(--fs-s); }
+    #lastmsg { font-size: var(--fs-s); color: var(--dim); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 2.8em; margin-bottom: 2px; }
     #drive { width: 100%; margin: 6px 0; }
     .pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
     .pad button { height: 30px; padding-block: 0; touch-action: none; user-select: none; }
     #stop, #stop2 { color: var(--bad); border-color: var(--bad); font-weight: 700; }
     #stop:active, #stop2:active { background: var(--bad); color: var(--panel); }
     #speed-label { align-self: center; justify-self: center; }
-    #speed { font-size: 12px; padding: 2px 4px; width: 100%; }
+    #speed { font-size: var(--fs-s); padding: 2px 4px; width: 100%; }
     #routines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
-    #routines button { font-size: 12px; padding: 3px 4px; }
-    #goto-box { margin-top: 6px; font-size: 12px; }
+    #routines button { font-size: var(--fs-s); padding: 3px 4px; }
+    #goto-box { margin-top: 6px; font-size: var(--fs-s); }
     #goto-box input { width: 72px; }
     /* the beacon receiver and the beam close-up share a place */
     .col > #peaking { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; min-height: 210px; }
@@ -96,15 +96,15 @@
     .col > #peaking:has(#pattern:not([hidden])) { flex: none; }
     #peaking:has(#pattern:not([hidden])) .plot { flex: none; height: 180px; }
     #alarms .acked { opacity: 0.6; }
-    #alarms button, #remedies button { font-size: 11px; padding: 0 5px; }
-    #testout, #alarms { font-size: 12px; }
-    .bar select, .bar input, .bar button { font-size: 12px; padding: 2px 6px; }
+    #alarms button, #remedies button { font-size: var(--fs-xs); padding: 0 5px; }
+    #testout, #alarms { font-size: var(--fs-s); }
+    .bar select, .bar input, .bar button { font-size: var(--fs-s); padding: 2px 6px; }
     #analyzer-bar input[type=number] { width: 90px; } #analyzer-bar input#center { width: 100px; }
     #analyzer-bar input#ref { width: 64px; }
 
     #carriers td { padding: 2px 3px; text-align: left; }
     #carriers input[type=number] { width: 100px; } #carriers input.short { width: 60px; }
-    #carriers select, #carriers input, #carriers button { font-size: 12px; padding: 2px 4px; }
+    #carriers select, #carriers input, #carriers button { font-size: var(--fs-s); padding: 2px 4px; }
     .scroll { overflow-x: auto; }
     .kv .kvh { color: var(--fg); font-weight: 600; margin-top: 8px; }
     .kv .kvh:first-child { margin-top: 0; }
@@ -125,7 +125,7 @@
         #position td { font-size: 13px; line-height: 1.3; }
         #drive { margin: 4px 0; padding-block: 2px; }
         .pad { gap: 3px; }
-        .pad button { height: 25px; font-size: 12px; }
+        .pad button { height: 25px; font-size: var(--fs-s); }
         #routines { margin-top: 5px; gap: 3px; }
         #routines button { padding-block: 1px; }
         #goto-box { margin-top: 3px; }
@@ -136,10 +136,10 @@
     }
     @media (max-width: 1200px) {
         main { grid-template-columns: 230px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
-        #sats table { font-size: 11px; }
+        #sats table { font-size: var(--fs-xs); }
         #sats th:nth-child(2), #sats td:nth-child(2) { display: none; }
-        #position td { font-size: 12px; padding-inline: 2px; }
-        #position td.delta { font-size: 11px; }
+        #position td { font-size: var(--fs-s); padding-inline: 2px; }
+        #position td.delta { font-size: var(--fs-xs); }
         main > .page { gap: 8px; }
         .page[data-page="antenna"] { grid-template-columns: minmax(0, 1fr) 290px; }
         .page[data-page="receive"], .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 280px; }

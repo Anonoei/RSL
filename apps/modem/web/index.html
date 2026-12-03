@@ -16,9 +16,7 @@
         #overview [data-column="channel"] canvas { height: 100%; }
         #overview [data-column="channel"] .plot-spectrum { min-height: 140px; }
     }
-    #empty { padding: 24px; color: var(--dim); }
-    #truths h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 12px 0 6px; }
-    #truths table { white-space: normal; margin-bottom: 10px; }
+    #truths table { margin-bottom: 10px; }
     #overview-head { justify-content: flex-end; margin-bottom: 6px; }
 </style>
 </head>
@@ -34,7 +32,7 @@
         <div class="card" id="w-settings">
             <h2 id="stage-name"></h2>
             <div id="controls"></div>
-            <div id="truths"></div>
+            <div id="truths" class="truths"></div>
             <details id="about"><summary>About this stage</summary><div id="stage-note"></div></details>
             <div id="students-box"></div>
         </div>

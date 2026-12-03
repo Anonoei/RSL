@@ -202,7 +202,7 @@
         box.replaceChildren();
         const units = SB.LIBRARY.filter((i) => !text || `${i.label} ${i.id}`.toLowerCase().includes(text));
         if (units.length) {
-            box.appendChild(element("h3", "Equipment (ready-made)"));
+            box.appendChild(element("h3", "Equipment (ready-made)", "subhead"));
             for (const i of units) {
                 const b = element("button", i.label);
                 b.type = "button"; b.title = `${i.summary} (${i.parts.length} blocks, as a group)`;
@@ -214,7 +214,7 @@
         for (const cat of SB.categories()) {
             const list = SB.types().filter((t) => t.category === cat && (!text || `${t.label} ${t.type}`.toLowerCase().includes(text)));
             if (!list.length) continue;
-            box.appendChild(element("h3", cat));
+            box.appendChild(element("h3", cat, "subhead"));
             for (const t of list) {
                 const b = element("button", t.label);
                 b.type = "button"; b.title = `${t.type}: ${t.minIn === 0 ? "no input" : t.minIn === t.maxIn ? `${t.minIn} input${t.minIn > 1 ? "s" : ""}` : `${t.minIn} to ${t.maxIn} inputs`}`;
@@ -303,7 +303,7 @@
         });
         body.appendChild(box);
         if (design.length) {
-            body.appendChild(element("div", "Design", "group"));
+            body.appendChild(element("div", "Design", "subhead"));
             const ex = document.createElement("div");
             rsl.ui.controls(ex, design, {
                 value: (id) => (n.extra ?? SB.defaultsOf(t.extra))[id.slice(2)], locked: paramLocked, wholeLocked: whole, instructor: INSTRUCTOR,
@@ -339,7 +339,7 @@
     function showTruths() {
         for (const box of document.querySelectorAll("#inspector-body .truths")) {
             const rows = built ? SB.truths(built, box.dataset.owner, { sees: rules().sees }) : [];
-            rsl.ui.truthTable(box, rows, element("div", "True values", "group"));
+            rsl.ui.truthTable(box, rows, element("div", "True values", "subhead"));
         }
     }
     const OWNER_LABELS = { "@in": "Graph input column", "@out": "Graph output column", "@link": "Link settings", "@reference": "Station reference" };
@@ -368,7 +368,7 @@
         const targets = (s) => SB.groupTargets(doc(), g.id, s);
         const list = SB.groupSettings(doc(), g.id).filter((s) => targets(s).length && targets(s).every((x) => r.sees(`${x.node}/setting/${x.param}`)));
         if (!list.length) return;
-        body.appendChild(element("div", `${g.label} (the whole unit)`, "group"));
+        body.appendChild(element("div", `${g.label} (the whole unit)`, "subhead"));
         for (const s of list) {
             const row = element("label", "", "unit-setting"), input = document.createElement("input"), value = SB.groupValue(doc(), g.id, s);
             input.dataset.setting = s.name;
@@ -388,7 +388,7 @@
         if (!doc().nodes.some((n) => SB.typeOf(n.type)?.usesLink)) return;
         const shown = SB.LINK_PARAMS.filter((s) => rules().sees(`@link/setting/${s.name}`));
         if (!shown.length) return;
-        body.appendChild(element("div", "Link (shared by the modem blocks)", "group"));
+        body.appendChild(element("div", "Link (shared by the modem blocks)", "subhead"));
         const box = document.createElement("div"), link = doc().shared.link, p = scenario.policy;
         rsl.ui.controls(box, shown.map((s) => specOf(s, "link.")), {
             value: (id) => link[id.slice(5)] ?? SB.LINK_PARAMS.find((s) => s.name === id.slice(5)).default,
@@ -412,7 +412,7 @@
         const r = rules(), shown = SB.REFERENCE_PARAMS.filter((s) => r.sees(`@reference/setting/${s.name}`));
         const state = r.sees("@reference/reading/state");
         if (!shown.length && !state && !r.sees("@reference/truth/error")) return;
-        body.appendChild(element("div", "Station reference (GPS, 10 MHz)", "group"));
+        body.appendChild(element("div", "Station reference (GPS, 10 MHz)", "subhead"));
         if (state) { const lamp = element("p"); lamp.id = "ref-status"; body.appendChild(lamp); }
         const box = document.createElement("div"), p = scenario.policy;
         const value = (name) => doc().shared.reference?.[name] ?? SB.REFERENCE_PARAMS.find((s) => s.name === name).default;

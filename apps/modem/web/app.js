@@ -93,7 +93,7 @@
     }
 
     /** the stage's true values that this viewer may see; they change as the link runs */
-    const showTruths = () => rsl.ui.truthTable($("truths"), model.truths(stage, viewer), element("h3", "True values"));
+    const showTruths = () => rsl.ui.truthTable($("truths"), model.truths(stage, viewer), element("h3", "True values", "subhead"));
 
     /** the owners in the instructor's list: the stage shown and the whole link, with their items as the link now stands */
     const studentOwners = () => [[stage, `This block: ${model.stages.find(s => s.id === stage).label}`], ["@link", "Whole link"]]
