@@ -176,6 +176,9 @@ function empty(ctx, w, h, msg) {
 }
 
 // ---------------------------------------------------------------- generic views (see apps/modem/web/model.js)
+/** what the legends call the run in the second color */
+let compareName = "your copy";
+export function setCompareName(name) { compareName = name; }
 /** the two series colors: the live run and the pinned run it is compared with */
 const live = () => css("--live", "#2a93cc"), pinned = () => css("--pin", "#c97a1e");
 const extent = (arrays, pad = 0.05) => {
@@ -243,7 +246,7 @@ const draw = {
             ctx.setLineDash([6, 4]); line(ctx, f, s.x, s.y, truth(), 1.4); ctx.setLineDash([]);
         }
         const items = view.series.filter(s => s.name).map((s, k) => s.reference ? [`${s.name} (dashed)`, truth()] : [k ? `${s.name} (thin)` : s.name, live()]);
-        if (pin) legend(ctx, f, [["live", live()], ["pinned A", pinned()]]);
+        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         else if (items.length > 1) legend(ctx, f, items);
         crosshair(ctx, f, at, (x) => {
             const out = [`x ${short(x)}`];
@@ -264,7 +267,7 @@ const draw = {
         const x = (s) => Float64Array.from(s.freq, v => v / unit[0]);
         if (pin) for (const s of pin.segments) line(ctx, f, x(s), s.dbmPerHz, pinned(), 1.4);
         for (const s of segs) line(ctx, f, x(s), s.dbmPerHz, live(), 1.4);
-        if (pin) legend(ctx, f, [["live", live()], ["pinned A", pinned()]]);
+        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         crosshair(ctx, f, at, (fx) => {
             const out = [`${fx.toFixed(2)} ${unit[1]}`];
             for (const [list, tag] of [[segs, "live"], [pin ? pin.segments : [], "A"]]) {
@@ -291,7 +294,7 @@ const draw = {
             ctx.strokeStyle = css("--fg", "#d8dee9"); ctx.lineWidth = 1;
             for (let i = 0; i < x.length; i++) { ctx.beginPath(); ctx.moveTo(f.X(x[i] - half) + 1, f.Y(view.reference[i])); ctx.lineTo(f.X(x[i] + half) - 1, f.Y(view.reference[i])); ctx.stroke(); }
         }
-        if (pin) legend(ctx, f, [["live", live()], ["pinned A", pinned()]]);
+        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         crosshair(ctx, f, at, (px) => { const i = nearest(x, px); return [`x ${short(x[i])}`, `live ${short(view.y[i])}`, ...(pin ? [`A ${short(pin.y[nearest(pin.x, px)])}`] : [])]; });
         f.restore();
     },
@@ -304,14 +307,14 @@ const draw = {
         ctx.globalAlpha = 1;
         ctx.strokeStyle = css("--fg", "#d8dee9"); ctx.lineWidth = 1;
         for (let k = 0; k < view.ideal.length; k += 2) { ctx.beginPath(); ctx.arc(f.X(view.ideal[k]), f.Y(view.ideal[k + 1]), 4, 0, 6.2832); ctx.stroke(); }
-        if (pin) legend(ctx, f, [["live", live()], ["pinned A", pinned()]]);
+        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         f.restore();
     },
     /** bits as cells, oldest first, left to right; the pinned run goes in a second panel below */
     raster(ctx, w, h, view, pin) {
         ctx.fillStyle = css("--fg", "#d8dee9"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
         ctx.fillText(view.title, 12, 4);
-        const panels = [[view, live(), "live"], ...(pin ? [[pin, pinned(), "pinned A"]] : [])], ph = (h - 28) / panels.length;
+        const panels = [[view, live(), "live"], ...(pin ? [[pin, pinned(), compareName]] : [])], ph = (h - 28) / panels.length;
         panels.forEach(([v, color, label], p) => {
             const top = 24 + p * ph, rows = pin ? v.rows / 2 : v.rows, n = Math.min(v.values.length, v.cols * rows), start = v.values.length - n;
             const cw = (w - 24) / v.cols, ch = (ph - (pin ? 16 : 4)) / rows, y0 = top + (pin ? 12 : 0);
@@ -338,7 +341,7 @@ const draw = {
             for (const t of v.traces) { ctx.beginPath(); for (let k = 0; k < t.i.length; k++) { const x = f.X(k * (view.length - 1) / (t.i.length - 1)), y = f.Y(t.i[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
         }
         ctx.globalAlpha = 1;
-        if (pin) legend(ctx, f, [["live", live()], ["pinned A", pinned()]]);
+        if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         f.restore();
     },
 };

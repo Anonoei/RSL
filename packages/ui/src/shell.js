@@ -11,7 +11,7 @@ const RUN = {
         + `<label data-min="advanced" title="How often the page advances and the plots are drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>`,
 };
 const COMPARE = `<div class="hgroup compare" role="group" aria-label="Compare" data-more data-min="advanced"><span class="glabel">Compare</span>`
-    + `<label><input type="checkbox" id="passband"> Passband waveform</label><button id="pin">Pin as A</button><button id="unpin" hidden>Remove A</button></div>`;
+    + `<label><input type="checkbox" id="passband"> Passband waveform</label><button id="target" aria-pressed="true" hidden>Hide target</button><button id="pin">Keep a copy</button><button id="unpin" hidden>Remove copy</button></div>`;
 
 /**
  * The header's markup. o: {title, pick: {id, label} (the lesson or scenario list), layout (a Layout button), pause,

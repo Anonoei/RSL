@@ -859,7 +859,7 @@
         ["← →", "Previous or next block, in signal order"], ["S", "Go to the block's settings (Tab moves between them, arrows adjust)"],
         ["Enter", "On a slider's value: type a number"], ["Esc", "Leave a setting, or cancel typing"], ["Del", "Remove the selected block or wire"],
         ["Ctrl+Z", "Undo"], ["Ctrl+Shift+Z", "Redo (also Ctrl+Y)"], ["Ctrl+C Ctrl+V", "Copy the selected block or folded group, and paste it"], ["Ctrl+D", "Duplicate it"], ["Right-click", "Menu for a block, a wire or the canvas"],
-        ["Space", "Pause or run"], ["+ -", "Faster or slower"], ["P U", "Pin as A, remove A"], ["W", "Passband waveform"], ["F", "Fit the graph in view"],
+        ["Space", "Pause or run"], ["+ -", "Faster or slower"], ["P U", "Keep a copy, remove it"], ["W", "Passband waveform"], ["F", "Fit the graph in view"],
         ["O", "Show or hide the whole-graph plots"], ["B", "Show or hide the sidebar"], ["H", "Open the next hint"], ["?", "This list"],
     ], $("keys-button"));
 

@@ -45,7 +45,7 @@ Then try **Satellite link (bent pipe)** and follow the level from block to block
   or add a block or equipment at that spot (placed there unwired).
 - **↶** and **↷** (Ctrl+Z, Ctrl+Shift+Z) undo and redo changes to the graph and its settings; loading a scenario starts
   the history afresh. Blocks can be copied, pasted and duplicated, within what the scenario allows.
-- **Pin as A** keeps a copy of the present set-up for comparison. **Passband waveform** shows the signal on a scaled
+- **Keep a copy** keeps a copy of the present set-up for comparison. **Passband waveform** shows the signal on a scaled
   carrier.
 
 Problems with the graph (a missing input, a wrong kind of signal) are reported below it. Changing a setting of the modem
@@ -289,7 +289,7 @@ Press `?` on the page for this list.
 | Ctrl+D | duplicate it |
 | Space | pause or run |
 | + - | faster or slower |
-| P, U | pin as A, remove A |
+| P, U | keep a copy, remove it |
 | W | passband waveform |
 | F | fit the graph in view |
 | O | show or hide the whole-graph plots |

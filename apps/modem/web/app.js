@@ -4,7 +4,7 @@
 (function () {
     const { $, element, padlock, keepFocus, plotCard, showView, fillGrid } = rsl.ui;
     const WARM = 32;                                   // steps run before the first picture, so the loops have settled
-    let model, pinned = null, stage = "shaper", paused = false, highlight = new Set(), goal, tracker = null;
+    let model, pinned = null, held = null, stage = "shaper", paused = false, highlight = new Set(), goal, tracker = null;
     let scenario, ready = false;                       // what the loaded scenario started with; ready: the address was read
     rsl.ui.header({ title: "RSL Modem", pick: { id: "lesson", label: "Lesson" }, layout: true, pause: true, time: "modem", compare: true });
     // modem time per real second: a few microseconds to 30 ms. The old `speed=` address (ms per second) still works
@@ -283,7 +283,20 @@
 
     /** the layout and the stages of the level in force */
     function relevel() { lay.setProfile(PROFILES[levels.level]); refresh(); }
-    function refresh() { stageButtons(); controls(); draw(); $("unpin").hidden = !pinned; saveAddress(); }
+    function refresh() { compareLevel(); stageButtons(); controls(); draw(); saveAddress(); }
+    /** the compare controls come down to basic with a second run, so what the orange trace is can be seen and removed;
+        a lesson whose task needs them brings them down to its level */
+    function compareLevel() {
+        document.querySelector(".hgroup.compare").dataset.min = pinned || lesson.a ? "basic" : lesson.levels?.compare ?? "advanced";
+        levels.update();
+        // a lesson's own second run is a set-up that does what the task asks: call it that, not a copy
+        const target = pinned && lesson.a && scenario.pin === null;
+        rsl.ui.plots.setCompareName(target ? "target" : "your copy");
+        $("unpin").hidden = !pinned || target;
+        $("target").hidden = !lesson.a;
+        $("target").textContent = target ? "Hide target" : "Show target";
+        $("target").setAttribute("aria-pressed", !!target);
+    }
     function select(id) { stage = id; refresh(); }
 
     const showKey = () => rsl.ui.showKey(highlight.size, model.locks.length, privileged());
@@ -305,7 +318,7 @@
         if (!same([...highlight], scenario.highlight)) q.set("highlight", [...highlight].join(","));
         // what students see beyond the defaults (no lesson chooses any itself)
         for (const name of ["hide", "show"]) if (see[name].length) q.set(name, see[name].join(","));
-        // pin: absent = the scenario's own run A, "none" = removed, otherwise the settings A was pinned with
+        // pin: absent = the lesson's own target, "none" = removed, otherwise the settings your copy was kept with
         if (scenario.pin !== null) q.set("pin", scenario.pin);
         if ($("passband").checked) q.set("passband", "1");
         levels.write(q);
@@ -321,15 +334,13 @@
         const l = Modem.lesson(id);
         loadedFrom = JSON.stringify(l);
         lesson = l;
-        model = Modem.create({ ...l.live, ...changes }, { lock: lock ?? l.lock, override: INSTRUCTOR }); pinned = l.a ? Modem.create(l.a) : null;
+        model = Modem.create({ ...l.live, ...changes }, { lock: lock ?? l.lock, override: INSTRUCTOR }); pinned = l.a ? Modem.create(l.a) : null; held = null;
         stage = model.stages.some(s => s.id === l.stage) ? l.stage : "shaper";
         highlight = new Set(marked ?? l.highlight); goal = l.goal; tracker = goal ? model.tracker(goal) : null;
         // the default time is fast enough to count the bits a goal asks for
         pace.setDefault(Math.max(1e-4, model.paceFor(goal)));
         scenario = { id, stage, values: Modem.valuesFor(l.live), lock: l.lock, highlight: l.highlight, pin: null };
         $("lesson").value = id; showTask(l);
-        // a lesson whose task needs the compare controls brings them down to its level
-        document.querySelector(".hgroup.compare").dataset.min = l.levels?.compare ?? "advanced";
         levels.lesson(l, { keep: keepLevel });
         showKey();
         relevel();
@@ -351,9 +362,16 @@
     pace.onChange(saveAddress);
     $("pause").onclick = () => { paused = !paused; rsl.ui.setPaused($("pause"), paused); };
     $("pin").onclick = () => {
+        if (pinned && scenario.pin === null) held = pinned;
         pinned = Modem.create({ ...model.values }); scenario.pin = rsl.ui.formatSettings(model.values, scenario.values); refresh();
     };
     $("unpin").onclick = () => { pinned = null; scenario.pin = "none"; refresh(); };
+    // a hidden target is held, so that showing it again needs no new settling
+    $("target").onclick = () => {
+        if (pinned && scenario.pin === null) { held = pinned; pinned = null; scenario.pin = "none"; }
+        else { pinned = held ?? Modem.create(lesson.a); held = null; scenario.pin = null; }
+        refresh();
+    };
     /** opens what the address describes, e.g. ?scenario=fec&stage=ber&set=chan.esn0Db:7,link.code:hamming */
     function openAddress() {
         const q = new URLSearchParams(location.search);
@@ -390,7 +408,7 @@
         ArrowLeft: () => stepStage(-1), ArrowRight: () => stepStage(1), " ": () => $("pause").click(),
         "+": () => stepSpeed(1), "=": () => stepSpeed(1), "-": () => stepSpeed(-1),
         s: () => $("controls").querySelector("input:enabled, select:enabled")?.focus(),
-        p: () => compare("pin"), u: () => { if (pinned) compare("unpin"); },
+        p: () => compare("pin"), u: () => { if (pinned) compare(scenario.pin === null ? "target" : "unpin"); },
         w: () => compare("passband"), o: () => plots.toggle(), h: rsl.ui.nextHint,
         b: () => lay.toggleSidebar(),
         "?": () => { if (levels.reached("advanced")) dialog.showModal(); },
@@ -398,7 +416,7 @@
     const dialog = rsl.ui.keysDialog([
         ["← →", "Previous or next block"], ["S", "Go to the block's settings (Tab moves between them, arrows adjust)"],
         ["Enter", "On a slider's value: type a number"], ["Esc", "Leave a setting, or cancel typing"],
-        ["Space", "Pause or run"], ["+ -", "Faster or slower time", "advanced"], ["P U", "Pin as A, remove A", "advanced"],
+        ["Space", "Pause or run"], ["+ -", "Faster or slower time", "advanced"], ["P U", "Keep a copy, remove it or hide the target", "advanced"],
         ["W", "Passband waveform", "advanced"], ["O", "Show or hide the whole-link plots"], ["B", "Show or hide the sidebar"], ["H", "Open the next hint"], ["?", "This list"],
     ], $("keys-button"));
     rsl.ui.keys(KEYS, { dialog });

@@ -184,6 +184,9 @@ caption { text-align: left; padding-bottom: 4px; }
 th { font-weight: 400; color: var(--dim); text-align: left; padding: 0; }
 td { text-align: right; padding: 0 0 0 8px; }
 .a { color: var(--pin); }
+/* the switch for a lesson's target, in the color the target has in the plots: filled while it is drawn */
+button#target { border-color: var(--pin); color: var(--pin); }
+button#target[aria-pressed="true"] { background: var(--pin); color: var(--panel); }
 /* a narrow column: each label goes above its value (and the pinned run's) */
 @container (max-width: 276px) {
     #overview table, #overview tbody, #overview caption { display: block; white-space: normal; }

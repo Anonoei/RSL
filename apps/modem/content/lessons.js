@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-// Lessons of the modem. `live` is the set-up to work on and `a`, where there is one, the pinned run that shows the goal
+// Lessons of the modem. `live` is the set-up to work on and `a`, where there is one, the target run beside it, a set-up that shows the goal
 // (both on top of `base`). `lock` lists the stages and single controls that cannot be changed, `highlight` those worth
 // looking at, `level` how much the page shows at first (basic, advanced or expert) and `maxLevel` how far students may
 // take it, `levels` the level of single items, and `goal` the conditions that all have to hold for the task to be done.
@@ -15,7 +15,7 @@ rsl.content.add({
       "base": {},
       "live": {},
       "background": "A complete digital link: data is scrambled, framed, mapped to symbols, shaped into a waveform, sent through a noisy channel and recovered. Click any stage to see the signal there.",
-      "task": "Add noise until bit errors appear, then get rid of them without touching the noise. Use Pin as A to keep a copy of a set-up to compare against.",
+      "task": "Add noise until bit errors appear, then get rid of them without touching the noise. Use Keep a copy to hold on to a set-up and compare against it.",
       "hints": [
         "At Channel, lower Es/N0 to about 10 dB. Watch the constellation spread and the bit errors start to count.",
         "Redundancy lets the receiver repair errors. Look at the FEC encoder stage.",
@@ -42,9 +42,9 @@ rsl.content.add({
       "live": {"scr.type":"none"},
       "a": {"scr.type":"additive dvb"},
       "background": "An idle line sends long runs of identical bits, here all zeros. Every symbol is then the same: the spectrum collapses to a few lines, and the receiver sees no transitions to keep its clock by. The transmitter's clock is 500 ppm away from the receiver's.",
-      "task": "Get a flat spectrum and frames without errors, while the data stays all zeros. The pinned run A (orange) shows the goal.",
+      "task": "Get a flat spectrum and frames without errors, while the data stays all zeros. The orange target shows the goal.",
       "hints": [
-        "Compare Pulse shaping, Timing recovery and Bit errors with run A. Few bits are wrong, because a slipped zero looks like any other zero, but most frames are damaged and frame sync keeps getting lost.",
+        "Compare Pulse shaping, Timing recovery and Bit errors with the target. Few bits are wrong, because a slipped zero looks like any other zero, but most frames are damaged and frame sync keeps getting lost.",
         "The bits need to look random on the channel, and be restored at the receiver.",
         "At Scrambler, choose any scrambler, for example additive dvb. The descrambler follows it."
       ]
@@ -98,7 +98,7 @@ rsl.content.add({
       "live": {"scr.type":"self-sync v35"},
       "a": {"scr.type":"additive dvb"},
       "background": "A self-synchronizing scrambler feeds the received bits back through a register, so it needs no alignment. As a result, a wrong bit is used again as it passes through the register.",
-      "task": "This link has about three times the bit error ratio of run A over an identical channel. Bring it down to match A, keeping the data scrambled and the channel unchanged.",
+      "task": "This link has about three times the bit error ratio of the orange target over an identical channel. Bring it down to match the target, keeping the data scrambled and the channel unchanged.",
       "hints": [
         "Compare the Demapper stages: the channel makes the same errors in both runs. The difference arises later.",
         "Each channel error reaches the output once directly and once for each of the two register taps.",
@@ -127,7 +127,7 @@ rsl.content.add({
       "live": {"lnb.reference":"unconnected"},
       "a": {},
       "background": "The converters, modulator and demodulator of an earth station make their frequencies from one 10 MHz source. A unit that loses it falls back to its own, far less accurate oscillator. The receiver here searches only a narrow range of frequencies.",
-      "task": "The channel is clean, yet no data gets through. Find the unit that has lost its reference and reconnect it, so that Bit errors stays at 0. The pinned run A (orange) shows the goal.",
+      "task": "The channel is clean, yet no data gets through. Find the unit that has lost its reference and reconnect it, so that Bit errors stays at 0. The orange target shows the goal.",
       "hints": [
         "The constellation at Carrier recovery turns and frame sync keeps searching. The Reference read-outs say which unit is not locked.",
         "Compare the spectrum into and out of each unit that takes the 10 MHz: one moves the signal by hundreds of kilohertz, more than the carrier loop can pull in.",
@@ -150,9 +150,9 @@ rsl.content.add({
       "live": {"buc.reference":"unconnected"},
       "a": {},
       "background": "A transmitter off frequency would interfere with others, so most block up-converters switch their output off when the 10 MHz is missing.",
-      "task": "The receiver hears nothing but noise. Find out why, and get frames through without errors. The pinned run A (orange) shows the goal.",
+      "task": "The receiver hears nothing but noise. Find out why, and get frames through without errors. The orange target shows the goal.",
       "hints": [
-        "Follow the signal from the transmitter and see where it disappears: compare the spectra with run A.",
+        "Follow the signal from the transmitter and see where it disappears: compare the spectra with the target.",
         "The Reference readings show a unit that is muted.",
         "At Up-converter, set the 10 MHz reference to external."
       ]
@@ -178,7 +178,7 @@ rsl.content.add({
       "live": {"shp.shape":"rect"},
       "a": {"shp.shape":"rrc"},
       "background": "Each symbol is sent as a pulse, and the pulse's shape sets the spectrum. A channel is shared, so power outside your own slot interferes with your neighbors. A symbol should also not disturb the others at the instants the receiver samples.",
-      "task": "Keep the transmit spectrum within about (1 + roll-off) x symbol rate, like run A, with a roll-off of at most 0.5 and MER above 20 dB.",
+      "task": "Keep the transmit spectrum within about (1 + roll-off) x symbol rate, like the orange target, with a roll-off of at most 0.5 and MER above 20 dB.",
       "hints": [
         "Look at the Pulse shaping spectrum: rectangular pulses spill power far outside the channel.",
         "Try the shapes. Some are narrow but leave interference between symbols when the receiver filters with the same shape: watch MER.",
@@ -201,7 +201,7 @@ rsl.content.add({
       "live": {"tim.gain":0,"car.bandwidth":0.001},
       "a": {"tim.gain":0.01,"car.bandwidth":0.01},
       "background": "The receiver's oscillator is 30 kHz and 30 degrees away from the transmitter's, and its clock differs by 100 ppm. Timing recovery follows the clock; carrier recovery follows the frequency and phase. Each loop has a setting for how quickly it reacts: too slow and it never catches up, too fast and it passes more noise.",
-      "task": "Both loops are on, but badly set. Adjust them until the constellation at Carrier recovery shows four tight points, Phase error left stays below 6 deg and the bit errors stop rising (allow a few frames after lock). The pinned run A (orange) shows the goal.",
+      "task": "Both loops are on, but badly set. Adjust them until the constellation at Carrier recovery shows four tight points, Phase error left stays below 6 deg and the bit errors stop rising (allow a few frames after lock). The orange target shows the goal.",
       "hints": [
         "Start at Timing recovery, since the carrier loop needs well-timed symbols. The Timing offset plot should become a steady slope, and the clock offset estimate should settle near 100 ppm.",
         "Raise the timing Loop gain above 0 (0.01 works well). The ring at this stage becomes evenly thin. It stays a ring, because the carrier is corrected later.",
@@ -322,7 +322,7 @@ rsl.content.add({
       "background": "The channel filter is barely wider than the signal, and delays the band edges more than the center, as satellite multiplexer filters do. Each symbol smears into its neighbors.",
       "task": "Get Bit errors to 0 and MER above 20 dB without changing the channel filter.",
       "hints": [
-        "Noise is not the problem: Es/N0 is 30 dB. Compare the constellation with run A.",
+        "Noise is not the problem: Es/N0 is 30 dB. Compare the constellation with the target.",
         "A receive filter that adapts can learn the inverse of the channel.",
         "Enable the Equalizer. Then try the number of taps, and add an echo at Channel."
       ]
@@ -342,9 +342,9 @@ rsl.content.add({
       "live": {"if.filterMHz":400},
       "a": {"if.filterMHz":20},
       "background": "This modem makes a real 70 MHz intermediate frequency with one DAC. A DAC also puts out images: copies of the signal at other frequencies. A filter behind it has to remove them without harming the signal.",
-      "task": "Leave only the wanted signal in the IF filter's output spectrum, with MER within 1 dB of run A.",
+      "task": "Leave only the wanted signal in the IF filter's output spectrum, with MER within 1 dB of the orange target.",
       "hints": [
-        "Compare the spectrum at IF filter with run A. Step back through Interpolator, Digital up-converter and DAC to see where each part comes from.",
+        "Compare the spectrum at IF filter with the target. Step back through Interpolator, Digital up-converter and DAC to see where each part comes from.",
         "The filter is far wider than the signal, which occupies 6.75 MHz.",
         "Set IF filter bandwidth to 20 MHz. Much narrower than the signal distorts it. Also try fewer DAC bits."
       ]

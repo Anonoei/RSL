@@ -84,6 +84,8 @@ export function levelControl(o) {
         /** as a student would see the choice (an instructor only) */
         set preview(on) { preview = on; apply(); },
         choose,
+        /** shows and hides again, after a data-min was changed */
+        update: apply,
         /** whether a header control that appears from `min` on is there at the moment */
         reached: (min) => rank(levels, now.level) >= rank(levels, min),
         /** writes the choices that differ from the lesson's into a URLSearchParams */

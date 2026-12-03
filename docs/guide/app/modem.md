@@ -18,7 +18,7 @@ The page opens on the lesson **Free exploration**.
    noise: the lower it is, the more the constellation spreads, until bit errors are counted.
 3. Click **FEC encoder** (forward error correction) and choose **conv 1/2**, a convolutional code of rate 1/2. The errors stop; the
    data rate halves, because the symbol rate stays the same.
-4. Press **Pin as A**, change something else, and compare the two.
+4. Press **Keep a copy**, change something else, and compare the two.
 
 Then pick another lesson from the list at the top. [Lessons](#lessons) says what each one is about.
 
@@ -33,6 +33,9 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Backoff | how far below saturation an amplifier is run, to distort less |
 
 ## The screen
+The switch in the header, **Basic**, **Advanced** or **Expert**, sets how much is shown ([Levels](#levels)). A lesson
+usually starts at Basic, and a line such as **19 more blocks at advanced** goes up a level.
+
 - **Stage bar** (under the header): every stage in order, in the rows Transmit, Channel and Receive. A dashed stage is
   switched off. Click a stage to see its plots and settings.
 - **Task:** what to do in this lesson, with background text and hints that open one at a time. It says when the task is
@@ -44,6 +47,8 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 - **Whole link:** spectrum and constellation at the transmitter output, in the channel and at the receiver, with the
   link figures, offsets and error counts. These stay in view whichever stage is chosen.
 - **This block:** plots for the chosen stage.
+- **All stages** and **All readings** (Expert): a small plot of every stage, which you can click to choose it, and every
+  reading, signal level and shown true value in one list.
 
 ## Running
 **Pause** stops the simulation. **Time** is how much modem time passes in one real second. It starts at 100 µs/s, slow
@@ -89,8 +94,15 @@ A receiver that has settled does not look for a new frequency by itself: with **
 and on (or turn on **Re-estimate every window**) after an offset jumps.
 
 ## Comparing two set-ups
-**Pin as A** keeps a copy of the present set-up and draws it beside what you change next. **Passband waveform** shows the
+**Keep a copy** keeps a copy of the present set-up and draws it beside what you change next. **Passband waveform** shows the
 signal on a (scaled) carrier instead of its I and Q parts.
+
+The copy runs beside your link and is drawn in orange, labelled **your copy**, with its readings beside yours.
+**Remove copy** takes it away.
+
+Most lessons start with an orange run already there, labelled **target**: a set-up that does what the task asks, to
+compare yours with. **Hide target** and **Show target** switch it off and on. **Keep a copy** puts your own copy in its
+place until you show the target again.
 
 ## Lessons
 | Lesson | Subject |
@@ -121,16 +133,19 @@ Press `?` on the page for this list.
 | Esc | leave a setting, or cancel typing |
 | Space | pause or run |
 | + - | faster or slower time |
-| P, U | pin as A, remove A |
+| P, U | keep a copy, remove it or hide the target |
 | W | passband waveform |
 | O | show or hide the whole-link plots |
 | B | show or hide the sidebar |
 | H | open the next hint |
 
+A key whose control is not shown at the current level does nothing.
+
 ## Arranging the page
 Drag a panel's title onto another panel to share it as tabs, or onto an edge to put it beside, above or below. Drag the
 dividers to resize. Each panel's `⋯` menu does the same from the keyboard (dragging does not work on touch screens).
-**Layout** in the header hides and shows panels and resets the arrangement, which the browser remembers.
+**Layout** in the header (from Advanced) hides and shows panels and resets the arrangement. The browser remembers one
+arrangement for each level.
 
 ## Adding your own content
 The lessons come from content files, which you can add to without building anything. A content file is one call with a JSON
@@ -153,17 +168,25 @@ the `id` of one that is there replaces it. What you load is kept until the page 
 you can also edit them and reload the page; `npm run bundle` puts them into the single-file pages.
 
 ## For instructors
-Add `?instructor=1` to the page's address. Locks are then shown but not enforced, every stage and setting can be locked
-or highlighted, the hints are open, the true values are shown, and **Copy student link** gives the address without the
-flag, with a warning if the exercise is already solved as it stands. **Reset to lesson start** undoes your trial changes.
+Add `?instructor=1` to the page's address. The page then looks as a student's does, with an instructor's bar:
+the hints are open, locks are shown but not enforced, and the true values are shown.
+
+| Control | Does |
+|---|---|
+| **Reset to lesson start** | undoes your trial changes |
+| **Edit what students get** | shows the ticks that lock and highlight settings and stages, and the **Students see** list |
+| **Preview as student** | applies the locks, hidden items and level cap, as a student would have them |
+| **Start at** | the level the student link opens at |
+| **Students may go up to** | the highest level a student can switch to |
+| **Copy student link** | the address without the instructor flag; it warns if the exercise is already solved as it stands |
 
 The address follows what you do, so it can be shared: `?scenario=scrambler`, `&stage=timing`, changed settings
-(`&set=chan.esn0Db:8,link.code:hamming`), the pinned run if you changed it (`&pin=…`), `&passband=1`, `&time=0.001` and
-`&updates=8`. `&lock=` and `&highlight=` (comma-separated ids, for example `&lock=channel,pa.ibo`) replace the lesson's
+(`&set=chan.esn0Db:8,link.code:hamming`), your copy or a hidden target (`&pin=…`), `&passband=1`, `&time=0.001` and
+`&updates=8`, and `&level=` and `&max=` for the levels. `&lock=` and `&highlight=` (comma-separated ids, for example `&lock=channel,pa.ibo`) replace the lesson's
 own lists. **Include this layout in the student link** in the Layout menu adds the arrangement of the page.
 
 ### What students see
-Under the selected block, **Students see** has a tick for each of its settings, plots and true values, and for each plot,
+With **Edit what students get** on, **Students see** under the selected block has a tick for each of its settings, plots and true values, and for each plot,
 reading and set offset of the whole link; **Hide all** takes everything away, and single items can be ticked back.
 Settings, readings and plots are shown unless unticked; true values (set offsets, "actual" lines, an oscillator's error
 now) are hidden unless ticked. A hidden item is not there for students. Hiding is local: the whole-link plots and
@@ -176,9 +199,18 @@ If you hand out the page as a file, a student link only works for students who o
 and the part of the link from `?` onwards.
 
 ### Levels
-Every setting, plot and reading is **basic**, **advanced** or **expert**, and the page shows those up to one level.
-Each lesson sets the level its task needs (basic if it sets none). **Level** in the instructor's bar changes it, and
-**Copy student link** carries the choice; `&level=advanced` or `&level=expert` in the address does the same. A setting
-that the lesson sets, locks or has in its goal, or that was changed from its starting value, is shown at any level, as is
-an item listed in `show`. **Students see** lists what is on the page at the current level. True values have no level.
-In a lesson file, `"level"` sets it, and `"levels"` moves single items, e.g. `{"mf/setting/mf.match": "basic"}`.
+| Level | What is on the page |
+|---|---|
+| Basic | the key stages, the task and settings, a few readings, and the main plot of the chosen stage |
+| Advanced | every stage, the other plots and readings, the **Time**, **Updates** and compare controls, **Layout** and **Keys** |
+| Expert | the same, packed more tightly, with **All stages** and **All readings** |
+
+A higher level only adds. Whatever a lesson sets, locks, highlights, shows or uses in its goal is there at any level, as
+is a setting that was changed from its starting value, and the compare controls where there is a target or a copy. True values
+have no level. **Students see** lists what is on the page at the current level.
+
+Students start at the lesson's level (Basic if it sets none) and may go up as far as Expert. To hold a class at one
+level, set **Students may go up to** to it. In the address, `&level=advanced` sets where the page starts and
+`&max=advanced` how far it goes. A link without `max` leaves every level open. Like the locks, the cap guides a class and
+is no access control. In a lesson file, `"level"` sets the start, `"maxLevel"` the cap, and `"levels"` moves single
+items, e.g. `{"mf/setting/mf.match": "basic"}`, a stage by its id, or `"compare"`.
