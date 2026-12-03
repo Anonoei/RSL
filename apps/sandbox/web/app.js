@@ -597,24 +597,24 @@
         // the instructor's layout is shown for this scenario; the person's own comes back with the next one that has none
         if (s.layout) { userLayout ??= lay.get(); lay.use(s.layout); } else if (userLayout) { lay.use(userLayout); userLayout = null; }
         rebuild(); editor.render(); editor.fit(); inspector(); palette(); author();
-        history.reset(snapshot()); historyButtons();
+        undoStack.reset(snapshot()); historyButtons();
         saveAddress();
     }
 
     // ------------------------------------------------------------------ undo and redo
     /** what undo brings back: the graph and the scenario's rules */
     const snapshot = () => JSON.stringify({ doc: doc(), policy: scenario.policy });
-    const history = new SB.History();
-    const historyButtons = () => { $("undo").disabled = !history.canUndo; $("redo").disabled = !history.canRedo; };
+    const undoStack = new SB.History();
+    const historyButtons = () => { $("undo").disabled = !undoStack.canUndo; $("redo").disabled = !undoStack.canRedo; };
     /** takes down the graph as it now is, if it changed */
-    function record() { if (scenario && history.record(snapshot())) historyButtons(); }
+    function record() { if (scenario && undoStack.record(snapshot())) historyButtons(); }
     /** every edit comes from a pointer or a key, so looking after each one catches them all; a drag is one step */
     function watchEdits() {
         for (const type of ["pointerup", "click", "change", "keyup"]) document.addEventListener(type, () => setTimeout(record), true);
     }
     function travel(back) {
         record();
-        const s = back ? history.undo() : history.redo();
+        const s = back ? undoStack.undo() : undoStack.redo();
         if (s === null) return;
         const { doc: d, policy } = JSON.parse(s);
         scenario.doc = d; scenario.policy = policy;
@@ -692,8 +692,8 @@
         } else {
             const where = { x: Math.round(point.x / 4) * 4, y: Math.round(point.y / 4) * 4 };
             items = [...addItems(where), { label: "Paste", keys: "Ctrl+V", disabled: !pasteable(clip), run: () => paste(clip, where) }, null,
-                { label: "Undo", keys: "Ctrl+Z", disabled: !history.canUndo, run: () => travel(true) },
-                { label: "Redo", keys: "Ctrl+Shift+Z", disabled: !history.canRedo, run: () => travel(false) }, null,
+                { label: "Undo", keys: "Ctrl+Z", disabled: !undoStack.canUndo, run: () => travel(true) },
+                { label: "Redo", keys: "Ctrl+Shift+Z", disabled: !undoStack.canRedo, run: () => travel(false) }, null,
                 { label: "Tidy", disabled: !INSTRUCTOR && scenario.policy.structure === "fixed", run: () => { tidy(); record(); } },
                 { label: "Fit in view", keys: "F", run: () => editor.fit() }];
         }
@@ -866,7 +866,7 @@
         $("zoom-in").onclick = () => editor.zoom(1.25); $("zoom-out").onclick = () => editor.zoom(0.8);
         $("remove").onclick = () => { if (selectedEdge !== null) removeEdge(selectedEdge); else if (selected) removeNode(selected); };
 
-        rsl.ui.instructorBar(INSTRUCTOR, () => SB.link(location.href.split("#")[0].split("?")[0], withLayout()),
+        rsl.ui.instructorBar(INSTRUCTOR, () => { const s = withLayout(); return SB.link(location.href.split("#")[0].split("?")[0], { ...s, policy: { ...s.policy, level: level() } }); },
             { solved: rsl.ui.isSolved, reset: () => { const chosen = asked; load(JSON.parse(asLoaded), custom); asked = chosen; showLevel(level()); inspector(); draw(); saveAddress(); } });
         showLevel = rsl.ui.levelPicker(INSTRUCTOR, { levels: SB.LEVELS, change: (v) => { asked = v; inspector(); draw(); saveAddress(); } });
         if (INSTRUCTOR) {

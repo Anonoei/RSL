@@ -13,6 +13,9 @@ import { launch } from "./browser.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pages = { modem: "lesson", acu: "lesson", sandbox: "scenario" };       // page -> the select that picks what to do
 const sizes = { wide: { width: 1400, height: 900 }, narrow: { width: 390, height: 800 } };
+/** each lesson is also opened with these, on the wide screen */
+const variants = ["level=basic", "level=advanced", "level=expert", "instructor=1"];
+const tabs = ["setup", "antenna", "receive", "transmit"];                    // the ACU's pages
 const shots = process.argv[2] ? resolve(process.argv[2]) : null;
 if (shots) mkdirSync(shots, { recursive: true });
 
@@ -32,19 +35,27 @@ try {
             await page.wait(1500);
             const ids = await page.run(`[...document.getElementById("${select}").options].map(o => o.value)`);
             if (!ids.length) report("", `nothing to pick in #${select}`);
-            for (const id of ids) {
-                await page.goto(`${url}?scenario=${encodeURIComponent(id)}`);
-                await page.wait(2500);
+            const visit = async (id, query, wait) => {
+                const label = query ? `${id} ${query}` : id;
+                await page.goto(`${url}?scenario=${encodeURIComponent(id)}${query ? `&${query}` : ""}`);
+                await page.wait(wait);
                 const state = await page.run(`(() => {
-                    const shown = [...document.querySelectorAll("canvas")].filter(c => c.checkVisibility({ visibilityProperty: true }) && c.width && c.height);
+                    const shown = [...document.querySelectorAll("canvas")].filter(c => c.checkVisibility({ visibilityProperty: true }) && c.width && c.height
+                        && c.getBoundingClientRect().top < innerHeight && c.getBoundingClientRect().bottom > 0);
                     const blank = shown.filter(c => { const copy = document.createElement("canvas"); copy.width = c.width; copy.height = c.height;
                         return c.toDataURL() === copy.toDataURL(); }).map(c => c.id || c.closest("[id]")?.id || "?");
-                    return { canvases: shown.length, blank, overflow: document.documentElement.scrollWidth - innerWidth };
+                    return { blank, overflow: document.documentElement.scrollWidth - innerWidth, search: location.search };
                 })()`);
-                if (state.blank.length) report(id, `blank plots: ${state.blank.join(", ")}`);
-                if (state.overflow > 1) report(id, `the page is ${state.overflow} px wider than the screen`);
-                if (shots) await page.screenshot(join(shots, `${name}-${size}-${id}.png`));
-                for (const e of page.errors.splice(0)) report(id, e);
+                if (state.blank.length) report(label, `blank plots: ${state.blank.join(", ")}`);
+                if (state.overflow > 1) report(label, `the page is ${state.overflow} px wider than the screen`);
+                if (!state.search.includes("scenario=")) report(label, "the address was not written");
+                if (shots) await page.screenshot(join(shots, `${name}-${size}-${label.replace(/[ =&]/g, "-")}.png`));
+                for (const e of page.errors.splice(0)) report(label, e);
+            };
+            for (const id of ids) await visit(id, "", 2500);
+            if (size === "wide") {
+                for (const id of ids) for (const query of variants) await visit(id, query, 1500);
+                if (name === "acu") for (const tab of tabs) for (const query of variants) await visit(ids[0], `tab=${tab}&${query}`, 1500);
             }
             const about = await page.run(`(() => { document.getElementById("about-button")?.click(); const d = document.getElementById("about-dialog");
                 return d?.open ? d.textContent : ""; })()`);
