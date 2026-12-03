@@ -37,7 +37,7 @@ export class DcSupply extends Block implements DcSource {
     process(): never { throw new Error("DcSupply is a supply: wire it to a bias-T"); }
     dc() { return this.params.on ? { volts: this.num("volts"), maxA: this.num("maxA") } : { volts: 0, maxA: 0 }; }
     describe(): Description {
-        return { name: "DC supply", summary: "A voltage source with a current limit. Through a bias-T it powers the unit at the far end of a coax: too low and the unit does not run, too high or the wrong way round and it is damaged.", equations: ["V, I <= I_max"] };
+        return { name: "DC supply", summary: "A voltage source with a current limit. Through a bias-T it powers the unit at the far end of a coax. The unit does not run if the voltage is too low, and is damaged if it is far too high or reversed.", equations: ["V, I <= I_max"] };
     }
 }
 
@@ -66,7 +66,7 @@ export class BiasT extends Stage {
         return scalePsd(b, g, withMeta(b.meta, { tags: this.tags(b.meta.tags) }));
     }
     describe(): Description {
-        return { name: "Bias-T", summary: "Puts DC (and, if wired, the 10 MHz and a 22 kHz tone) on the cable that carries the signal, without upsetting the signal. Whatever sits at the far end gets its power and its reference from the cable.", equations: ["cable = signal + V_dc + 10 MHz"] };
+        return { name: "Bias-T", summary: "Adds DC, and the 10 MHz and 22 kHz tone if wired, to the cable that carries the signal, without disturbing the signal. The unit at the far end takes its power and reference from the cable.", equations: ["cable = signal + V_dc + 10 MHz"] };
     }
 }
 
@@ -82,5 +82,5 @@ export class DcBlock extends Stage {
         const g = 10 ** (-this.num("lossDb") / 10);
         return scalePsd(b, g, withMeta(b.meta, { tags: this.strip(b.meta.tags) }));
     }
-    describe(): Description { return { name: "DC block", summary: "Passes the signal and stops the DC, the 10 MHz and the tone on the cable: put it ahead of equipment that must not see them.", equations: [] }; }
+    describe(): Description { return { name: "DC block", summary: "Passes the signal and blocks the DC, 10 MHz and tone on the cable. Put it ahead of equipment that must not receive them.", equations: [] }; }
 }

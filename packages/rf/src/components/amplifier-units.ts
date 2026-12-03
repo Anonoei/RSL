@@ -27,5 +27,5 @@ export class Twta extends Amplifier {
 /** Limiter: a small loss, then a hard ceiling on the output level. */
 export class Limiter extends Amplifier {
     static override params = preset({ model: { default: "rapp" }, gainDb: { default: -0.5 }, nfDb: { default: 0.5 }, psatDbm: { default: 10 }, smoothness: { default: 12 } }) as typeof Amplifier.params;
-    override describe(): Description { return { ...super.describe(), name: "Limiter", summary: "Passes a signal with a small loss up to its limit level and holds the output there: it protects the receiver that follows from strong signals such as a transmitter's leakage, at the cost of distorting them." }; }
+    override describe(): Description { return { ...super.describe(), name: "Limiter", summary: "Passes weak signals with a small loss and holds strong ones at its limit level. It protects the receiver behind it from strong signals, such as transmitter leakage, but distorts them." }; }
 }

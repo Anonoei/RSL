@@ -309,12 +309,12 @@ rsl.content.add({
       },
       "lesson": {
         "title": "Modem link",
-        "task": "The channel is noisy (12 dB Es/N0 at saturation, with the amplifier 6 dB below it) and every frame has errors. Get the bit errors at the receiver to 0 without touching the channel: use the forward error correction of the link.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The link's settings (modulation, code, frame size) are shared by every modem block, so choosing a code changes both the encoder and the decoder.",
+        "task": "The channel is noisy and every frame has errors. Es/N0 is 12 dB with the amplifier at saturation, and the amplifier runs 6 dB below that. Use the link's forward error correction to get the bit errors at the receiver to 0, without changing the channel.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. All modem blocks share the link settings, such as modulation, code and frame size, so choosing a code changes both the encoder and the decoder.",
         "hints": [
           "Click the error meter and watch the bit error ratio and the bad frames.",
-          "Choose a code in the link settings, which you find under any modem block.",
-          "Some codes repair scattered errors but not the strings of errors that a noisy channel makes: compare them."
+          "Choose a code in the link settings, found under any modem block.",
+          "Compare the codes. Some repair scattered errors but not long runs of them."
         ],
         "goal": {
           "conditions": [
@@ -408,7 +408,7 @@ rsl.content.add({
       "lesson": {
         "title": "DVB-S2 code rates",
         "task": "The link carries DVB-S2 short frames at the lowest code rate (1/4), which is safe but wastes most of the channel. Choose a code rate that carries at least three quarters of the channel bits as data, and still gives no bit errors at the receiver. The noise is fixed.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. DVB-S2 codes every frame twice: an outer BCH code that repairs a few scattered bit errors, and an inner LDPC code, decoded by passing soft values between the bits and their parity checks, that repairs most of the noise. The rate is the share of data in the coded frame: a higher rate carries more but corrects less. Each rate has a threshold in signal-to-noise ratio, and below it the decoder stops working at once (a steep \"waterfall\").",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. DVB-S2 codes every frame twice. The inner LDPC code repairs most of the errors, using soft values passed between the bits and their parity checks. The outer BCH code repairs the few that remain. The rate is the share of data in the coded frame: a higher rate carries more but corrects less. Each rate has a signal-to-noise threshold. Just below it the decoder fails abruptly, which is why the error curve is called a waterfall.",
         "hints": [
           "Click the FEC decoder: the number of failed frames tells whether the code copes.",
           "Raise the rate step by step; at some rate the failed frames start.",
@@ -515,10 +515,10 @@ rsl.content.add({
       "lesson": {
         "title": "Station reference",
         "task": "The channel is clean, yet no data gets through. One unit has lost its 10 MHz reference. Find it and reconnect it, so that the bit errors stay at 0.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The modulator, up-converter, LNB and demodulator make their frequencies from the station's 10 MHz, which a GPS-disciplined oscillator provides. A unit without it runs on its own oscillator or mutes. With nothing selected you can change the station reference itself: disconnect the GPS antenna, or switch the source off.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The modulator, up-converter, LNB and demodulator make their frequencies from the station's 10 MHz, which a GPS-disciplined oscillator provides. A unit without it runs on its own oscillator or mutes. With nothing selected, you can change the station reference itself, for example by disconnecting the GPS antenna.",
         "hints": [
           "Each block that uses the reference shows its state. Look for one that is not locked.",
-          "Compare the spectrum into and out of that unit: its signal has moved.",
+          "Compare the spectrum into and out of that unit to see how far its signal has moved.",
           "Select the LNB and set its 10 MHz reference to external."
         ],
         "goal": {
@@ -645,7 +645,7 @@ rsl.content.add({
       "lesson": {
         "title": "Station wiring",
         "task": "The channel is clean, yet no data gets through. The station's 10 MHz is distributed by wire, and one unit is not connected to it. Wire it, so that the bit errors stay at 0.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The 10 MHz source feeds a distribution amplifier, and each unit that needs the reference has an input for it (the green diamond at the top of the block). A unit with no wire has no reference: it runs on its own oscillator or mutes.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The 10 MHz source feeds a distribution amplifier. Each unit that needs the reference has a green diamond input at the top of its block. A unit with no wire there runs on its own oscillator or mutes.",
         "hints": [
           "Each unit that uses the reference shows its state. Look for one that is not locked.",
           "Drag from the distribution amplifier's green output to that unit's green input."
@@ -719,8 +719,8 @@ rsl.content.add({
       "lesson": {
         "title": "Black box",
         "task": "The box is a sealed LNB, and its output carrier is at the wrong frequency. The only thing you can change is its 10 MHz reference. Get the output to 1.25 GHz.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. A black box hides what is inside, as a unit in a rack does: you judge it by its connections, and by the few settings and lamps on its front. The LNB brings 12 GHz down to 1.25 GHz with a local oscillator of 10.75 GHz, which it makes from the station's 10 MHz. Without the reference its oscillator runs on its own and the carrier comes out off frequency.",
-        "hints": ["Click the box: the setting you can reach is the 10 MHz reference.","The lamp on the box shows whether it is locked."],
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. A black box hides its insides, like a unit in a rack. You judge it by its connections and by the settings and lamps on its front. The LNB brings 12 GHz down to 1.25 GHz with a local oscillator of 10.75 GHz, which it makes from the station's 10 MHz. Without the reference its oscillator runs on its own and the carrier comes out off frequency.",
+        "hints": ["Click the box to find the 10 MHz reference setting.","The lamp on the box shows whether it is locked."],
         "goal": {"holdS":0.005,"conditions":[{"kind":"refLocked","node":"lnb1_down"}]}
       },
       "policy": {
@@ -819,10 +819,10 @@ rsl.content.add({
       },
       "lesson": {
         "title": "Interference",
-        "task": "Numbered packets cross the link, and a pulsed jammer is on. Most packets arrive damaged. Make the link survive it, so that fewer than 1 packet in 100 is lost or damaged.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. A pulsed jammer is on for a short burst, again and again. Each burst destroys a few symbols in a row, and one wrong bit spoils a whole packet. Forward error correction can repair a few wrong bits in a frame, but not a burst; an interleaver shuffles the bits of a frame before they are sent, so that a burst falls on bits that are far apart once the receiver shuffles them back.",
+        "task": "Numbered packets cross the link while a pulsed jammer is on. Most packets arrive damaged. Make the link survive it, so that fewer than 1 packet in 100 is lost or damaged.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The jammer sends short bursts repeatedly. Each burst destroys a few symbols in a row, and one wrong bit spoils a whole packet. Forward error correction can repair a few wrong bits in a frame, but not a burst. An interleaver reorders the bits of each frame before sending them. When the receiver restores the order, the errors of a burst end up far apart.",
         "hints": [
-          "Look at the packet meter: how many packets are damaged, and how many are lost?",
+          "Check how many packets the packet meter counts as damaged and as lost.",
           "Turn on forward error correction in the link format.",
           "Error correction alone is not enough for a burst: raise the interleaver depth too."
         ],
@@ -926,11 +926,11 @@ rsl.content.add({
       "lesson": {
         "title": "Framing",
         "task": "The link is clean, but the deframer finds frames and none of them is good. Set the deframer up like the encapsulator, so that fewer than 1 frame in 100 is lost or damaged.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The encapsulator wraps each packet in an HDLC frame: a flag, the address and control bytes, the sequence number and the payload, and a frame check sequence. Wherever five 1s in a row occur it adds a 0, so that the flag (six 1s) can never appear inside a frame. The deframer has to undo exactly that, with the same check sequence.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The encapsulator wraps each packet in an HDLC frame of flag, address, control, sequence number, payload and frame check sequence. Wherever five 1s in a row occur it adds a 0, so that the flag (six 1s) can never appear inside a frame. The deframer has to undo exactly that, with the same check sequence.",
         "hints": [
-          "Look at the deframer's readings: it sees frames, but how many pass the check?",
+          "Check how many of the frames that the deframer finds pass the frame check.",
           "A different frame check sequence (CRC-16 or CRC-32) makes every frame fail.",
-          "Without bit stuffing the deframer does not remove the added 0s, and it cannot take a flag out of the data either: set it as the encapsulator is set."
+          "With bit stuffing off, the deframer leaves the added 0s in the data. Match the encapsulator's setting."
         ],
         "goal": {
           "holdS": 0.008,
@@ -1051,10 +1051,10 @@ rsl.content.add({
       },
       "lesson": {
         "title": "HF skywave",
-        "task": "Raise the frequency past the maximum usable frequency (MUF): the signal escapes into space. Go lower and daytime absorption grows. Turn on fading to see multipath.",
+        "task": "Raise the frequency past the maximum usable frequency (MUF) and the signal escapes into space. Lower it and daytime absorption grows. Turn on fading to see multipath.",
         "hints": [
           "In the skywave block, the layer's critical frequency sets the MUF. The sunspot number and solar zenith angle set the absorption.",
-          "The channel block's condition setting selects an ITU-R F.1487 fading profile."
+          "The condition setting of the fading block selects an ITU-R F.1487 profile."
         ]
       },
       "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":[],"level":"basic"}

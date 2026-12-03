@@ -85,7 +85,7 @@ export class Jammer extends Source {
     describe(): Description {
         return {
             name: "Jammer",
-            summary: "An interfering signal: band-limited noise, a swept carrier or a pulsed carrier. Sum it with the wanted signal ahead of a receiver to see what interference does: noise raises the floor, a swept or pulsed carrier hits for part of the time.",
+            summary: "An interfering signal, which is band-limited noise, a swept carrier or a pulsed carrier. Sum it with the wanted signal ahead of a receiver. Noise raises the floor. A swept or pulsed carrier interferes for part of the time.",
             equations: ["noise: x = h * w, P = E|x|^2", "swept: f(t) = f0 + (span/2) tri(t R)", "pulsed: x = a e^(j 2 pi f t) on for a share `duty` of each period"],
         };
     }
@@ -122,7 +122,7 @@ export class Interference extends Stage {
     describe(): Description {
         return {
             name: "Interference",
-            summary: "Adds a jammer to the signal passing through: band-limited noise, a swept carrier or a pulsed carrier, at the signal's own sample rate and center frequency. Put it ahead of a receiver to see what interference does.",
+            summary: "Adds band-limited noise, a swept carrier or a pulsed carrier to the signal passing through, at that signal's sample rate and center frequency. Put it ahead of a receiver to see the effect of interference.",
             equations: ["y = x + j(t)", "noise: band-limited Gaussian; swept: tone sweeping its span; pulsed: tone on for a share of each period"],
         };
     }

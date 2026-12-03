@@ -44,7 +44,7 @@ export class ReferenceSource extends ReferenceBlock {
     }
     describe(): Description {
         return { name: "10 MHz reference source", equations: ["e = 1e-6 ppm locked to GPS", "e = e_holdover + aging t   (antenna lost)"],
-            summary: "The station's 10 MHz. Disciplined by GPS it is as accurate as GPS; with the antenna lost it holds its last frequency and ages away; a free-running oven oscillator is good, but not as good. Wire its output to a distribution amplifier or straight to a unit's 10 MHz input." };
+            summary: "The station's 10 MHz source. Disciplined by GPS, it is as accurate as GPS. If the antenna is lost, it holds its last frequency and slowly drifts. A free-running oven oscillator is less accurate. Wire the output to a distribution amplifier or to a unit's 10 MHz input." };
     }
 }
 
@@ -65,6 +65,6 @@ export class ReferenceDistribution extends ReferenceBlock {
     }
     describe(): Description {
         return { name: "10 MHz distribution amplifier", equations: ["P_out = P_in + G"],
-            summary: "Splits the 10 MHz to several units. Unpowered, or with no input, it puts out nothing; a loss or a long cable ahead of a unit can leave it too weak to lock to." };
+            summary: "Splits the 10 MHz to several units. It puts out nothing if it is unpowered or has no input. After a long cable or other loss, the level can be too low for a unit to lock to." };
     }
 }

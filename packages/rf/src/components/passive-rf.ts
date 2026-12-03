@@ -41,7 +41,7 @@ export class Coupler extends FlatLoss {
         return (this.params.port === "coupled" ? this.num("couplingDb") : -toDb(1 - k)) + this.num("excessDb");
     }
     describe(): Description {
-        return { name: "Directional coupler", summary: "Taps a small fraction of the power for monitoring; the through path loses what was taken plus its own loss. Directivity (leakage of the reverse wave) is not modeled.",
+        return { name: "Directional coupler", summary: "Taps off a small fraction of the power for monitoring. The through path loses that power plus its own insertion loss. Directivity (leakage of the reverse wave) is not modeled.",
             equations: ["coupled: L = C + L_excess", "through: L = -10 log10(1 - 10^(-C/10)) + L_excess"] };
     }
 }
@@ -93,7 +93,7 @@ export class PowerCombiner extends Block {
         });
     }
     describe(): Description {
-        return { name: "Power combiner", summary: "Adds several transmitters or receive paths into one line. With uncorrelated signals each loses 10 log10 N dB in the isolation resistors.", equations: ["y = sum x_i / sqrt(N L_excess)"] };
+        return { name: "Power combiner", summary: "Combines several signals onto one line. With uncorrelated signals, each loses 10 log10 N dB in the isolation resistors.", equations: ["y = sum x_i / sqrt(N L_excess)"] };
     }
 }
 
@@ -320,7 +320,7 @@ export class DummyLoad extends Stage {
         return addNoise(scalePsd(b, 0, withMeta(b.meta, { noiseTemp: T })), thermalDensity(b.meta, T));
     }
     describe(): Description {
-        return { name: "Dummy load", summary: "A matched termination: it takes in all the power and returns only its own thermal noise, kTB. A known noise reference, and a safe load for a transmitter.", equations: ["N = k T B"] };
+        return { name: "Dummy load", summary: "A matched termination that absorbs all the power and returns only its own thermal noise, kTB. It serves as a noise reference or as a safe load for a transmitter.", equations: ["N = k T B"] };
     }
 }
 

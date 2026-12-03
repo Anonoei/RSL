@@ -116,7 +116,7 @@ export class FrameSync extends Stage {
     describe(): Description {
         return {
             name: "Frame synchronizer",
-            summary: "Correlates against the known sync word to find where frames start, rotates each frame to the right quadrant and scales it. Until it locks, nothing reaches the decoder. When a sync word is missed (a dropout), it carries on with the last correction, and gives up after three misses in a row.",
+            summary: "Searches for the sync word to find where each frame starts, then rotates the frame to the right quadrant and scales it. Until it locks, nothing reaches the decoder. When a sync word is missed (a dropout), it carries on with the last correction, and gives up after three misses in a row.",
             equations: ["c[k] = sum_n y[n+k] s*[n]", "metric = |c| / sqrt(E_y E_s)", "rotation = arg c, rounded to the constellation symmetry"],
         };
     }
@@ -174,7 +174,7 @@ export class Demapper extends Stage {
     describe(): Description {
         return {
             name: "Demapper",
-            summary: "Turns each received point into one value per bit: the sign is the decision and the size is the confidence.",
+            summary: "Turns each received point into one value per bit. The sign is the decision and the magnitude is the confidence.",
             equations: ["LLR_j = (min_{a: bit j = 1} |y - a|^2 - min_{a: bit j = 0} |y - a|^2) / N0  (max-log)", "N0 is fixed at 0.1: it only scales the values, which these decoders ignore"],
         };
     }

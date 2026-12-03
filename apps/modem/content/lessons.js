@@ -95,7 +95,7 @@ rsl.content.add({
       "base": {"chan.esn0Db":8.5},
       "live": {"scr.type":"self-sync v35"},
       "a": {"scr.type":"additive dvb"},
-      "background": "A self-synchronizing scrambler feeds the received bits back through a register, so it needs no alignment. The price is that a wrong bit is used again as it passes through the register.",
+      "background": "A self-synchronizing scrambler feeds the received bits back through a register, so it needs no alignment. As a result, a wrong bit is used again as it passes through the register.",
       "task": "This link has about three times the bit error ratio of run A over an identical channel. Bring it down to match A, keeping the data scrambled and the channel unchanged.",
       "hints": [
         "Compare the Demapper stages: the channel makes the same errors in both runs. The difference arises later.",

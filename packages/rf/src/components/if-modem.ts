@@ -54,7 +54,7 @@ export class Interpolator extends Stage {
     describe(): Description {
         return {
             name: "Interpolator",
-            summary: "Raises the sample rate: inserts zeros and filters away the spectral copies this creates. A DAC at a higher rate pushes its images further from the signal.",
+            summary: "Raises the sample rate by inserting zeros, then filters out the spectral copies this creates. A DAC at a higher rate pushes its images further from the signal.",
             equations: ["Fs_out = L Fs_in", "anti-image low-pass at Fs_in / 2"],
         };
     }

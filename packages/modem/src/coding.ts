@@ -34,7 +34,7 @@ export class Encoder extends FrameStage {
     describe(): Description {
         return {
             name: "FEC encoder",
-            summary: "Adds redundant bits so the receiver can repair errors. The same data rate then needs more channel bits: a wider spectrum or a denser constellation.",
+            summary: "Adds redundant bits so the receiver can repair errors. The same data rate then needs more channel bits, which takes a wider spectrum or a denser constellation.",
             equations: ["code rate r = message bits / coded bits", "convolutional K = 7: g = (171, 133) octal", "RS(n, k) corrects (n - k)/2 byte errors per codeword"],
             references: ["ETSI EN 300 421 (convolutional code and puncturing, RS(204,188))", "RS(255,223) uses the same field and roots, not the CCSDS dual basis"],
         };
@@ -109,7 +109,7 @@ export class Framer extends FrameStage {
     describe(): Description {
         return {
             name: "Framer",
-            summary: "Marks the start of every frame with a known word (not scrambled, not coded). The receiver needs it to find frame boundaries and to resolve the phase ambiguity left by carrier recovery.",
+            summary: "Marks the start of every frame with a known word, which is neither scrambled nor coded. The receiver needs it to find frame boundaries and to resolve the phase ambiguity left by carrier recovery.",
             equations: ["frame = sync word (CCSDS ASM 0x1ACFFC1D, extended) + payload"],
             references: ["CCSDS 131.0-B attached sync marker"],
         };

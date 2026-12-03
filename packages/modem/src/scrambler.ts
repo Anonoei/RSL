@@ -55,7 +55,7 @@ export class Scrambler extends ScramblerStage {
     describe(): Description {
         return {
             name: "Scrambler",
-            summary: "Randomizes the bits so that idle or repetitive data still gives a flat spectrum and frequent transitions. It adds no redundancy and no secrecy. An additive scrambler needs both ends to start together; a self-synchronizing one does not, but multiplies errors, and a data pattern can lock it into a short repeating cycle with no transitions (the adverse state) unless it is guarded.",
+            summary: "Randomizes the bits so that idle or repetitive data still gives a flat spectrum and frequent transitions. It does not correct errors or encrypt. An additive scrambler needs both ends to start together; a self-synchronizing one does not, but multiplies errors, and a data pattern can lock it into a short repeating cycle with no transitions (the adverse state) unless it is guarded.",
             equations: ["additive: y[n] = d[n] xor s[n]", "self-synchronizing: y[n] = d[n] xor y[n-t1] xor y[n-t2]"],
             references: ["ETSI EN 302 307 (BB scrambler)", "CCSDS 131.0-B", "ITU-T V.35", "G3RUH 9600 baud modem"],
         };

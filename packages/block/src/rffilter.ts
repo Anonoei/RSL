@@ -197,7 +197,7 @@ export class BandFilter extends Stage {
     describe(): Description {
         return {
             name: "RF filter",
-            summary: "Selects part of the spectrum by absolute frequency (a band-pass, low-pass, high-pass, or a band-stop that rejects a band such as a transmitter's), so mixer products outside the passband disappear from the scene.",
+            summary: "Selects part of the spectrum by absolute frequency as a band-pass, low-pass, high-pass or band-stop filter, so mixer products outside the passband are removed.",
             equations: ["band-pass: |H(f)| = 1 / sqrt(1 + (|f - f0| / (BW/2))^(2n))", "low-pass: 1 / sqrt(1 + (f / fc)^(2n))", "high-pass: 1 / sqrt(1 + (fc / f)^(2n))", "band-stop: 1 / sqrt(1 + ((BW/2) / |f - f0|)^(2n))"],
             references: ["Butterworth responses, narrowband approximation for the band-pass and band-stop"],
         };

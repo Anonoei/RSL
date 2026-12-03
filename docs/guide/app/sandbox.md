@@ -11,10 +11,10 @@ file: nothing is installed and it needs no network once loaded.
 
 ## First walkthrough
 1. Pick the **Scenario** called **Modem link** at the top: data goes through a modem, a noisy channel and a receiver.
-   Its task is to get the bit errors to 0 without touching the channel.
+   Its task is to get the bit errors to 0 without changing the channel.
 2. Click **Bit errors** on the canvas and watch the bit error ratio and the bad frames.
 3. Click **FEC encoder** (forward error correction) and choose a code under **Forward error correction**. Compare codes until the task
-   reports that it is solved: some repair scattered errors but not the strings of errors that a noisy channel makes.
+   reports that it is solved. Some codes repair scattered errors but not long runs of them.
 4. Click other blocks to see what goes into each and what comes out. **↶** undoes a change.
 
 Then try **Satellite link (bent pipe)** and follow the level from block to block.
@@ -45,19 +45,22 @@ Then try **Satellite link (bent pipe)** and follow the level from block to block
   or add a block or equipment at that spot (placed there unwired).
 - **↶** and **↷** (Ctrl+Z, Ctrl+Shift+Z) undo and redo changes to the graph and its settings; loading a scenario starts
   the history afresh. Blocks can be copied, pasted and duplicated, within what the scenario allows.
-- **Pin as A** keeps a copy of the present set-up for comparison; **Passband waveform** shows the signal on a scaled
+- **Pin as A** keeps a copy of the present set-up for comparison. **Passband waveform** shows the signal on a scaled
   carrier.
 
 Problems with the graph (a missing input, a wrong kind of signal) are reported below it. Changing a setting of the modem
 link (modulation, code, frame size) builds the graph again, since every block has to start over on the new frames.
 
 The digital up-converter, DAC and ADC put out a **real** IF signal. Filters, cables, attenuators and other passive parts
-take it as it is; amplifiers, mixers, frequency converters and the other blocks whose model needs I and Q refuse it, so
+take it as it is. Amplifiers, mixers, frequency converters and the other blocks whose model needs I and Q refuse it, so
 bring it back with a **Digital down-converter** first.
 
 ## Scenarios
-The transmit path, the satellite uplink, the receive path, the whole bent-pipe satellite link, mixer products and
-folding, a VHF/UHF link over ground, HF skywave, a modem link, a lost station reference, and an empty canvas.
+- **Satellite:** the whole bent-pipe link, the transmit path, the uplink and the receive path.
+- **Modem:** a modem link, DVB-S2 code rates, interference and framing.
+- **Station:** a lost reference, reference wiring and a black box.
+- **RF and propagation:** mixer products and folding, a VHF/UHF link over ground and HF skywave.
+- **Links:** six terrestrial links, described below, and an empty canvas.
 
 ## The station reference (GPS, 10 MHz)
 The **Station reference** blocks stand for the reference input of a modulator, up-converter (BUC), LNB and demodulator. Put one
@@ -135,13 +138,18 @@ spectrum; it reads nothing where no signal arrives.
 
 ### Equipment and black boxes
 Under **Equipment (ready-made)** in the palette are a modulator, a demodulator, an up-converter (BUC), a low-noise block (LNB)
-and a repeater (transponder). There is also a whole satellite link in pieces: a transmit modem, transmit path, uplink,
+and a repeater (transponder). The **Low-noise block (LNB)** and **Block up-converter (BUC)** blocks under
+**Converters** model the two outdoor units as one block each. There is also a whole satellite link in pieces: a transmit modem, transmit path, uplink,
 satellite (bent pipe), downlink, receive path and receive modem. Add them in that order, each with the one before it
 selected, and they chain into a link that decodes. (The receive modem has an error meter only if a transmit modem is
 already there to compare with.) Selecting any block of a piece of equipment (or its folded box) also shows the settings of the **whole unit** under the
 block's own: the receive modem's carrier frequency, sample rate, channel bandwidth and so on. Setting one sets the parts
-it stands for. The modulation and coding are the link's, shared by the whole graph. The modems end and begin with data
-converters. The receive modem samples at 40 MHz, which suits the transmit modem's default link: if you change the
+it stands for. The modulation and coding are the link's, shared by the whole graph.
+
+As in a small satellite station, modems and outdoor units meet at **L band**, 1.2 GHz by default. A modem makes or
+digitizes a 70 MHz IF inside and converts it to or from L band. The BUC takes L band up to 14.25 GHz, and the LNB brings
+11.95 GHz down to L band. A carrier that misses a band-pass filter, such as a 70 MHz signal fed to the BUC, is reported
+below the graph. The receive modem samples at 40 MHz, which suits the transmit modem's default link: if you change the
 modulation, the code or the bit rate, set the **ADC**'s sample rate (a setting of the whole unit) to the new signal's;
 the down-converter follows. Units that need a 10 MHz reference are wired to one **10 MHz reference** source.
 

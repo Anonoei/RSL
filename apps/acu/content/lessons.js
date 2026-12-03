@@ -48,7 +48,7 @@ rsl.content.add({
       "task": "Peak the antenna on the satellite: get the beam center to within a tenth of a beamwidth.",
       "background": "Gain falls off quickly beyond the half-power point. A tenth of a beamwidth costs about 0.1 dB, and the transmitter interlock only allows transmitting when the antenna is at its stored peak.",
       "hints": [
-        "Acquire drives to the satellite and searches for its beacon; step-track then refines the peak by small moves.",
+        "Acquire drives to the satellite and searches for its beacon. Step-track then refines the peak with small moves.",
         "Try it by hand first: jog until the beacon stops rising, then back off.",
         "A larger dish has a narrower beam, so it is harder to find and to hold."
       ],
@@ -154,7 +154,7 @@ rsl.content.add({
       "title": "A drive has tripped",
       "tab": "antenna",
       "task": "The elevation drive has tripped, and the antenna will not move. Find out what is wrong, clear it, and put the beam onto the selected satellite, to within half a beamwidth.",
-      "background": "A drive that trips (a breaker, an overload) holds the axis still and raises an alarm until a supervisor resets it. The built-in test says which part has failed and what to do. The operator's code is 1234 and the supervisor's is 4321.",
+      "background": "A tripped drive, from a breaker or an overload, holds its axis still and raises an alarm until a supervisor resets it. The built-in test says which part has failed and what to do. The operator's code is 1234 and the supervisor's is 4321.",
       "hints": [
         "Run the self-test in the Operations panel.",
         "Resetting a drive takes a supervisor: log out and in again with the supervisor's code.",

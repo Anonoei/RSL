@@ -419,7 +419,7 @@ export class Adc extends Block {
     describe(): Description {
         return {
             name: "ADC",
-            summary: "Samples the scene as one real signal. Bands above Nyquist alias: they fold about multiples of fs/2, and odd Nyquist zones come out spectrally inverted.",
+            summary: "Samples the input as one real signal. Bands above the Nyquist frequency alias by folding about multiples of fs/2, and those from even Nyquist zones come out spectrally inverted.",
             equations: ["r[n] = sqrt(2) Re{ x[n] exp(j 2 pi fc n / fs) }", "alias: f -> |f - k fs|, mirrored in odd zones", "SQNR = 6.02 N + 1.76 dB (full-scale sine)"],
         };
     }

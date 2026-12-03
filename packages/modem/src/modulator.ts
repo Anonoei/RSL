@@ -41,7 +41,7 @@ export class SymbolMapper extends Stage {
     describe(): Description {
         return {
             name: "Symbol mapper",
-            summary: "Groups bits and picks a Gray-labeled constellation point for each group: neighbors differ in one bit. Denser constellations carry more bits per symbol and need more Es/N0.",
+            summary: "Groups bits and picks a Gray-labeled constellation point for each group, so that neighboring points differ in one bit. Denser constellations carry more bits per symbol and need more Es/N0.",
             equations: ["symbol rate = bit rate / log2(M)", "E|a|^2 = 1"],
         };
     }

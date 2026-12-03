@@ -72,7 +72,7 @@ export class LocalOscillator extends OscillatorBlock {
     protected readonly kind = 0x4c4f;
     describe(): Description {
         return { name: "Local oscillator", equations: ["df = f e 1e-6", "S_phi(f) = 2 L(f)  [rad^2/Hz]"],
-            summary: "A synthesizer. Wired to a converter or mixer, it is that unit's LO, with its frequency, error, drift, phase noise and spurs; one drives one unit. Wired to a PLL, it is the PLL's reference. Its flaws are off until set." };
+            summary: "A synthesizer. Wired to a converter or mixer, it replaces that unit's LO, including its frequency, error, drift, phase noise and spurs. It can drive one such unit. Wired to a PLL, it is the PLL's reference. Its flaws are off until set." };
     }
 }
 
@@ -85,7 +85,7 @@ export class ClockGenerator extends OscillatorBlock {
     protected readonly kind = 0x434c;
     describe(): Description {
         return { name: "Clock generator", equations: ["dt = ppm 1e-6 t", "L(f) scales with 20 log10(Fs / f_clock)"],
-            summary: "A sample clock. Several ADCs and DACs can run from one, and then see the same timing error. A converter takes the clock's error, drift, phase noise and spurs, scaled to its own sample rate, but keeps its own nominal rate." };
+            summary: "A sample clock. Several ADCs and DACs can run from one clock and then see the same timing error. Each takes the clock's error, drift, phase noise and spurs, scaled to its own sample rate, and keeps its own nominal rate." };
     }
 }
 

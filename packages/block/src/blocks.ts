@@ -216,7 +216,7 @@ export class Sum extends Block {
     static override maxIn = 64;
     process(ins: Scene[]): Scene { return combine(ins.flat()).map(f => ({ data: f.data.astype("cf32"), meta: f.meta })); }
     override psd(ins: PsdScene[]): PsdScene { return combinePsd(ins.flat()); }
-    describe(): Description { return { name: "Combiner", summary: "Sums streams (ideal, lossless). Bands at the same place in the spectrum add; others stay separate." }; }
+    describe(): Description { return { name: "Combiner", summary: "Adds signals together without loss. Bands at the same place in the spectrum add, and others stay separate." }; }
 }
 
 /** Re-express inverted bands without the lazy conjugate (what a receiver does to undo spectral inversion) */

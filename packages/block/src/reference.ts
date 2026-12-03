@@ -239,7 +239,7 @@ export class BucReference extends ReferencedUnit {
     protected readonly kind = 3;
     describe(): Description {
         return { name: "Up-converter reference", equations: EQUATIONS,
-            summary: "A block up-converter locks its local oscillator to the 10 MHz. Without it, it mutes, so that it cannot transmit off frequency." };
+            summary: "A block up-converter locks its local oscillator to the 10 MHz. Without the reference it mutes, so that it cannot transmit off frequency." };
     }
 }
 
