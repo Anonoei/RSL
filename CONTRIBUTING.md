@@ -1,0 +1,69 @@
+# Working on RSL
+
+Corrections to a model, with the source that shows what is right, are as welcome as code.
+
+## Getting started
+Install [Node.js](https://nodejs.org) 22 or later, then:
+
+```sh
+npm install
+npm run build          # every package and app, with type declarations
+npm test               # the quick tests, about a minute
+```
+
+## Layout
+`packages/` holds the libraries, built in this order, each depending only on earlier ones: content, ndarray, fft, dsp, block,
+modem, rf, satellite, then ui and, after the apps, rsl. `apps/` holds the three pages: modem (RSL Modem), acu (RSL ACU)
+and sandbox (RSL Sandbox). `rf` must not import `satellite`, and no library depends on an app (there are tests for this).
+`docs/REFERENCES.md` lists the models and the known limitations.
+
+## Commands
+| Command | Does |
+|---|---|
+| `npm run build` | builds every package and app into its `dist/`, and writes the type declarations |
+| `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked) |
+| `npm test` | the tests, without those marked `[slow]`; needs a build |
+| `npm run test-all` | every test (several minutes) |
+| `npm run bundle` | the pages as single files in `bundles/` |
+| `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson; set `CHROMIUM` if it is not found |
+| `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |
+| `npm run api` | the API reference in `docs/api/` |
+| `npm run release` | everything that is handed out, in `release/` |
+
+Tests run against the built packages, so build after changing a source file.
+
+## Tests
+- Numerical results are compared with golden data: reference vectors in `tests/golden/data`. `python3 tests/golden/gen_all.py`
+  regenerates the generated ones (NumPy and SciPy; some need a checkout of [RPPS](https://github.com/Anonoei/RPPS), a Python signal processing library, beside this
+  repository or named by `RPPS_SRC`).
+  The generated data is committed, so the tests need no Python.
+- A block that keeps state must give the same output however its input is cut into pieces. Add it to the chunking tests.
+- A fix comes with a test that fails without it.
+- Mark a test that takes several seconds by ending its name with `[slow]`.
+- Examples in the README files are run by `packages/rsl/tests/readme.test.js`.
+
+## Adding a block
+1. Write the class in the package it belongs to, with `static params`, `describe()` (cite the model's source) and
+   `reset()` if it keeps state.
+2. Export it from the package's `src/index.ts`.
+3. Add it to `apps/sandbox/src/registry.ts`; a test fails if an exported block is neither listed nor excluded.
+4. Add a line to `docs/REFERENCES.md` for each model and constant, with its status.
+
+## Style
+Four spaces, lines up to about 120 characters, comments that say what the code cannot. New source files start with:
+
+```js
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 <your name>
+```
+
+Contributions are accepted under GPL-3.0-or-later. Code or data from elsewhere needs terms compatible with that, and an
+entry in `THIRD-PARTY.md`.
+
+## Making a release
+1. Set the same `version` in `package.json` and in every `packages/*/package.json` (and in their `@rsl/*`
+   dependencies), then run `npm install` to update the lock file.
+2. Commit. `npm run release` refuses a working tree with changes that are not committed.
+3. It type-checks, builds from nothing, runs every test and the browser check, and writes `release/rsl-<version>/` and
+   `release/rsl-<version>.tar.gz`: the pages, the license and notices, the guides, the source archive and checksums.
+4. Hand out the archive, or the folder as a whole, so that the source stays with the pages.
