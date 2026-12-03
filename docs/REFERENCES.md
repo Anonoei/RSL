@@ -231,6 +231,7 @@ temperature coefficient and power handling are not modeled.
 | Thermal noise in a real signal | k T Fs / 2 per sample: a real signal has the bandwidth Fs / 2 | definition | Derived; test |
 | Zero-order hold, I/Q image ratio | sinc(f/Fs); μx + νx* | standard | Derived |
 | RF over fiber | G = (s r η)², N = kT0 + RIN I² R + 2qI R | standard intensity-modulation link ([Cox et al.](https://www.researchgate.net/publication/3120083_Direct-detection_analog_optical_links)) | Excerpt. This is the lossless-match convention; a resistively matched link has about 6 dB less gain |
+| Outdoor units (`Lnb`, `Buc`) | input band-pass, `Converter`, then Rapp compression (p = 3) at Psat; gain, noise figure and filter defaults are typical Ku figures; LO leakage is not modeled | | Illustrative; test (`rf/tests/outdoor-units.test.js`) |
 | LO phase-noise mask | `PLL_PHASE_NOISE` | | Illustrative |
 | Mixer noise | added at a wanted product: T = T0 (F - 1) g^2, F the noise figure, g^2 the conversion gain; F equals the conversion loss for a passive mixer | standard (Friis; a passive's noise figure is its loss at T0) | Derived; test (`block/tests/noise-accounting.test.js`) |
 | Noise of combined bands | noise temperatures add where bands add | noise powers of independent streams add | Test (`block/tests/noise-accounting.test.js`) |

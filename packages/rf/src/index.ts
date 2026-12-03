@@ -56,3 +56,4 @@ export * from "./propagation/itm";
 export { Lna, Sspa, Twta, Limiter } from "./components/amplifier-units";
 export { PowerMeter, FrequencyCounter } from "./components/instruments";
 export type { Reading } from "./components/instruments";
+export { Lnb, Buc } from "./components/outdoor-units";

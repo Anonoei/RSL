@@ -193,6 +193,8 @@ add(rfs, "MemoryPolynomial", "Amplifiers", {
         [0, 1, 2].slice(0, Number(e.taps)).map(m => [0, 1].map(k => [Number(e[`c${m}${k}Re`]), Number(e[`c${m}${k}Im`])] as [number, number])), "Memory polynomial"),
 });
 add(rfs, "CrestFactorReduction", "Amplifiers", { label: "Crest factor reduction" });
+add(rfs, "Lnb", "Converters", { label: "Low-noise block (LNB)", reference: true, refIn: true, oscIn: "lo", oscFrequency: "loHz" });
+add(rfs, "Buc", "Converters", { label: "Block up-converter (BUC)", reference: true, refIn: true, oscIn: "lo", oscFrequency: "loHz" });
 add(rfs, "Dac", "Converters", { label: "DAC", refIn: true, out: "same", oscIn: "clock" });
 add(rfs, "Adc", "Converters", { label: "ADC", refIn: true, out: "real-if", oscIn: "clock" });
 add(rfs, "Ddc", "Converters", { label: "Digital down-converter", refIn: true, out: "baseband", oscIn: "lo", oscFrequency: "ifHz" });
