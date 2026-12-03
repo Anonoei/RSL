@@ -49,7 +49,7 @@
     const advanced = (names) => Object.fromEntries(names.map((n) => [n, "advanced"]));
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
-        ...advanced(["eye", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
+        ...advanced(["eye", "waterfall", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
             "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
         ...expert(["acf", "carrier phase"]),
     };
@@ -419,6 +419,15 @@
                 series: real ? [{ name: "signal", x, y: t.i }] : [{ name: "I", x, y: t.i }, { name: "Q", x, y: t.q }] };
         }
 
+        /** the spectrum of the newest samples in short pieces, so that what changes in time can be seen */
+        function waterfallView(node) {
+            const p = probes[node], cols = 256, rows = Math.min(128, Math.floor(p.count / cols));
+            const s = p.spectrogram({ nfft: cols, hop: cols, frames: rows }), values = new Float32Array(s.dbmPerHz.length * cols);
+            s.dbmPerHz.forEach((row, i) => values.set(row, i * cols));
+            return { id: "waterfall", type: "waterfall", title: "Waterfall: spectrum against time", freq: s.freq, cols, rows: s.dbmPerHz.length, values,
+                spanS: s.dbmPerHz.length * cols / p.meta.Fs };
+        }
+
         function symbolViews(node, label) {
             const p = probes[node], x = p.latest(Math.min(p.count, 600)), i = new Float64Array(x.size), q = new Float64Array(x.size);
             for (let k = 0; k < x.size; k++) { i[k] = x.data[2 * k]; q[k] = x.data[2 * k + 1]; }
@@ -446,6 +455,7 @@
                 }
                 out.push({ id: "eye", type: "eye", title: "Eye diagram (I), two symbols", traces, length: 2 * sps + 1 });
             }
+            if (p.count >= 4096) out.push(waterfallView(node));
             return out;
         }
 
@@ -942,6 +952,87 @@
         return { ...l, lock: l.lock ?? [], highlight: l.highlight ?? [], live: { ...l.base, ...l.live }, a: l.a ? { ...l.base, ...l.a } : null };
     }
 
+    // ------------------------------------------------------------ the engine: what the page runs, here or in a worker
+    /**
+     * The live run and the pinned one, behind methods that take and return only what can be posted to a worker. The page
+     * keeps a model of its own, never run, for what depends on the settings alone.
+     */
+    function engine() {
+        let model = null, pinned = null, held = null, tracker = null, goal = null, target = null;
+        const WARM = 32;                                // steps run before the first picture, so the loops have settled
+        const cold = () => [model, pinned].filter((m) => m && m.steps < WARM);
+
+        /** everything the page shows of the running models */
+        function frame(r) {
+            const { see, privileged, context, stage, passband } = r;
+            const allowed = (item) => root.rsl.block.sees(see, item, privileged);
+            const viewer = { sees: (item) => allowed(item) && atLevel(item, context) }, all = { sees: () => true };
+            const opts = { passband, sees: viewer.sees };
+            const has = (m, id) => m?.stages.some((s) => s.id === id);
+            const out = {
+                overview: r.overview ? model.overview(viewer) : null, pinnedOverview: r.overview && pinned ? pinned.overview(viewer) : [],
+                stats: model.stats(viewer), pinnedStats: pinned ? pinned.stats(viewer) : null,
+                truths: model.truths(stage, viewer),
+                views: mainViews(model.views(stage, opts), stage, context),
+                pinnedViews: has(pinned, stage) ? pinned.views(stage, opts) : [],
+                stages: {}, readings: null, items: null, goal: null,
+            };
+            // "nothing yet" is for a stage that has made no plots, not for one whose plots are hidden
+            out.empty = !out.views.length && !model.views(stage, { passband, ...all }).length;
+            for (const id of r.cards) {
+                const view = model.views(id, opts)[0];
+                out.stages[id] = [view, view && has(pinned, id) ? pinned.views(id, opts).find((v) => v.id === view.id) : undefined];
+            }
+            if (r.readings) {
+                out.readings = {
+                    stages: model.stageReadings(viewer),
+                    truths: model.stages.flatMap((s) => model.truths(s.id, viewer).map(([label, value, item]) => [`${s.label}: ${label}`, value, item])),
+                };
+            }
+            if (r.owners) out.items = Object.fromEntries(r.owners.map((owner) => [owner, model.items(owner)]));
+            if (goal) out.goal = { ...tracker.update(), bits: model.blocks.ber.stats.bits };
+            return out;
+        }
+
+        return {
+            /** o: {live, lock, override, a: the second run's settings or null, goal} */
+            load(o) {
+                model = create(o.live, { lock: o.lock, override: o.override });
+                target = o.a; pinned = o.a ? create(o.a) : null; held = null;
+                goal = o.goal ?? null; tracker = goal ? model.tracker(goal) : null;
+            },
+            set: (id, v) => { model.set(id, v); },
+            setLock: (id, on) => { model.setLock(id, on); },
+            pin(values) { if (pinned && target) held = pinned; pinned = create(values); },
+            unpin() { pinned = null; },
+            /** a hidden target is held, so that showing it again needs no new settling */
+            target(show) {
+                if (show) { pinned = held ?? create(target); held = null; }
+                else { held = pinned; pinned = null; }
+            },
+            /**
+             * Runs both models for `seconds` of modem time, in slices, giving up after `budget` ms, and returns
+             * {got: the modem time run, warming: [done, total] or null, frame: for `request`, once warm}.
+             */
+            tick(seconds, budget, request) {
+                const t0 = performance.now(), spent = () => performance.now() - t0;
+                while (cold().length && spent() < budget) cold()[0].run(1);
+                if (cold().length) {
+                    const both = [model, pinned].filter(Boolean);
+                    return { got: 0, warming: [both.reduce((a, m) => a + Math.min(m.steps, WARM), 0), WARM * both.length], frame: null };
+                }
+                let got = 0;
+                const slice = model.stepSeconds / 4;
+                while (seconds - got > 1e-12 && spent() < budget) {
+                    const t = Math.min(slice, seconds - got);
+                    model.advance(t); pinned?.advance(t);
+                    got += t;
+                }
+                return { got, warming: null, frame: request ? frame(request) : null };
+            },
+        };
+    }
+
     // ------------------------------------------------------------ settings as text, for a page address (rsl.ui reads and writes them)
     const ui = () => root.rsl.ui;
     const formatSettings = (values, base) => ui().formatSettings(values, base);
@@ -958,5 +1049,5 @@
         return ui().parseIds(text, known);
     }
 
-    root.Modem = { levelOf, atLevel, stageAtLevel, mainViews, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
+    root.Modem = { engine, levelOf, atLevel, stageAtLevel, mainViews, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -341,6 +341,59 @@ const draw = {
         f.restore();
     },
 };
+/** dark to light, so that more power is always lighter: [position, r, g, b] */
+const HEAT = [[0, 8, 12, 36], [0.25, 38, 45, 120], [0.5, 40, 130, 150], [0.75, 120, 200, 100], [1, 253, 240, 160]];
+const heat = Array.from({ length: 256 }, (_, i) => {
+    const a = i / 255, k = Math.max(1, HEAT.findIndex((s) => s[0] >= a)), [p, ...lo] = HEAT[k - 1], [q, ...hi] = HEAT[k];
+    return lo.map((v, c) => Math.round(v + (a - p) / (q - p) * (hi[c] - v)));
+});
+const images = new WeakMap();
+/** the cells of a waterfall as an image, one pixel each, newest row at the top; levels from `lo` to `hi` dB */
+function heatImage(view, lo, hi) {
+    const made = images.get(view);
+    if (made?.lo === lo) return made.image;
+    const image = document.createElement("canvas");
+    image.width = view.cols; image.height = view.rows;
+    const c = image.getContext("2d"), data = c.createImageData(view.cols, view.rows);
+    for (let r = 0; r < view.rows; r++) {
+        for (let k = 0; k < view.cols; k++) {
+            const v = view.values[(view.rows - 1 - r) * view.cols + k], rgb = heat[Math.max(0, Math.min(255, Math.round(255 * (v - lo) / (hi - lo)))) || 0];
+            data.data.set([rgb[0], rgb[1], rgb[2], 255], 4 * (r * view.cols + k));
+        }
+    }
+    c.putImageData(data, 0, 0);
+    images.set(view, { lo, image });
+    return image;
+}
+/**
+ * Power against frequency and time: {freq (Hz of each column, ascending), rows, cols, values (dBm/Hz, oldest row first),
+ * spanS}. A pinned run goes below, with axes of its own.
+ */
+draw.waterfall = (ctx, w, h, view, pin, at) => {
+    const lo = view.freq[0], hi = view.freq[view.cols - 1];
+    const unit = hi - lo >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"], time = view.spanS >= 2e-3 ? [1e-3, "ms"] : [1e-6, "us"];
+    let top = -Infinity;
+    for (const v of view.values) if (v > top) top = v;
+    top = Math.ceil(top / 5) * 5;
+    // both runs share the colour scale, so that a difference in level shows
+    const panels = [view, pin].filter(Boolean), height = h / panels.length;
+    panels.forEach((v, i) => {
+        const span = v.spanS / time[0], local = at && { x: at.x, y: at.y - i * height };
+        ctx.save(); ctx.translate(0, i * height);
+        const f = framed(ctx, w, height, [lo / unit[0], hi / unit[0]], [-span, 0], { title: i ? compareName : view.title,
+            xlabel: i === panels.length - 1 ? unit[1] : "", ylabel: pin ? time[1] : `time before now (${time[1]})` });
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(heatImage(v, top - 60, top), f.m.l, f.m.t, f.pw, f.ph);
+        ctx.imageSmoothingEnabled = true;
+        crosshair(ctx, f, local, (fx) => {
+            const row = Math.max(0, Math.min(v.rows - 1, Math.floor((1 - (local.y - f.m.t) / f.ph) * v.rows)));
+            return [`${fx.toFixed(2)} ${unit[1]}`, `${v.values[row * v.cols + nearest(v.freq, fx * unit[0])].toFixed(1)} dBm/Hz`, `scale: ${top - 60} to ${top}`];
+        });
+        f.restore();
+        ctx.restore();
+    });
+};
+
 /** draw one view of the model, optionally with the same view of a pinned run, and a crosshair at `at` */
 function view(canvas, v, pin, at) {
     const { ctx, w, h } = setup(canvas);

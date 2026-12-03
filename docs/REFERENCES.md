@@ -412,6 +412,7 @@ ITU-R Recommendations marked **Source** were downloaded from itu.int on 2026-11-
   choices without a source.
 - DVB-S2 has its forward error correction (BCH and LDPC, normal and short frames), but no BBHEADER, physical-layer
   framing, pilots, PL scrambling, bit interleaver or APSK constellations.
-- The simulation runs on the page's main thread, so the heavier set-ups (140 MHz IF above all) make the page react
-  slowly.
+- The modem page simulates in a Web Worker where the browser allows one. The sandbox and the antenna console, and a
+  modem page without a worker, simulate on the page's main thread, so heavy set-ups make the page react slowly.
+- A single link runs on one core, so the heavier set-ups (140 MHz IF above all) fall behind the fastest time scales.
 - Panels cannot be dragged on touch screens (their menus do the same).

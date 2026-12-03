@@ -28,6 +28,7 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Symbol | what is sent in one step; it carries one or more bits |
 | Constellation | the received symbols plotted as points; noise and distortion blur or bend it |
 | Es/N0, Eb/N0 | energy per symbol, or per data bit, against the noise density, in dB |
+| Waterfall | the spectrum of one short piece of the signal after another, newest at the top; lighter is more power. From Advanced, below the other plots of a waveform |
 | MER | modulation error ratio: how close the symbols are to where they should be, in dB |
 | IF, L band | intermediate frequency between modem and radio; L band is about 1 to 2 GHz |
 | Backoff | how far below saturation an amplifier is run, to distort less |
@@ -192,6 +193,9 @@ Settings, readings and plots are shown unless unticked; true values (set offsets
 now) are hidden unless ticked. A hidden item is not there for students. Hiding is local: the whole-link plots and
 readings have their own ticks, apart from those of the blocks. Goals are judged the same either way. The choices travel
 in the address (`&hide=` and `&show=`, items such as `carrier/truth/actual` or `@link/reading/ber`).
+
+The link is simulated in a background thread (a Web Worker) where the browser allows one. Adding `?workers=0` to the
+address keeps it in the page, which helps when looking for the cause of a problem.
 
 Locks and hidden items guide a class but are no access control: anyone can edit an address.
 

@@ -114,10 +114,35 @@ export function pace(o = {}) {
  * time scale it did reach.
  * o: {time(), updates(), slice(), paused(), busy(), advance(seconds), draw(), report(text)}
  * Returns {markDirty(), stop()}.
+ *
+ * For a model that runs elsewhere, give run(seconds, budgetMs) -> Promise of the simulated seconds it managed, in place
+ * of slice, busy, advance and draw: it advances and draws. Only one is under way at a time, one that falls due meanwhile
+ * starts as soon as it ends, and threaded() says whether the budget may take nearly the whole period.
  */
 export function clock(o) {
     let last = performance.now(), asked = 0, done = 0, dirty = true, period = 0, id = 0, reported = last;
+    let busy = false, late = false;
+    const account = (want, got, now) => {
+        asked += want; done += got;
+        if (now - reported >= 1000) {
+            o.report?.(done < 0.9 * asked ? `(this machine manages ${formatTime(done / asked * o.time())})` : "");
+            asked = done = 0; reported = now;
+        }
+    };
+    const elsewhere = () => {
+        if (busy) { late = true; return; }
+        const now = performance.now(), elapsed = Math.min(now - last, 4 * period) / 1000;
+        last = now;
+        if (o.paused() || document.hidden) return;
+        const want = elapsed * o.time();
+        busy = true;
+        // a long budget would keep a changed setting waiting
+        o.run(want, o.threaded() ? Math.min(200, 0.85 * period) : Math.min(70, 0.7 * period))
+            .then((got) => { if (got !== null) account(want, got, performance.now()); }, (e) => console.error(e))
+            .finally(() => { busy = false; if (late) { late = false; elsewhere(); } });
+    };
     const run = () => {
+        if (o.run) return elsewhere();
         const now = performance.now(), elapsed = Math.min(now - last, 4 * period) / 1000;
         last = now;
         if (o.paused() || document.hidden || o.busy()) return;
@@ -128,11 +153,7 @@ export function clock(o) {
             o.advance(t);
             got += t; dirty = true;
         }
-        asked += want; done += got;
-        if (now - reported >= 1000) {
-            o.report?.(done < 0.9 * asked ? `(this machine manages ${formatTime(done / asked * o.time())})` : "");
-            asked = done = 0; reported = now;
-        }
+        account(want, got, now);
         if (dirty) { dirty = false; o.draw(); }
     };
     // the period follows the Updates control

@@ -70,6 +70,15 @@ function timeView(p: P, passband?: boolean): View {
         series: real ? [{ name: "signal", x, y: t.i }] : [{ name: "I", x, y: t.i }, { name: "Q", x, y: t.q }] };
 }
 
+/** the spectrum of the newest samples in short pieces, so that what changes in time can be seen */
+function waterfallView(p: P): View {
+    const cols = 256, s = p.spectrogram({ nfft: cols, hop: cols, frames: Math.min(128, Math.floor(p.count / cols)) });
+    const rows = s.dbmPerHz.length, values = new Float32Array(rows * cols);
+    s.dbmPerHz.forEach((row: Float64Array, i: number) => values.set(row, i * cols));
+    return { id: "waterfall", type: "waterfall", title: "Waterfall: spectrum against time", freq: s.freq, cols, rows, values,
+        spanS: rows * cols / p.meta!.Fs };
+}
+
 function waveViews(p: P, _title: string, opts: Options): View[] {
     const m = p.meta!, out: View[] = [spectrumView(p), timeView(p, opts.passband)], sps = m.sps;
     if (m.domain === "baseband" && sps && Number.isInteger(sps) && p.count > 40 * sps) {
@@ -88,6 +97,7 @@ function waveViews(p: P, _title: string, opts: Options): View[] {
         }
         out.push({ id: "eye", type: "eye", title: "Eye diagram (I), two symbols", traces, length: 2 * sps + 1 });
     }
+    if (p.count >= 4096) out.push(waterfallView(p));
     return out;
 }
 

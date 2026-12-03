@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* The modem page: wires the settings, plots and readings to a running link. The model is in model.js. */
+/*
+ * The modem page: wires the settings, plots and readings to a running link. The model is in model.js. The link runs in
+ * an engine (in a worker where possible; ?workers=0 keeps it in the page); `model` here is never run, and answers only
+ * what depends on the settings.
+ */
 (function () {
     const { $, element, padlock, keepFocus, plotCard, showView, fillGrid, onScreen } = rsl.ui;
-    const WARM = 32;                                   // steps run before the first picture, so the loops have settled
-    let model, pinned = null, held = null, stage = "shaper", paused = false, highlight = new Set(), goal, tracker = null;
+    let model, pinned = false, stage = "shaper", paused = false, highlight = new Set(), goal;
     let scenario, ready = false;                       // what the loaded scenario started with; ready: the address was read
     rsl.ui.header({ title: "RSL Modem", pick: { id: "lesson", label: "Lesson" }, layout: true, pause: true, time: "modem", compare: true });
     // modem time per real second: a few microseconds to 30 ms. The old `speed=` address (ms per second) still works
@@ -31,14 +34,12 @@
     /** the level above the one shown, which "N more" lines count towards */
     const above = () => rsl.block.LEVELS[rsl.block.LEVELS.indexOf(levels.level) + 1] ?? levels.level;
 
-    /** the models that have not yet run long enough to be shown */
-    const cold = () => [model, pinned].filter(m => m && m.steps < WARM);
-    /** warms the models up a slice at a time, then draws them */
-    const warm = rsl.ui.warmer({
-        label: "settling the link", pending: () => cold().length > 0, step: () => cold()[0].run(1),
-        progress: () => [[model, pinned].reduce((a, m) => a + (m ? Math.min(m.steps, WARM) : 0), 0), WARM * (pinned ? 2 : 1)],
-        report: (text) => { $("achieved").textContent = text; }, done: () => draw(),
-    });
+    const host = rsl.ui.engine({ factory: "Modem.engine", worker: new URLSearchParams(location.search).get("workers") !== "0" });
+    /** a change to the running link; the engine takes these in the order they are made */
+    const tell = (method, ...args) => host.call(method, ...args).catch((e) => console.error(e));
+    /** the newest picture of the running link; `generation` changes when what is asked for does */
+    let last = null, generation = 0, settling = false;
+
     function stageButtons() {
         const restore = keepFocus(document.querySelector("nav.stages"));
         for (const side of ["tx", "channel", "rx"]) {
@@ -70,7 +71,7 @@
         if (hidden) box.appendChild(element("p", "This lesson hides things about this block.", "locked-note"));
         if (marking()) {
             const marks = element("div", "", "marks"), s = model.stages.find(x => x.id === stage);
-            if (list.length) marks.appendChild(tick("Lock this block", model.locked(stage), on => model.setLock(stage, on), "lock-stage"));
+            if (list.length) marks.appendChild(tick("Lock this block", model.locked(stage), on => { model.setLock(stage, on); tell("setLock", stage, on); }, "lock-stage"));
             marks.appendChild(tick("Highlight this block", highlight.has(s.id), on => mark(highlight, s.id, on), "highlight-stage"));
             box.appendChild(marks);
         } else if (!INSTRUCTOR && model.locked(stage) && has) {
@@ -83,10 +84,11 @@
             value: id => model.values[id], locked: id => model.locked(id), wholeLocked: model.locked(stage), instructor: marking(), override: privileged(),
             change: (c, v) => {
                 const rebuilt = model.set(c.id, v);
+                tell("set", c.id, v);
                 if (rebuilt) refresh();
-                else { stageButtons(); clock.markDirty(); draw(); saveAddress(); }
+                else { stageButtons(); draw(); saveAddress(); }
             },
-            lockChange: (id, on) => { model.setLock(id, on); stageButtons(); showKey(); saveAddress(); },
+            lockChange: (id, on) => { model.setLock(id, on); tell("setLock", id, on); stageButtons(); showKey(); saveAddress(); },
         });
         if (!has) box.appendChild(element("p", "Nothing to set at this stage.", "none"));
         const more = levels.more(further, "setting");
@@ -96,16 +98,16 @@
         $("stage-heading").textContent = `At this stage: ${s.label}`;
         $("stage-note").replaceChildren(element("p", d ? d.summary : ""), ...((d && d.equations) || []).map(eq => element("code", eq)));
         restore();
-        showTruths();
+        showTruths(last?.truths ?? []);
         studentsSee();
     }
 
     /** the stage's true values that this viewer may see; they change as the link runs */
-    const showTruths = () => rsl.ui.truthTable($("truths"), model.truths(stage, viewer), element("h3", "True values", "subhead"));
+    const showTruths = (truths) => rsl.ui.truthTable($("truths"), truths, element("h3", "True values", "subhead"));
 
     /** the owners in the instructor's list: the stage shown and the whole link, with their items as the link now stands */
     const studentOwners = () => [[stage, `This block: ${model.stages.find(s => s.id === stage).label}`], ["@link", "Whole link"]]
-        .map(([owner, label]) => ({ owner, label, items: model.items(owner).filter(i => onPage(i.item)) }));
+        .map(([owner, label]) => ({ owner, label, items: (last?.items?.[owner] ?? model.items(owner)).filter(i => onPage(i.item)) }));
     /** the instructor's list of what students see */
     const students = rsl.ui.studentsPanel({
         owners: () => studentOwners(), seen: (item) => rsl.block.sees(see, item), hidesAll: (owner) => see.hide.includes(owner),
@@ -114,8 +116,7 @@
     });
     const studentsSee = () => { if (marking()) students.render($("students-box")); else $("students-box").replaceChildren(); };
 
-    function drawOverview() {
-        const mine = model.overview(viewer), theirs = pinned ? pinned.overview(viewer) : [];
+    function drawOverview({ overview: mine, pinnedOverview: theirs }) {
         // hide only what has gone: hiding every card, even for a moment, shortens the page and makes it scroll up.
         // A hidden plot keeps its place in the grid, so the rows below stay put
         const present = new Set(mine.map(v => v.id));
@@ -133,9 +134,9 @@
     }
 
     /** one table of readings under each column, with the pinned run beside the live one */
-    function drawStatus() {
-        const theirs = pinned ? new Map(pinned.stats(viewer).map(([, value, , item]) => [item, value])) : null, groups = new Map();
-        for (const [label, value, group, item] of model.stats(viewer)) {
+    function drawStatus({ stats, pinnedStats }) {
+        const theirs = pinnedStats ? new Map(pinnedStats.map(([, value, , item]) => [item, value])) : null, groups = new Map();
+        for (const [label, value, group, item] of stats) {
             if (!groups.has(group)) groups.set(group, []);
             groups.get(group).push([label, value, item]);
         }
@@ -164,9 +165,9 @@
 
     // ------------------------------------------------------------ at expert: every stage, and every reading
     const stageCards = new Map();
-    /** the main plot of every stage; only the cards on screen are computed and drawn */
-    function drawStages() {
-        if (levels.level !== "expert" || cold().length) return;
+    /** a card for each stage; returns the ids of those on screen, which are the ones to compute and draw */
+    function stageList() {
+        if (levels.level !== "expert") return [];
         const box = $("all-stages"), list = model.stages.filter(s => s.id !== "reference");
         if (box.dataset.ids !== list.map(s => s.id).join()) {
             box.dataset.ids = list.map(s => s.id).join(); box.replaceChildren(); stageCards.clear();
@@ -177,62 +178,86 @@
                 stageCards.set(s.id, card);
             }
         }
-        for (const s of list) {
-            const card = stageCards.get(s.id);
-            card.classList.toggle("chosen", s.id === stage);
-            if (!onScreen(card)) continue;
-            const opts = { passband: $("passband").checked, sees }, view = model.views(s.id, opts)[0];
+        for (const [id, card] of stageCards) card.classList.toggle("chosen", id === stage);
+        return list.map(s => s.id).filter(id => onScreen(stageCards.get(id)));
+    }
+    /** the main plot of every stage */
+    function drawStages({ stages }) {
+        for (const [id, [view, other]] of Object.entries(stages)) {
+            const card = stageCards.get(id), label = model.stages.find(s => s.id === id)?.label;
+            if (!card) continue;
             card.style.visibility = view ? "" : "hidden";
-            if (!view) continue;
-            const other = pinned && pinned.stages.some(x => x.id === s.id) ? pinned.views(s.id, opts).find(v => v.id === view.id) : undefined;
-            showView(card.firstChild, { ...view, title: view.title.startsWith(s.label) ? view.title : `${s.label}: ${view.title}` }, other);
+            if (view) showView(card.firstChild, { ...view, title: view.title.startsWith(label) ? view.title : `${label}: ${view.title}` }, other);
         }
     }
-    function drawReadings() {
-        const box = $("all-readings");
-        if (levels.level !== "expert" || !onScreen(box)) return;
+    function drawReadings({ readings, stats: mine, pinnedStats }) {
+        if (!readings) return;
         const table = (caption, rows, theirs) => (rows.length ? [rsl.ui.readingsTable(rows, { caption, theirs })] : []);
-        const mine = model.stats(viewer), pins = pinned ? new Map(pinned.stats(viewer).map(([, value, , item]) => [item, value])) : null;
+        const pins = pinnedStats ? new Map(pinnedStats.map(([, value, , item]) => [item, value])) : null;
         const groups = [...new Set(mine.map(r => r[2]))];
-        box.replaceChildren(...groups.flatMap(g => table(g, mine.filter(r => r[2] === g).map(([label, value, , item]) => [label, value, item]), pins && (([, , item]) => pins.get(item)))),
-            ...table("Signal at each stage", model.stageReadings(viewer)),
-            ...table("True values", model.stages.flatMap(s => model.truths(s.id, viewer).map(([label, value, item]) => [`${s.label}: ${label}`, value, item]))));
+        $("all-readings").replaceChildren(...groups.flatMap(g => table(g, mine.filter(r => r[2] === g).map(([label, value, , item]) => [label, value, item]), pins && (([, , item]) => pins.get(item)))),
+            ...table("Signal at each stage", readings.stages), ...table("True values", readings.truths));
     }
 
     /** says in the task card whether the lesson's goal is met right now */
-    function showSolved() {
+    function showSolved(met) {
         if (!goal) return rsl.ui.showSolved(null);
-        if (cold().includes(model)) return rsl.ui.showSolved("checking");
-        const { state, heldS } = tracker.update(), bits = model.blocks.ber.stats.bits;
+        if (!met) return rsl.ui.showSolved("checking");
+        const { state, heldS, bits } = met;
         // what is still to come: the bits an error rate needs, then the time everything has to stay right
         rsl.ui.showSolved(state, goal.minBits && bits < goal.minBits ? `${Math.floor(100 * bits / goal.minBits)} % of the bits counted`
             : `held ${(1e3 * heldS).toFixed(1)} of ${+(1e3 * goal.holdS).toFixed(1)} ms`);
     }
 
-    const draw = rsl.ui.timed("draw", drawNow);
-    function drawNow() {
-        showSolved();
-        if (cold().length) { warm(); return; }          // the previous plots stay up until the new link has settled
-        if (!plots.on) drawOverview();
-        drawStatus();
+    const render = rsl.ui.timed("draw", (frame) => {
+        showSolved(frame.goal);
+        if (frame.overview && !plots.on) drawOverview(frame);
+        drawStatus(frame);
         showColumns();
-        showTruths();
+        showTruths(frame.truths);
         if (marking()) students.refresh();
-        drawReadings();
-        drawStages();
-        const opts = { passband: $("passband").checked, sees };
-        const views = Modem.mainViews(model.views(stage, opts), stage, context());
-        const other = pinned && pinned.stages.some(s => s.id === stage) ? pinned.views(stage, opts) : [];
-        // "nothing yet" is for a stage that has made no plots, not for one whose plots are hidden
-        $("empty").hidden = views.length > 0 || model.views(stage, { ...opts, ...all }).length > 0;
-        fillGrid($("plots"), views, other);
+        drawReadings(frame);
+        drawStages(frame);
+        $("empty").hidden = !frame.empty;
+        fillGrid($("plots"), frame.views, frame.pinnedViews);
+    });
+    /** what the page now shows, for the engine to compute */
+    const request = () => ({
+        see, privileged: privileged(), context: context(), stage, passband: $("passband").checked, overview: !plots.on,
+        cards: stageList(), readings: levels.level === "expert" && onScreen($("all-readings")),
+        owners: marking() ? [stage, "@link"] : null,
+    });
+    /** runs the link for `seconds` of modem time, within `budget` ms, and draws it; gives the modem time run */
+    function run(seconds, budget) {
+        const asked = generation;
+        return host.call("tick", seconds, budget, request()).then(({ got, warming, frame }) => {
+            if (asked !== generation) return null;
+            if (warming) {
+                // the previous plots stay up until the new link has settled
+                settling = true;
+                if (goal) rsl.ui.showSolved("checking");
+                $("achieved").textContent = `(settling the link: ${Math.round(100 * warming[0] / warming[1])} %)`;
+                setTimeout(draw);
+                return null;
+            }
+            if (settling) { settling = false; $("achieved").textContent = ""; }
+            last = frame;
+            render(frame);
+            return got;
+        });
+    }
+    /** draws the link as it is; asked again while one is under way, it draws once more after it */
+    let drawing = false, again = false;
+    function draw() {
+        if (drawing) { again = true; return; }
+        drawing = true;
+        run(0, 70).catch((e) => console.error(e)).finally(() => { drawing = false; if (again) { again = false; draw(); } });
     }
     const requestDraw = rsl.ui.onFrame(() => draw());
-    const requestStages = rsl.ui.onFrame(() => { if (model) { drawStages(); drawReadings(); } });
+    const requestStages = rsl.ui.onFrame(() => { if (model && levels.level === "expert") draw(); });
     document.addEventListener("scroll", requestStages, true);       // cards that come into sight, also while paused
     /** the "Hide plots" of the whole link; the readings stay */
     const plots = rsl.ui.collapse({ button: $("collapse"), target: $("overview"), key: "rsl-modem-overview", change: () => draw() });
-    const advance = rsl.ui.timed("step slice", (t) => { model.advance(t); if (pinned) pinned.advance(t); });
 
     // ------------------------------------------------------------ the layout: sidebar and widgets (see packages/ui)
     const one = (...tabs) => ({ groups: [{ tabs }] });
@@ -281,6 +306,7 @@
 
     /** the layout and the stages of the level in force */
     function relevel() {
+        generation++;
         // a lesson that shows more detail at basic has too much for the side-by-side arrangement
         const open = levels.level === "basic" && lesson.detail && lesson.detail !== "basic";
         lay.setProfile(open ? PROFILES.open : PROFILES[levels.level]);
@@ -300,7 +326,7 @@
         $("target").textContent = target ? "Hide target" : "Show target";
         $("target").setAttribute("aria-pressed", !!target);
     }
-    function select(id) { stage = id; refresh(); }
+    function select(id) { stage = id; generation++; refresh(); }
 
     const showKey = () => rsl.ui.showKey(highlight.size, model.locks.length, privileged());
     const showTask = (l) => rsl.ui.showTask(l, INSTRUCTOR);
@@ -337,9 +363,12 @@
         const l = Modem.lesson(id);
         loadedFrom = JSON.stringify(l);
         lesson = l;
-        model = Modem.create({ ...l.live, ...changes }, { lock: lock ?? l.lock, override: INSTRUCTOR }); pinned = l.a ? Modem.create(l.a) : null; held = null;
+        const live = { ...l.live, ...changes };
+        model = Modem.create(live, { lock: lock ?? l.lock, override: INSTRUCTOR }); pinned = !!l.a;
+        generation++; last = null;
         stage = model.stages.some(s => s.id === l.stage) ? l.stage : "shaper";
-        highlight = new Set(marked ?? l.highlight); goal = l.goal; tracker = goal ? model.tracker(goal) : null;
+        highlight = new Set(marked ?? l.highlight); goal = l.goal;
+        tell("load", { live, lock: lock ?? l.lock, override: INSTRUCTOR, a: l.a, goal });
         // the default time is fast enough to count the bits a goal asks for
         pace.setDefault(Math.max(1e-4, model.paceFor(goal)));
         scenario = { id, stage, values: Modem.valuesFor(l.live), lock: l.lock, highlight: l.highlight, pin: null };
@@ -365,14 +394,14 @@
     pace.onChange(saveAddress);
     $("pause").onclick = () => { paused = !paused; rsl.ui.setPaused($("pause"), paused); };
     $("pin").onclick = () => {
-        if (pinned && scenario.pin === null) held = pinned;
-        pinned = Modem.create({ ...model.values }); scenario.pin = rsl.ui.formatSettings(model.values, scenario.values); refresh();
+        tell("pin", { ...model.values });
+        pinned = true; generation++; scenario.pin = rsl.ui.formatSettings(model.values, scenario.values); refresh();
     };
-    $("unpin").onclick = () => { pinned = null; scenario.pin = "none"; refresh(); };
-    // a hidden target is held, so that showing it again needs no new settling
+    $("unpin").onclick = () => { tell("unpin"); pinned = false; generation++; scenario.pin = "none"; refresh(); };
     $("target").onclick = () => {
-        if (pinned && scenario.pin === null) { held = pinned; pinned = null; scenario.pin = "none"; }
-        else { pinned = held ?? Modem.create(lesson.a); held = null; scenario.pin = null; }
+        const show = !(pinned && scenario.pin === null);
+        tell("target", show);
+        pinned = show; generation++; scenario.pin = show ? null : "none";
         refresh();
     };
     /** opens what the address describes, e.g. ?scenario=fec&stage=ber&set=chan.esn0Db:7,link.code:hamming */
@@ -391,7 +420,8 @@
         const pin = q.get("pin");
         if (pin !== null) {
             const changes = Object.fromEntries(Modem.parseSettings(pin));
-            pinned = pin === "none" ? null : Modem.create({ ...scenario.values, ...changes });
+            pinned = pin !== "none";
+            if (pinned) tell("pin", { ...scenario.values, ...changes }); else tell("unpin");
             scenario.pin = pin;
         }
         if (model.stages.some(s => s.id === q.get("stage"))) stage = q.get("stage");
@@ -432,9 +462,8 @@
     levels = rsl.ui.levelControl({ levels: rsl.block.LEVELS, instructor: INSTRUCTOR, change: relevel });
     openAddress();
     const clock = rsl.ui.clock({
-        time: pace.time, updates: pace.updates, slice: () => model.stepSeconds / 4,
-        paused: () => paused, busy: () => cold().length > 0,
-        advance, draw, report: (text) => { $("achieved").textContent = text; },
+        time: pace.time, updates: pace.updates, paused: () => paused, run, threaded: host.threaded,
+        report: (text) => { if (!settling) $("achieved").textContent = text; },
     });
-    window.__modem = { lay, get model() { return model; }, get pinned() { return pinned; }, select, load, draw };
+    window.__modem = { lay, get model() { return model; }, get pinned() { return pinned; }, get frame() { return last; }, threaded: host.threaded, select, load, draw };
 })();

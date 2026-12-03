@@ -42,6 +42,8 @@ usually starts at Basic.
 - Add a block from **Blocks** (there is a search box). Drag from a round port to another block to wire them.
 - Click a block to see what comes out of it, with its readings, and to change its settings. From Advanced, **Into the
   block** shows what goes in, and the **Whole graph** plots show the graph's own input and output.
+- A block that puts out a waveform also has, from Advanced, a **waterfall**: the spectrum of one short piece of the
+  signal after another, newest at the top, lighter where there is more power.
 - At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
   lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings
