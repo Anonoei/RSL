@@ -278,7 +278,10 @@ const draw = {
         const segs = view.segments, all = [...segs, ...(pin ? pin.segments : [])];
         let lo = Infinity, hi = -Infinity, top = -Infinity;
         for (const s of all) { lo = Math.min(lo, s.freq[0]); hi = Math.max(hi, s.freq[s.freq.length - 1]); for (const v of s.dbmPerHz) top = Math.max(top, v); }
-        top = Math.ceil((top + 5) / 10) * 10;
+        // a canvas keeps its scale while the peak stays near the top of it: noise would otherwise flip it between two steps
+        const peak = top, held = ctx.canvas.scale;
+        top = held && held.title === view.title && peak <= held.top - 1 && peak >= held.top - 25 ? held.top : Math.ceil((peak + 5) / 10) * 10;
+        ctx.canvas.scale = { title: view.title, top };
         const unit = hi - lo >= 5e5 ? [1e6, "MHz"] : [1e3, "kHz"];
         // a view may fix the level range and its grid, name the level's unit, and count the axis from `base` Hz
         const base = view.base || 0, level = view.ylabel || "dBm/Hz", X = (hz) => (hz - base) / unit[0];
