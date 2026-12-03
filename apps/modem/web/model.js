@@ -947,6 +947,7 @@
         build();
         return {
             values, controls, set, run, advance, estimates, views, overview, stats, tracker, paceFor, reference,
+            get ebn0Db() { return ebn0Db(); },
             locked: isLocked,
             /** locks or unlocks a stage or a control */
             setLock: (id, on) => { if (on) locked.add(id); else locked.delete(id); },
@@ -1041,6 +1042,47 @@
         return { ...l, lock: l.lock ?? [], highlight: l.highlight ?? [], live: { ...l.base, ...l.live }, a: l.a ? { ...l.base, ...l.a } : null };
     }
 
+    // ------------------------------------------------------------ the measured BER curve
+    /**
+     * Measures the bit error ratio of a set-up at a row of Eb/N0 values, one link at a time and a step at a time. A point
+     * is finished after `errors` wrong bits or `bits` compared ones.
+     */
+    function sweep({ ebn0 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], errors = 100, bits = 200000 } = {}) {
+        let key = "", at = 0, points = [], run = null;
+        /** `values`: the set-up; `offset`: its Es/N0 setting less the Eb/N0 that gives. A changed set-up starts again */
+        const follow = (values, offset) => {
+            // (the offset is partly measured, so it jitters)
+            const now = JSON.stringify({ ...values, "chan.esn0Db": 0 });
+            if (now === key && Math.abs(offset - at) < 0.3) return;
+            key = now; at = offset; run = null;
+            points = ebn0.map((e) => ({ ebn0: e, esn0: e + offset, errors: 0, bits: 0, done: false })).filter((p) => p.esn0 >= 0 && p.esn0 <= 60);
+            points.values = { ...values };
+        };
+        /** takes one processing step of the point being measured; false once there is nothing left to do */
+        const step = () => {
+            const p = points.find((x) => !x.done);
+            if (!p) return false;
+            run ??= create({ ...points.values, "chan.esn0Db": p.esn0 });
+            run.run(1);
+            if (run.steps > 16) {
+                ({ errors: p.errors, bits: p.bits } = run.blocks.ber.stats);
+                // a point that never finds its frames is given up
+                if (p.errors >= errors || p.bits >= bits || run.steps > 400) { p.done = true; run = null; }
+            }
+            return true;
+        };
+        return { follow, step, get points() { return points; } };
+    }
+    /** the points measured so far as dots on the view of BER against Eb/N0 */
+    function withMeasured(views, points) {
+        const found = points.filter((p) => p.errors > 0);
+        return views.map((v) => v.id !== "theory" || !points.length ? v : {
+            ...v, title: `BER against Eb/N0 (line: uncoded theory; dots: measured, ${points.filter((p) => p.done).length}/${points.length} done)`,
+            dots: { x: [...found.map((p) => p.ebn0), ...(v.dots?.x ?? [])], y: [...found.map((p) => Math.log10(p.errors / p.bits)), ...(v.dots?.y ?? [])] },
+            dotSize: 3.5, labels: v.dots ? [{ x: v.dots.x[0], y: v.dots.y[0], text: "this link" }] : [],
+        });
+    }
+
     // ------------------------------------------------------------ the engine: what the page runs, here or in a worker
     /**
      * The live run and the pinned one, behind methods that take and return only what can be posted to a worker. The page
@@ -1048,6 +1090,7 @@
      */
     function engine() {
         let model = null, pinned = null, held = null, tracker = null, goal = null, target = null;
+        const curve = sweep();
         const WARM = 32;                                // steps run before the first picture, so the loops have settled
         const cold = () => [model, pinned].filter((m) => m && m.steps < WARM);
 
@@ -1117,7 +1160,15 @@
                     model.advance(t); pinned?.advance(t);
                     got += t;
                 }
-                return { got, warming: null, frame: request ? frame(request) : null };
+                const picture = request ? frame(request) : null;
+                // at the bit errors, part of the budget goes to measuring the curve of this set-up
+                if (picture && request.stage === "ber" && request.context.level !== "basic" && model.values["chan.noise"]) {
+                    curve.follow(model.values, model.values["chan.esn0Db"] - model.ebn0Db);
+                    const from = spent();
+                    while (spent() - from < 0.3 * budget && curve.step()) if (!budget) break;
+                    picture.views = withMeasured(picture.views, curve.points);
+                }
+                return { got, warming: null, frame: picture };
             },
         };
     }
@@ -1138,5 +1189,5 @@
         return ui().parseIds(text, known);
     }
 
-    root.Modem = { engine, levelOf, atLevel, stageAtLevel, mainViews, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
+    root.Modem = { engine, sweep, levelOf, atLevel, stageAtLevel, mainViews, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
 })(typeof window !== "undefined" ? window : globalThis);

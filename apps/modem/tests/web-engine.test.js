@@ -52,6 +52,20 @@ test("equalizer: against an echo its gain is the echo's inverse, up where the ch
     assert.ok(gain(-0.25) - gain(0.25) > 3, `${gain(-0.25)} ${gain(0.25)}`);
 });
 
+test("measured curve: fewer errors with more Eb/N0, and a changed set-up starts again", () => {
+    const m = Modem.create(), curve = Modem.sweep({ ebn0: [4, 7], errors: 40, bits: 40000 });
+    m.run(2);
+    const offset = m.values["chan.esn0Db"] - m.ebn0Db;
+    curve.follow(m.values, offset);
+    while (curve.step());
+    const [low, high] = curve.points;
+    assert.ok(low.done && high.done && low.errors / low.bits > 3 * high.errors / high.bits, JSON.stringify(curve.points));
+    curve.follow({ ...m.values, "chan.esn0Db": 11 }, offset + 0.01);
+    assert.ok(curve.points[0].done, "only the Es/N0 changed: the curve stands");
+    curve.follow({ ...m.values, "link.modulation": "8psk" }, offset);
+    assert.ok(!curve.points[0].done);
+});
+
 test("engine: the second run can be hidden, shown and replaced", () => {
     const engine = Modem.engine();
     engine.load({ live: {}, lock: [], override: false, a: { "chan.esn0Db": 9 }, goal: null });
