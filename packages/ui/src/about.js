@@ -26,7 +26,8 @@ export function aboutDialog(name = document.title) {
     const d = document.createElement("dialog");
     d.id = "about-dialog"; d.setAttribute("aria-labelledby", "about-title");
     const title = element("h2", `${name} ${LEGAL.version}`); title.id = "about-title";
-    const close = document.createElement("form"); close.method = "dialog"; close.append(element("button", "Close"));
+    const close = document.createElement("form"); close.method = "dialog"; const shut = element("button", "Close"); shut.autofocus = true;     // not the first link
+    close.append(shut);
     d.append(title,
         element("p", "A training tool for radio-frequency systems. Its models are simplified: do not use it to design or operate real equipment."),
         element("p", "Copyright (C) 2026 Anonoei"),
