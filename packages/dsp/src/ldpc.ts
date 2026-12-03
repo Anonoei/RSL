@@ -12,6 +12,8 @@ export interface LdpcResult {
     /** every parity check holds */
     ok: boolean;
     iterations: number;
+    /** parity checks failing before the first iteration and after each one */
+    unsatisfied: number[];
 }
 
 const GROUP = 360;
@@ -78,13 +80,25 @@ export class IraLdpc {
     }
 
     /** normalized min-sum; `llr` is log P(0)/P(1) of each code bit (negative for a 1) */
+    private unsatisfied(total: Float32Array): number {
+        let failing = 0;
+        for (let c = 0; c < this.parity; c++) {
+            let odd = 0;
+            for (let x = this.cnPtr[c]!; x < this.cnPtr[c + 1]!; x++) if (total[this.cnVar[x]!]! < 0) odd ^= 1;
+            failing += odd;
+        }
+        return failing;
+    }
+
     decode(llr: ArrayLike<number>, maxIter = 50, alpha = 0.8): LdpcResult {
         const n = this.n, E = this.cnVar.length, v2c = new Float32Array(E), c2v = new Float32Array(E), total = new Float32Array(n), bits = new Uint8Array(n);
         for (let x = 0; x < E; x++) v2c[x] = llr[this.cnVar[x]!]!;
         for (let v = 0; v < n; v++) total[v] = llr[v]!;
         let it = 0;
         const decide = () => { for (let v = 0; v < n; v++) bits[v] = total[v]! < 0 ? 1 : 0; return this.syndromeZero(bits); };
-        if (decide()) return { bits, ok: true, iterations: 0 };
+        // parity checks still failing before the first iteration and after each one
+        const unsatisfied: number[] = [this.unsatisfied(total)];
+        if (decide()) return { bits, ok: true, iterations: 0, unsatisfied };
         for (it = 1; it <= maxIter; it++) {
             for (let c = 0; c < this.parity; c++) {
                 const a = this.cnPtr[c]!, b = this.cnPtr[c + 1]!;
@@ -105,8 +119,10 @@ export class IraLdpc {
                 total[v] = t;
                 for (let p = this.vnPtr[v]!; p < this.vnPtr[v + 1]!; p++) v2c[this.vnEdge[p]!] = t - c2v[this.vnEdge[p]!]!;
             }
-            if (decide()) return { bits, ok: true, iterations: it };
+            const done = decide();
+            unsatisfied.push(done ? 0 : this.unsatisfied(total));
+            if (done) return { bits, ok: true, iterations: it, unsatisfied };
         }
-        return { bits, ok: false, iterations: maxIter };
+        return { bits, ok: false, iterations: maxIter, unsatisfied };
     }
 }

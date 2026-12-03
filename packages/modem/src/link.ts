@@ -38,6 +38,9 @@ export interface Decoded {
     corrected: number;
     /** the decoder knows the frame is bad (Reed-Solomon failure or CRC mismatch) */
     failed: boolean;
+    /** of an LDPC code: iterations taken, and the failing parity checks before the first and after each */
+    iterations?: number;
+    unsatisfied?: number[];
 }
 
 /**
@@ -151,12 +154,13 @@ export class LinkFormat {
     decode(llr: ArrayLike<number>): Decoded {
         const n = this.messageBits, code = this.code, rs = this.rs;
         const x = Float32Array.from(llr as ArrayLike<number>).subarray(0, this.codeBits);
-        let msg: Uint8Array, corrected = 0, failed = false;
+        let msg: Uint8Array, corrected = 0, failed = false, ldpc: { iterations: number; unsatisfied: number[] } | undefined;
         const s2 = this.s2;
         if (s2) {
             // inner LDPC (soft), then the outer BCH code on what it decided
             const inner = s2.ldpc.decode(x), outer = s2.bch.decode(inner.bits.subarray(0, s2.c.k));
             failed = !inner.ok || outer.errors < 0;
+            ldpc = { iterations: inner.iterations, unsatisfied: inner.unsatisfied };
             msg = outer.bits.subarray(0, s2.c.kbch);
             const again = this.encodeMessage(msg);
             for (let i = 0; i < x.length; i++) if (x[i] !== 0 && (x[i]! < 0 ? 1 : 0) !== again[i]) corrected++;
@@ -184,6 +188,6 @@ export class LinkFormat {
             for (let i = 0; i < 16; i++) sent = (sent << 1) | msg[this.infoBits + i]!;
             failed ||= sent !== C.crc16(bits);
         }
-        return { bits, corrected, failed };
+        return { bits, corrected, failed, ...ldpc };
     }
 }

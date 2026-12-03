@@ -94,7 +94,9 @@ export class PulseShaper extends Stage {
         const gain = Math.sqrt(power * sps / energy(this.fir!.taps));
         const y = this.fir!.process(dsp.upsample(f.data, sps)).mul(gain);
         const rate = f.meta.Fs, carriers = (f.meta.carriers ?? []).map(c => ({ ...c }));
-        return this.out.complex(y.data, f.meta, "baseband", rate * sps, { sps, symbolRate: rate, fc: this.num("fc"), carriers,
+        // linear phase: the filter holds the signal back by half its length
+        const delay = f.meta.delay + (this.fir!.taps.length - 1) / 2 / (rate * sps);
+        return this.out.complex(y.data, f.meta, "baseband", rate * sps, { sps, symbolRate: rate, fc: this.num("fc"), carriers, delay,
             tags: { ...f.meta.tags, nominalPowerW: power } });
     }
     describe(): Description {

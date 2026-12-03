@@ -41,13 +41,19 @@ export class Encoder extends FrameStage {
     }
 }
 
+export interface LastFrame {
+    llr: Float32Array; bits: Uint8Array; code: string; messageBits: number; crc: boolean; unsatisfied?: number[] | undefined;
+}
+
 export class Decoder extends FrameStage {
     static override accepts: Domain[] = ["soft", "bits"];
     static override params: ParamSpec[] = [{ name: "soft", level: "basic" as const, label: "Use soft decisions", type: "bool", default: true }];
     /** totals since the last reset */
     stats = { frames: 0, corrected: 0, failed: 0 };
     readonly trace = new Trace();
-    override reset() { super.reset(); this.stats = { frames: 0, corrected: 0, failed: 0 }; this.trace.clear(); }
+    /** the newest frame as it came in and went out, for the views of how it was decoded */
+    last: LastFrame | null = null;
+    override reset() { super.reset(); this.stats = { frames: 0, corrected: 0, failed: 0 }; this.trace.clear(); this.last = null; }
     process1(f: Frame) {
         const L = this.link, hard = f.meta.domain === "bits";
         const llr = hard ? dsp.coding.toSoft(f.data.data)
@@ -56,6 +62,8 @@ export class Decoder extends FrameStage {
             const r = L.decode(x);
             this.stats.frames++; this.stats.corrected += r.corrected; this.stats.failed += r.failed ? 1 : 0;
             this.trace.push("corrected", r.corrected);
+            if (r.iterations !== undefined) this.trace.push("iterations", r.iterations);
+            this.last = { llr: Float32Array.from(x), bits: r.bits, code: L.code, messageBits: L.messageBits, crc: L.messageBits > L.infoBits, unsatisfied: r.unsatisfied };
             return r.bits;
         });
         return this.out.bits(y, f.meta, f.meta.Fs * L.infoBits / L.channelBits);

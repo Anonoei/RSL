@@ -95,6 +95,8 @@ const PLOT_LEVELS: Record<string, Level> = { eye: "advanced", llr: "advanced", w
     "eye q": "advanced", ccdf: "advanced", levels: "advanced", amam: "advanced", ampm: "advanced",
     bitspec: "advanced", runs: "advanced", acf: "expert", "block error ratio": "advanced", corrected: "advanced",
     "gain (dB)": "advanced", "estimate (Hz)": "advanced", "sampling offset (samples)": "advanced", "samples per symbol": "advanced",
+    delay: "advanced", split: "advanced", path: "advanced", "latency (ms)": "advanced", "loss (%)": "advanced",
+    "ldpc iterations": "advanced", "ldpc convergence": "expert", survivors: "expert", "crc steps": "expert", "link phase noise": "expert",
     "phase (deg)": "expert", "frequency (Hz)": "advanced", "phase error (deg)": "advanced", "equalizer error": "advanced" };
 const READING_LEVELS: Record<string, Level> = {
     papr: "advanced", rate: "advanced", center: "advanced", badFrames: "advanced", lost: "advanced", lockups: "advanced", noiseTemp: "expert",

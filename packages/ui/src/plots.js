@@ -295,11 +295,22 @@ const draw = {
         }
         if (pin) for (const s of pin.segments) line(ctx, f, x(s), s.dbmPerHz, pinned(), 1.4);
         if (view.held) for (const s of view.held.max) line(ctx, f, x(s), s.dbmPerHz, css("--bad", "#e05555"), 1);
-        ctx.globalAlpha = view.held ? 0.4 : 1;
+        // what the trace is made of {name, freq, dbmPerHz}, under it
+        const partColors = [css("--fg", "#d8dee9"), css("--bad", "#e05555"), css("--dim", "#8b95a5")];
+        (view.parts || []).forEach((p, k) => line(ctx, f, x(p), p.dbmPerHz, partColors[k % 3], 1.2));
+        // frequencies of interest {hz, label}: a dashed line, named along the bottom
+        for (const l of view.lines || []) {
+            const px = f.X(X(l.hz));
+            if (px < f.m.l || px > f.m.l + f.pw) continue;
+            ctx.strokeStyle = css("--dim", "#8b95a5"); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(px, f.m.t); ctx.lineTo(px, f.m.t + f.ph); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = view.held ? 0.4 : view.parts ? 0.55 : 1;
         for (const s of segs) line(ctx, f, x(s), s.dbmPerHz, live(), 1.4);
         ctx.globalAlpha = 1;
         if (view.held) for (const s of view.held.mean) line(ctx, f, x(s), s.dbmPerHz, css("--fg", "#d8dee9"), 1.2);
         if (view.held) legend(ctx, f, [[`largest of ${view.held.count}`, css("--bad", "#e05555")], ["mean", css("--fg", "#d8dee9")], ["now", live()]]);
+        else if (view.parts) legend(ctx, f, [["total", live()], ...view.parts.map((p, k) => [p.name, partColors[k % 3]])]);
         else if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
         // markers read the mean while holding, or else the trace; the second one also against the first
         const shown = view.held ? view.held.mean : segs;
@@ -315,6 +326,8 @@ const draw = {
         // each marker carries its number; the readings are listed in a corner, where two cannot cover each other
         const readings = marks.map((m, k) => `${k + 1}: ${X(m.hz).toFixed(3)} ${unit[1]}, ${m.level.toFixed(1)}`);
         if (marks.length === 2) readings.push(`2 - 1: ${((marks[1].hz - marks[0].hz) / unit[0]).toFixed(3)} ${unit[1]}, ${(marks[1].level - marks[0].level).toFixed(1)} dB`);
+        ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+        (view.lines || []).forEach((l, k) => write(l.label, f.m.l + 6, f.m.t + f.ph - 18 - 14 * k));
         marks.forEach((m, k) => {
             const px = f.X(X(m.hz)), py = f.Y(m.level);
             ctx.fillStyle = css("--fg", "#d8dee9"); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 4, py - 7); ctx.lineTo(px + 4, py - 7); ctx.fill();

@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Anonoei
 /** Plot data for what a node puts out, in the shapes that `rsl.ui.plots.view` draws. Plain arrays, no drawing. */
 import type { UnitReference, UnitState } from "@rsl/block";
-import { Probe } from "@rsl/block";
+import { Probe, iqCoefficients, psdSpectrum } from "@rsl/block";
 import { metrics, welch } from "@rsl/dsp";
 import { ndarray } from "@rsl/ndarray";
-import { Equalizer } from "@rsl/modem";
+import { Equalizer, Decoder, CarrierRecovery, decoderViews, phaseSpectrum } from "@rsl/modem";
 import type { Built } from "./doc";
 import { inputsOf, ioOf, referenceStatus } from "./doc";
 import { typeOf } from "./registry";
@@ -28,7 +28,10 @@ const prefixed = (prefix: string, v: View[]): View[] => v.map(x => ({ ...x, id: 
 export function nodeViews(built: Built, id: string, prefix = "out", opts: Options = {}): View[] {
     const own = allViews(built, id, prefix, opts);
     // (a block with no output, such as the error counter, still has its histories)
-    const more = prefixed(prefix, [...traceViews(built.blocks.get(id)), ...(own.length ? [...amplifierViews(built, id), ...levelViews(built, id, opts)] : [])]);
+    const block = built.blocks.get(id);
+    const more = prefixed(prefix, [...traceViews(block), ...internalViews(built, block),
+        ...(own.length ? [...amplifierViews(built, id), ...levelViews(built, id, opts), ...delayViews(built, id), ...splitViews(built, id), ...pathViews(built, id, opts)] : [])]);
+    if (own.length) markIq(built, id, own, `${prefix}:spectrum`, opts);
     return visible([...own, ...more], prefix, opts, opts.owner ?? id, v => `out.${v}`);
 }
 
@@ -60,17 +63,98 @@ export function inputViews(built: Built, id: string, opts: Options = {}): { from
         views: visible(allViews(built, e.from, `in${i}`, opts), `in${i}`, opts, id, v => `in.${v}`) }));
 }
 
+/** the blocks on the way to this one, first inputs followed back */
+function pathTo(built: Built, id: string): { id: string; label: string }[] {
+    const path: string[] = [];
+    for (let at: string | undefined = id; at && !path.includes(at); at = inputsOf(built.doc, at)[0]?.from) path.unshift(at);
+    return path.map(node => ({ id: node, label: built.doc.nodes.find(n => n.id === node)?.label ?? node }));
+}
+
+/** the delay the signal has gathered after each block: filters and propagation */
+function delayViews(built: Built, id: string): View[] {
+    if (!built.probes.get(id)?.meta?.delay) return [];
+    const rows = pathTo(built, id).flatMap(n => {
+        const m = built.probes.get(n.id)?.meta;
+        return m ? [{ label: n.label, value: m.delay * 1e6 }] : [];
+    });
+    return rows.length < 2 ? [] : [{ id: "delay", type: "levels", title: "Delay through the chain: filters and propagation", unit: "us", rows }];
+}
+
+/** the spectrum worked out from the blocks' responses, taken apart into signal, noise and distortion */
+function splitViews(built: Built, id: string): View[] {
+    const m = built.probes.get(id)?.meta;
+    if (!m || (m.domain !== "baseband" && m.domain !== "real-if")) return [];
+    let band;
+    try { band = built.graph.spectrum(512).get(id)?.[0]; } catch { return []; }   // a block without a spectrum model
+    if (!band) return [];
+    const none = new Float64Array(band.signal.length), total = psdSpectrum([band])[0]!;
+    const top = total.dbmPerHz.reduce((a, v) => Math.max(a, v), -Infinity);
+    if (!Number.isFinite(top)) return [];
+    const parts = (["signal", "distortion", "noise"] as const).flatMap(name => {
+        const only = psdSpectrum([{ ...band, signal: none, distortion: none, noise: none, [name]: band[name] }])[0]!;
+        return band[name].some(v => v > 0) ? [{ name, freq: only.freq, dbmPerHz: only.dbmPerHz.map(v => Math.max(v, top - 200)) }] : [];
+    });
+    return [{ id: "split", type: "spectrum", title: "Signal, distortion and noise (computed spectrum)", segments: [total], parts }];
+}
+
+/** a terrain path seen from the side: the line of sight, the obstacle and the first Fresnel zone */
+function pathViews(built: Built, id: string, opts: Viewer): View[] {
+    const b = built.blocks.get(id) as unknown as { params?: Record<string, number | string> } | undefined;
+    const p = b?.params, fc = Math.abs(built.probes.get(id)?.meta?.fc ?? 0);
+    if (built.doc.nodes.find(n => n.id === id)?.type !== "TerrainPath" || !p || p.model !== "knife-edge" || !fc) return [];
+    // the picture shows the geometry, so it needs the right to see it
+    if (opts.sees && !["distanceM", "obstacleHeightM", "obstacleDistanceM"].every(n => opts.sees!(`${id}/setting/${n}`))) return [];
+    const d = Number(p.distanceM), d1 = Number(p.obstacleDistanceM), tx = Number(p.txHeightM), rx = Number(p.rxHeightM), h = Number(p.obstacleHeightM);
+    if (!(d1 > 0 && d1 < d)) return [];
+    const sight = (at: number) => tx + (rx - tx) * at / d, wavelength = 299792458 / fc, top = sight(d1) + h;
+    const x = Array.from({ length: 101 }, (_, i) => i * d / 100), km = x.map(v => v / 1000);
+    const edge = x.map(at => sight(at) - Math.sqrt(wavelength * at * (d - at) / d));
+    return [{ id: "path", type: "line", title: "Path from the side: line of sight, first Fresnel zone and obstacle", xlabel: "km", ylabel: "m",
+        series: [{ name: "line of sight", x: km, y: x.map(sight) }, { name: "Fresnel zone, lower edge", x: km, y: edge },
+            { name: "obstacle", x: [d1 / 1000, d1 / 1000], y: [Math.min(0, top), top], reference: true }] }];
+}
+
+/** names the I/Q flaws a block adds on its spectrum: the carrier leaking through and the image */
+function markIq(built: Built, id: string, views: View[], spectrum: string, opts: Viewer) {
+    const view = views.find(v => v.id === spectrum), b = built.blocks.get(id) as unknown as { params?: Record<string, number> } | undefined;
+    const p = b?.params, m = built.probes.get(id)?.meta;
+    if (!view || !p || !m) return;
+    const seen = (name: string) => !opts.sees || opts.sees(`${id}/setting/${name}`);
+    const lines: { hz: number; label: string }[] = [], leak = p.loLeakDbm ?? p.dcDbm;
+    if (leak !== undefined && leak > -200 && seen(p.loLeakDbm !== undefined ? "loLeakDbm" : "dcDbm")) lines.push({ hz: m.fc, label: `carrier leak: ${leak} dBm` });
+    const gain = p.iqGainDb ?? 0, phase = p.iqPhaseDeg ?? 0;
+    if ((gain || phase) && seen("iqGainDb") && seen("iqPhaseDeg")) {
+        const { mu, nu } = iqCoefficients(gain, phase);
+        lines.push({ hz: m.fc, label: `I/Q image: mirrored about the carrier, ${db((nu[0] ** 2 + nu[1] ** 2) / (mu[0] ** 2 + mu[1] ** 2)).toFixed(1)} dB` });
+    }
+    if (lines.length) view.lines = lines;
+}
+
+/** how a decoder or a carrier loop worked inside */
+function internalViews(built: Built, block: unknown): View[] {
+    if (block instanceof Decoder) return decoderViews(block) as View[];
+    if (block instanceof CarrierRecovery) {
+        const rate = symbolRateOf(built), v = rate ? phaseSpectrum(block, rate) : null;
+        return v ? [v as View] : [];
+    }
+    return [];
+}
+
+/** the symbol rate of the graph's signal, from whatever probe knows it */
+function symbolRateOf(built: Built): number {
+    for (const p of built.probes.values()) if (p.meta?.symbolRate) return p.meta.symbolRate;
+    return 0;
+}
+
 /** the power after each block on the way to this one (first inputs followed back); needs two blocks with a power */
 function levelViews(built: Built, id: string, opts: Viewer): View[] {
     // only a block that has a power of its own: bits further on have none
     if (!powerOf(built, id)) return [];
-    const path: string[] = [];
-    for (let at: string | undefined = id; at && !path.includes(at); at = inputsOf(built.doc, at)[0]?.from) path.unshift(at);
     const rows: { label: string; value: number }[] = [];
-    for (const node of path) {
+    for (const { id: node, label } of pathTo(built, id)) {
         // a block whose power the viewer may not read is left out
         const w = !opts.sees || opts.sees(`${node}/reading/power`) ? powerOf(built, node) : null;
-        if (w && w.watts > 0) rows.push({ label: built.doc.nodes.find(n => n.id === node)?.label ?? node, value: w.dbm });
+        if (w && w.watts > 0) rows.push({ label, value: w.dbm });
     }
     return rows.length < 2 ? [] : [{ id: "levels", type: "levels", title: "Level diagram: power after each block", unit: "dBm", rows }];
 }
@@ -192,6 +276,8 @@ const TRACES: Record<string, [title: string, xlabel: string, ylabel: string]> = 
     "equalizer error": ["Equalizer error as it adapts", "symbol", "error"],
     "corrected": ["Errors the decoder corrected in each frame", "frame", "corrections"],
     "block error ratio": ["Error ratio of each frame", "frame", "BER"],
+    "latency (ms)": ["Latency of each packet received", "packet", "ms"],
+    "loss (%)": ["Packet loss so far, against time", "update", "%"],
 };
 function traceViews(block: unknown): View[] {
     const trace = (block as { trace?: { names?: string[]; get(name: string): Float64Array; start(name: string): number } } | undefined)?.trace;

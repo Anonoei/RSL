@@ -9,6 +9,7 @@
 import { Source, Block, Description, Frame, Scene, ParamSpec, makeMeta, withMeta } from "@rsl/block";
 import * as dsp from "@rsl/dsp";
 import { ndarray, dt } from "@rsl/ndarray";
+import { Trace } from "./util";
 
 const H = dsp.hdlc;
 const F = dsp.framing;
@@ -145,8 +146,11 @@ export class Deframer extends Block {
     private latencies = 0;
     private pos = 0;
     stats = { good: 0, corrupt: 0, lost: 0, sent: 0, latencyS: 0, maxLatencyS: 0, rejected: 0, undetected: 0, aborts: 0, seen: 0 };
+    /** latency of each frame received, and the share lost so far */
+    readonly trace = new Trace();
     reset() { this.sentBits = 0; this.pos = 0; this.deKey = ""; this.clearStats(); }
     clearStats() {
+        this.trace.clear();
         this.stats = { good: 0, corrupt: 0, lost: 0, sent: 0, latencyS: 0, maxLatencyS: 0, rejected: 0, undetected: 0, aborts: 0, seen: 0 };
         this.latencies = 0; this.maxSeq = -1; this.firstSeq = null;
     }
@@ -184,6 +188,7 @@ export class Deframer extends Block {
                 const latency = Math.max(0, tNow - sentAt + (rx.meta.delay - this.txDelay));
                 this.latencies++;
                 this.stats.latencyS += (latency - this.stats.latencyS) / this.latencies;
+                this.trace.push("latency (ms)", latency * 1e3);
                 this.stats.maxLatencyS = Math.max(this.stats.maxLatencyS, latency);
             }
             for (let k = 16; k < f.info.length; k++) out.push(f.info[k]!);
@@ -191,6 +196,7 @@ export class Deframer extends Block {
         this.stats.aborts = this.parser.aborts;
         this.stats.sent = this.sentBits ? this.layout.sentBy(this.sentBits) : 0;
         this.stats.lost = this.firstSeq === null ? 0 : Math.max(0, this.maxSeq - this.firstSeq + 1 - this.stats.good - this.stats.rejected);
+        if (this.firstSeq !== null) this.trace.push("loss (%)", 100 * this.lossRatio);
         if (!out.length) return [];
         const data = ndarray._raw(dt.ui8, [out.length]);
         data.data.set(out);

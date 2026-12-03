@@ -51,3 +51,15 @@ test("teaching: each stage gives its views once the link has run", () => {
     const mid = s.x.indexOf(0);
     assert.ok(s.y[mid - 1] < 0 && s.y[mid + 1] > 0, `${[...s.y]}`);
 });
+
+test("teaching: the decoder shows its survivors and CRC, and the modulator names its I/Q flaws", () => {
+    const m = Modem.create({ "link.code": "conv 1/2", "link.crc": true, "chan.esn0Db": 14, "mod.loLeakDbm": -20 });
+    m.run(32);
+    const views = (stage) => new Map(m.views(stage, { sees: () => true }).map((v) => [v.id, v]));
+    const paths = views("decoder").get("survivors").series;
+    assert.equal(paths.length, 64);
+    assert.equal(new Set(paths.map((p) => p.y[0])).size, 1);
+    assert.ok(views("decoder").has("crc steps"));
+    assert.match(views("mod").get("spectrum").lines[0].label, /carrier leak/);
+    assert.ok(views("mf").has("mf steps") && views("mf").has("delay") && views("carrier").has("evm symbols"));
+});

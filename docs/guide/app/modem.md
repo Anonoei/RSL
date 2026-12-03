@@ -38,6 +38,13 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Persistence and MER over time | at carrier recovery: where thousands of symbols fell, and how the modulation error ratio changes, which shows bursts of noise |
 | Sync word fit | at frame sync: how well the sync word fits at each position. One tall peak each frame |
 | Error timeline and bursts | at bit errors: where the wrong bits are and how long the bursts are, which is what interleaving is chosen against |
+| Delay through the chain | at the matched filter: how late the signal is after each stage, from filters and the path |
+| Matched filter at one instant | at Expert, at the matched filter: each input sample times its tap. Their sum is one output value |
+| EVM of each symbol | at carrier recovery: how far each symbol fell from its point, one after another |
+| Phase noise of the link | at Expert, at carrier recovery: the spectrum of the phase the loop applies, without the frequency offset |
+| LDPC iterations and convergence | at the decoder, with a DVB-S2 code: how many iterations each frame took, and at Expert the parity checks still failing after each one |
+| Viterbi survivors | at Expert, at the decoder, with a convolutional code: the best path into each state. Further back they merge, which is why the decoder can decide |
+| CRC register | at Expert, at the decoder, with the CRC on: the register as each bit goes in |
 | Scrambling bit by bit | at the scrambler: the data, the sequence it is combined with and what is sent |
 | Two tones | at the amplifier: what two equal tones would give, and their third-order products, against input power. The products rise three times as fast |
 | Frequency plan | at the converters, amplifier and channel, where the chain converts the signal: where it sits after each stage |
@@ -105,7 +112,8 @@ values are illustrative.
 ### Oscillator and I/Q faults
 Each of the four units also has its own oscillator settings, all off to begin with: a frequency error and drift, phase
 noise (a PLL synthesizer or a noisier free-running DRO), and a spur at an offset and level you choose. The modulator and
-demodulator add I/Q gain and phase imbalance, and a carrier leak or DC offset in dBm (-200 means none).
+demodulator add I/Q gain and phase imbalance, and a carrier leak or DC offset in dBm (-200 means none). Where the true
+values are shown, the spectrum of that unit names the leak and says how far below the signal its image is.
 
 A receiver that has settled does not look for a new frequency by itself: with **Frequency acquisition** on, switch it off
 and on (or turn on **Re-estimate every window**) after an offset jumps.

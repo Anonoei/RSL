@@ -11,6 +11,7 @@ export { RxAgc, MatchedFilter, FrequencyAcquisition, TimingRecovery, CarrierReco
 export { FrameSync, Demapper } from "./demod";
 export { BerMeter } from "./meter";
 export { Trace } from "./util";
+export { decoderViews, phaseSpectrum } from "./views";
 export { Pacer } from "./pacer";
 export { PacketSource, PacketMeter, packetBits } from "./packets";
 export { Encapsulator, Deframer, frameBits } from "./encapsulation";

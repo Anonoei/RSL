@@ -96,6 +96,28 @@ export function convEncode(bits: ArrayLike<number>, rate: ConvRate = "1/2"): Uin
 }
 /** Viterbi decoding of one terminated frame of `n` message bits. Pass `toSoft(bits)` for hard-decision decoding. */
 export function viterbiDecode(llr: ArrayLike<number>, n: number, rate: ConvRate = "1/2"): Uint8Array {
+    const { choice, steps } = trellis(llr, n, rate), out = new Uint8Array(n);
+    let s = 0;                                            // the tail ends the path in state 0
+    for (let i = steps - 1; i >= 0; i--) {
+        if (i < n) out[i] = s >> (K - 2);
+        s = ((s << 1) & (STATES - 1)) | choice[i * STATES + s]!;
+    }
+    return out;
+}
+/**
+ * The survivor paths of the decoder after `depth` steps of a frame: for every state it could be in then, the states of
+ * the best path that leads there, from step 0 to step `depth`. Further back, the paths have merged into one.
+ */
+export function viterbiSurvivors(llr: ArrayLike<number>, n: number, rate: ConvRate = "1/2", depth = 48): Uint8Array[] {
+    const { choice, steps } = trellis(llr, n, rate), d = Math.min(depth, steps);
+    return Array.from({ length: STATES }, (_, end) => {
+        const path = new Uint8Array(d + 1);
+        let s = path[d] = end;
+        for (let i = d - 1; i >= 0; i--) s = path[i] = ((s << 1) & (STATES - 1)) | choice[i * STATES + s]!;
+        return path;
+    });
+}
+function trellis(llr: ArrayLike<number>, n: number, rate: ConvRate) {
     const p = PUNCTURE[rate], period = p[0].length, steps = n + K - 1;
     if (llr.length < convLength(n, rate)) throw new Error("viterbiDecode: not enough input");
     let metric = new Float64Array(STATES).fill(-Infinity), next = new Float64Array(STATES);
@@ -114,13 +136,7 @@ export function viterbiDecode(llr: ArrayLike<number>, n: number, rate: ConvRate 
         }
         [metric, next] = [next, metric];
     }
-    const out = new Uint8Array(n);
-    let s = 0;                                            // the tail ends the path in state 0
-    for (let i = steps - 1; i >= 0; i--) {
-        if (i < n) out[i] = s >> (K - 2);
-        s = ((s << 1) & (STATES - 1)) | choice[i * STATES + s]!;
-    }
-    return out;
+    return { choice, steps };
 }
 
 // ---- Reed-Solomon over GF(256) --------------------------------------------

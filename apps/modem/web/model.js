@@ -50,8 +50,8 @@
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
         ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "eye q", "ccdf", "persistence", "mer history", "sync peak", "error timeline", "bursts", "two tone", "frequency plan", "phase noise", "scrambling", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
-            "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
-        ...expert(["acf", "carrier phase", "eq delay", "timing s-curve", "phase s-curve"]),
+            "delay", "ldpc iterations", "evm symbols", "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
+        ...expert(["acf", "carrier phase", "eq delay", "timing s-curve", "phase s-curve", "ldpc convergence", "survivors", "crc steps", "link phase noise", "mf steps"]),
     };
     const READING_LEVELS = {
         ...advanced(["badFrames", "lost", "syncLosses", "repairs", "knownBad", "frequency", "phase", "clock", "phaseError", "timing",
@@ -467,6 +467,58 @@
             return out;
         }
 
+        /** names the I/Q flaws of the modulator or demodulator on its spectrum */
+        function markIq(view, unit) {
+            if (!showTruth || view?.type !== "spectrum") return;
+            const fc = probes[unit].meta.fc ?? 0, lines = [], leak = values[unit === "mod" ? "mod.loLeakDbm" : "demod.dcDbm"];
+            const gain = values[`${unit}.iqGainDb`], phase = values[`${unit}.iqPhaseDeg`];
+            if (leak > -200) lines.push({ hz: fc, label: `carrier leak: ${leak} dBm` });
+            if (gain || phase) {
+                const { mu, nu } = block.iqCoefficients(gain, phase);
+                const image = 10 * Math.log10((nu[0] ** 2 + nu[1] ** 2) / (mu[0] ** 2 + mu[1] ** 2));
+                lines.push({ hz: fc, label: `I/Q image: mirrored about the carrier, ${image.toFixed(1)} dB` });
+            }
+            if (lines.length) view.lines = lines;
+        }
+
+        /** the delay the signal has gathered after each stage */
+        function delayView() {
+            // in the order the signal takes, which is not always the order the page lists the stages in
+            const named = new Map(stages.filter(s => !["reference", "txpath"].includes(s.id)).map(s => [s.node, s.label]));
+            const rows = Object.keys(blocks).filter(id => named.has(id) && has(id) && ["baseband", "real-if"].includes(probes[id].meta?.domain))
+                .map(id => ({ label: named.get(id), value: probes[id].meta.delay * 1e6 }));
+            return { id: "delay", type: "levels", title: "Delay through the chain: filters and propagation", unit: "us", rows };
+        }
+
+        /** the matched filter at one sampling instant: each input sample times its tap, and the sum */
+        function filterStep(sps) {
+            const taps = Array.from(blocks.shp.taps()), n = taps.length, x = newest("agc", 40 * sps + n), count = x.length / 2 - n;
+            const at = (k) => taps.reduce((a, t, j) => a + t * x[2 * (k + j)], 0);
+            // of the instants one symbol apart, the phase where the output is strongest
+            let phase = 0, best = -1;
+            for (let p = 0; p < sps; p++) {
+                let e = 0;
+                for (let k = p; k < count; k += sps) e += at(k) ** 2;
+                if (e > best) { best = e; phase = p; }
+            }
+            const k = phase + sps * Math.floor((count - 1 - phase) / sps), t = taps.map((_, j) => (j - (n - 1) / 2) / sps), peak = Math.max(...taps);
+            const input = taps.map((_, j) => x[2 * (k + j)]);
+            return { id: "mf steps", type: "line", title: `Matched filter at one instant: input times taps, summed = ${at(k).toFixed(2)}`, xlabel: "symbols from the instant", ylabel: "I",
+                series: [{ name: "input", x: t, y: input }, { name: "taps (scaled)", x: t, y: taps.map(v => v / peak) },
+                    { name: "product", x: t, y: input.map((v, j) => v * taps[j] / peak) }] };
+        }
+
+        /** how far each symbol fell from the nearest point of the constellation */
+        function evmSymbols(symbols, points) {
+            const n = Math.min(600, symbols.length / 2), from = symbols.length / 2 - n, x = [], y = [];
+            for (let k = 0; k < n; k++) {
+                let d = Infinity;
+                for (let c = 0; c < points.length; c += 2) d = Math.min(d, (symbols[2 * (from + k)] - points[c]) ** 2 + (symbols[2 * (from + k) + 1] - points[c + 1]) ** 2);
+                x.push(k); y.push(100 * Math.sqrt(d));
+            }
+            return { id: "evm symbols", type: "line", title: "EVM of each symbol (distance to the nearest point)", xlabel: "symbol", ylabel: "%", series: [{ x, y }] };
+        }
+
         /** what the equalizer has adapted to: its taps, and what the feed-forward ones do across the band */
         function equalizerViews() {
             const eq = blocks.eq, h = eq.response();
@@ -498,10 +550,11 @@
                 if (w) out.push(T.transitions(w, sps, points));
             }
             if (stageId === "mf" && wave("mf")) out.push(T.transitions(wave("mf"), sps, points));
+            if (stageId === "mf" && has("agc") && has("shp") && probes.agc.count >= 100 * sps) out.push(filterStep(sps), delayView());
             if (stageId === "timing" && wave("mf")) out.push(T.timingCurve(wave("mf"), sps));
             const s = ["carrier", "demapper"].includes(stageId) && symbols("car");
             if (s) out.push(T.decisions(s, points), T.noiseHistogram(s, points));
-            if (s && stageId === "carrier") out.push(T.phaseCurve(s, points));
+            if (s && stageId === "carrier") out.push(T.phaseCurve(s, points), evmSymbols(s, points));
             if (stageId === "pa" && has("pa")) {
                 const curve = blocks.pa.curve();
                 out.push(T.twoTone(curve, PA_REF_DBM - 25, PA_REF_DBM + 9, PA_REF_DBM - values["pa.ibo"]));
@@ -543,8 +596,13 @@
             if (new Set(points.map((v) => Math.abs(v).toFixed(6))).size !== 1) return "";
             const v = traces.flatMap((t) => [t.i[0], t.i[sps]]), up = v.filter((a) => a > 0), down = v.filter((a) => a < 0);
             if (!up.length || !down.length) return "";
-            const mean = v.reduce((a, b) => a + Math.abs(b), 0) / v.length;
-            return `, ${Math.round(100 * (Math.min(...up) - Math.max(...down)) / (2 * mean))} % open`;
+            const mean = v.reduce((a, b) => a + Math.abs(b), 0) / v.length, height = (Math.min(...up) - Math.max(...down)) / (2 * mean);
+            // the width: how far either side of the middle instant the traces keep to their side
+            const keeps = (k) => traces.every((t) => (t.i[sps + k] > 0) === (t.i[sps] > 0));
+            let early = 0, late = 0;
+            while (early < sps / 2 && keeps(-early - 1)) early++;
+            while (late < sps / 2 && keeps(late + 1)) late++;
+            return `, ${Math.round(100 * height)} % open` + (height > 0 ? `, ${Math.min(100, Math.round(100 * (early + late) / sps))} % of a symbol wide` : "");
         }
 
         function traceViews(node) {
@@ -771,6 +829,12 @@
                 : waveViews(node, stage.label, opts);
             if (stageId === "pa") out.splice(1, 0, ...paViews());
             if (node === "eq") out.push(...equalizerViews());
+            if (node === "mod" || node === "demod") markIq(out[0], node);
+            if (node === "dec") out.push(...modem.decoderViews(blocks.dec));
+            if (stageId === "carrier") {
+                const noise = modem.phaseSpectrum(blocks.car, symbolRate());
+                if (noise) out.push(noise);
+            }
             return out.concat(teachingViews(stageId), traceViews(node));
         }
 

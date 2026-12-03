@@ -55,6 +55,12 @@ usually starts at Basic.
   autocorrelation), which show whether the bits look random; and a receiver block, the error counter or a decoder has
   the history of what it has been doing: loop estimates and errors, gain, and errors in each frame. Constellations of
   symbols show the ideal points when the graph uses the link format.
+- From Advanced there are also: the **delay** after each block (filters and propagation); the computed spectrum taken
+  apart into **signal, distortion and noise**; a **terrain path** seen from the side, with its first Fresnel zone and
+  obstacle; and the **latency and loss** history of the packet meter and deframer. A mixer or modulator with I/Q flaws
+  has its carrier leak and image named on the spectrum. A decoder shows its LDPC iterations, and at Expert the parity
+  checks left after each one, the Viterbi survivor paths or the CRC register; carrier recovery shows, at Expert, the
+  phase noise of the link.
 - At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
   lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings

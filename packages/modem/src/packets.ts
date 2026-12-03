@@ -8,6 +8,7 @@
 import { Source, Block, Description, Frame, Scene, ParamSpec, makeMeta, withMeta } from "@rsl/block";
 import * as dsp from "@rsl/dsp";
 import { ndarray, dt } from "@rsl/ndarray";
+import { Trace } from "./util";
 
 /** the flag that starts every packet */
 const FLAG = [1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0];     // 0xEB90
@@ -77,8 +78,10 @@ export class PacketMeter extends Block {
     private firstSeq: number | null = null;
     private pos = 0;
     stats = { good: 0, corrupt: 0, lost: 0, sent: 0, latencyS: 0, maxLatencyS: 0 };
+    /** latency of each packet received, and the share lost so far */
+    readonly trace = new Trace();
     reset() { this.buf = []; this.sentBits = 0; this.pos = 0; this.clearStats(); }
-    clearStats() { this.stats = { good: 0, corrupt: 0, lost: 0, sent: 0, latencyS: 0, maxLatencyS: 0 }; this.latencies = 0; this.maxSeq = -1; this.firstSeq = null; }
+    clearStats() { this.stats = { good: 0, corrupt: 0, lost: 0, sent: 0, latencyS: 0, maxLatencyS: 0 }; this.latencies = 0; this.maxSeq = -1; this.firstSeq = null; this.trace.clear(); }
     private latencies = 0;
     get lossRatio() { const total = this.stats.good + this.stats.corrupt + this.stats.lost; return total ? (this.stats.corrupt + this.stats.lost) / total : NaN; }
 
@@ -103,7 +106,8 @@ export class PacketMeter extends Block {
                 this.maxSeq = Math.max(this.maxSeq, full);
                 const sentAt = (full * this.period + P) / this.fs, latency = Math.max(0, tNow - sentAt + (rx.meta.delay - this.txDelay));
                 this.stats.good++; this.latencies++;
-                this.stats.latencyS += (latency - this.stats.latencyS) / this.latencies; this.stats.maxLatencyS = Math.max(this.stats.maxLatencyS, latency);
+                this.stats.latencyS += (latency - this.stats.latencyS) / this.latencies;
+                this.trace.push("latency (ms)", latency * 1e3); this.stats.maxLatencyS = Math.max(this.stats.maxLatencyS, latency);
                 out.push(0); i += P;
             } else {
                 // damaged, if another flag follows where the next packet should start; else this was not a packet at all
@@ -115,6 +119,7 @@ export class PacketMeter extends Block {
         this.buf = buf.slice(i);
         this.stats.sent = started;
         this.stats.lost = this.firstSeq === null ? 0 : Math.max(0, this.maxSeq - this.firstSeq + 1 - this.stats.good - this.stats.corrupt);
+        if (this.firstSeq !== null) this.trace.push("loss (%)", 100 * this.lossRatio);
         if (!out.length) return [];
         const data = ndarray._raw(dt.ui8, [out.length]);
         data.data.set(out);
