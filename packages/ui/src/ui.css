@@ -108,6 +108,8 @@ summary { color: var(--accent); }
 .ctl .typed input { width: 90px; background: var(--bg); color: var(--fg); border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; font: inherit; text-align: right; }
 dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 16px; max-width: min(440px, calc(100vw - 32px)); }
 dialog::backdrop { background: #0008; }
+#about-button { padding-inline: 8px; }
+#about-dialog a { color: var(--accent); overflow-wrap: anywhere; }
 #about-dialog { max-width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 32px); font-size: 13px; }
 #about-dialog h2 { margin: 0 0 8px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--fg); }
 #about-dialog p { margin: 0 0 8px; }

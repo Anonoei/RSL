@@ -9,14 +9,14 @@ const banner = `/*! ${pkg.name} v${pkg.version} | Copyright (C) 2026 Anonoei | $
 const css = { name: "css", generateBundle() { this.emitFile({ type: "asset", fileName: "ui.css", source: readFileSync("src/ui.css") }); } };
 
 const text = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-/** replaces src/legal.js with the version, source address and license texts the About dialog shows */
+/** replaces src/legal.js with the version, source address and third-party notices the About dialog shows */
 const legal = {
     name: "legal",
     load(id) {
         if (!id.endsWith("/src/legal.js")) return null;
-        for (const file of ["LICENSE", "THIRD-PARTY.md", "package.json"]) this.addWatchFile(new URL(`../../${file}`, import.meta.url).pathname);
+        for (const file of ["THIRD-PARTY.md", "package.json"]) this.addWatchFile(new URL(`../../${file}`, import.meta.url).pathname);
         const root = JSON.parse(text("package.json"));
-        const LEGAL = { version: pkg.version, source: root.homepage, license: text("LICENSE"), thirdParty: text("THIRD-PARTY.md") };
+        const LEGAL = { version: pkg.version, source: root.homepage, thirdParty: text("THIRD-PARTY.md") };
         return `export const LEGAL = ${JSON.stringify(LEGAL)};`;
     },
 };

@@ -11,8 +11,8 @@ import { element } from "./dom.js";
 export function header() {
     const tools = document.querySelector("header.appbar .tools");
     if (tools) {
-        const about = element("button", "About"), dialog = aboutDialog();
-        about.id = "about-button"; about.onclick = () => dialog.showModal();
+        const about = element("button", "ⓘ"), dialog = aboutDialog();
+        about.id = "about-button"; about.title = "About"; about.setAttribute("aria-label", "About"); about.onclick = () => dialog.showModal();
         tools.append(about);
     }
     const body = document.getElementById("more-body"), button = document.getElementById("more-button");

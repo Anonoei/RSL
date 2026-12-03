@@ -24,7 +24,7 @@ tests for this).
 | `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked) |
 | `npm test` | the tests, without those marked `[slow]`; needs a build |
 | `npm run test-all` | every test |
-| `npm run bundle` | the pages as single files in `bundles/` |
+| `npm run bundle` | the pages as single files in `bundles/`, minified |
 | `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson; set `CHROMIUM` if it is not found |
 | `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |
 | `npm run api` | the API reference in `docs/api/` |

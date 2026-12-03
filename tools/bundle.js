@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 // Inline every <script src> of a page into a single self-contained HTML file in bundles/, beside an index page.
+// Scripts are minified without renaming, and their comments left out.
 import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { minifySync } from "@swc/core";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pages = {
@@ -16,13 +18,16 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 // goes at the top of each bundle, since a bundle may be passed on by itself
 const NOTICE = `<!--
 ${pkg.description} (RSL) ${pkg.version}. Copyright (C) 2026 Anonoei.
-Free software under the GNU General Public License, version 3 or later, with NO WARRANTY. The license, the notices for
-third-party material and the address of the source code are shown by the About button on this page.
+Free software under the GNU General Public License, version 3 or later, with NO WARRANTY. A link to the license, the
+notices for third-party material and the address of the source code are shown by the About button on this page.
 Source code: ${pkg.homepage}
 -->`;
 
 const STYLE = /<link\b[^>]*?\brel\s*=\s*(["'])stylesheet\1[^>]*?\bhref\s*=\s*(["'])(.*?)\2[^>]*>/gi;
 const SCRIPT = /<script\b([^>]*?)\ssrc\s*=\s*(["'])(.*?)\2([^>]*)><\/script>/gi;
+
+const minify = (code) => minifySync(code, { compress: true, mangle: false, format: { comments: false }, sourceMap: false }).code
+    .replace(/<(?=\/script|!--)/gi, "<\\");       // would otherwise end or confuse the block
 
 function inline(page) {
     const html = readFileSync(resolve(root, page), "utf8");
@@ -39,7 +44,8 @@ function inline(page) {
         if (/^(?:[a-z]+:)?\/\//i.test(href)) return tag;
         return `<style>\n${read(href).replace(/<(?=\/style|!--)/gi, "<\\").trimEnd()}\n</style>`;
     });
-    const noticed = styled.replace(/^<!doctype html>/i, (doctype) => `${doctype}\n${NOTICE}`);
+    const noticed = styled.replace(/^<!doctype html>/i, (doctype) => `${doctype}\n${NOTICE}`)
+        .replace(/<script>([\s\S]*?)<\/script>/g, (tag, code) => `<script>\n${minify(code)}\n</script>`);     // the page's own
     return noticed.replace(SCRIPT, (tag, before, quote, src, after) => {
         if (/^(?:[a-z]+:)?\/\//i.test(src)) return tag;     // remote scripts stay as links
         const file = resolve(root, dirname(page), src);
@@ -49,10 +55,7 @@ function inline(page) {
             if (err.code !== "ENOENT") throw err;
             throw new Error(`${page}: missing ${relative(root, file)} (run \`npm run build\` first)`);
         }
-        code = code
-            .replace(/^\/\/# sourceMappingURL=.*$/gm, "")   // the map is not next to the bundle
-            .replace(/<(?=\/script|!--)/gi, "<\\");         // would otherwise end or confuse the block
-        return `<script${before}${after}>\n${code.trimEnd()}\n</script>`;
+        return `<script${before}${after}>\n${minify(code)}\n</script>`;
     });
 }
 

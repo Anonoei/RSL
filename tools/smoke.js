@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Anonoei
 // `npm run smoke`, after `npm run bundle`: opens each bundle on its own, from an empty folder, in a headless browser,
 // goes through every lesson or scenario at a wide and a narrow size, and reports errors, requests to the network, a
-// missing About dialog, blank plots and a page that is wider than the screen.
+// missing About dialog, blank plots, a page that is wider than the screen and a bundle that was not minified.
 // Usage: npm run smoke [-- <folder for screenshots>]
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -22,6 +22,9 @@ const problems = [];
 try {
     for (const [name, select] of Object.entries(pages)) {
         copyFileSync(join(root, "bundles", `${name}.html`), join(alone, `${name}.html`));
+        const scripts = readFileSync(join(alone, `${name}.html`), "utf8").match(/<script\b[^>]*>[\s\S]*?<\/script>/g) ?? [];
+        if (scripts.some(s => /sourceMappingURL=|SPDX-License-Identifier/.test(s)))
+            problems.push(`${name}: the bundle holds a source map or source comments`);
         const url = pathToFileURL(join(alone, `${name}.html`)).href;
         for (const [size, box] of Object.entries(sizes)) {
             const page = await browser.page(url, box);
@@ -45,7 +48,7 @@ try {
             }
             const about = await page.run(`(() => { document.getElementById("about-button")?.click(); const d = document.getElementById("about-dialog");
                 return d?.open ? d.textContent : ""; })()`);
-            if (!about.includes("GNU GENERAL PUBLIC LICENSE") || !about.includes("SGP4")) report("", "the About dialog is missing or incomplete");
+            if (!about.includes("GPL-3.0-or-later") || !about.includes("SGP4")) report("", "the About dialog is missing or incomplete");
             if (shots) await page.screenshot(join(shots, `${name}-${size}-about.png`));
             for (const e of page.errors.splice(0)) report("", e);
             console.log(`${name} (${size}): ${ids.length} opened`);

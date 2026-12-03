@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /* The About dialog: version, copyright, the warranty and license notices, and where the source is. The pages work
- * offline, so the full texts are part of the script. */
+ * offline, so the third-party notices are part of the script; the license is linked. */
 import { element } from "./dom.js";
 import { LEGAL } from "./legal.js";
 
@@ -11,6 +11,14 @@ function folded(title, text) {
     pre.tabIndex = 0;       // so that the text can be scrolled from the keyboard
     d.append(element("summary", title), pre);
     return d;
+}
+
+/** a paragraph that ends in a link, shown as its address so that it can be read offline */
+function linked(label, url) {
+    const p = element("p", `${label}: `), a = element("a", url);
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    p.append(a);
+    return p;
 }
 
 /** builds the dialog (once) and returns it; `name` is the page's name */
@@ -24,8 +32,8 @@ export function aboutDialog(name = document.title) {
         element("p", "Copyright (C) 2026 Anonoei"),
         element("p", "This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version."),
         element("p", "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details."),
-        element("p", `Source code: ${LEGAL.source} (releases also include it as an archive).`),
-        folded("License (GNU GPL, version 3)", LEGAL.license),
+        linked("License (GPL-3.0-or-later)", `${LEGAL.source}/blob/main/LICENSE`),
+        linked("Source code", LEGAL.source),
         folded("Third-party material", LEGAL.thirdParty),
         close);
     document.body.appendChild(d);
