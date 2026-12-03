@@ -3,7 +3,9 @@
 // `npm run smoke`, after `npm run bundle`: opens each bundle on its own, from an empty folder, in a headless browser,
 // goes through every lesson or scenario at a wide and a narrow size, and reports errors, requests to the network, a
 // missing About dialog, blank plots, a page that is wider than the screen and a bundle that was not minified.
-// Usage: npm run smoke [-- <folder for screenshots>]
+// On the wide screen it also opens each level and instructor mode (and each of the ACU's pages in those): for the first
+// lesson of each page, or for every lesson with --full.
+// Usage: npm run smoke [-- <folder for screenshots>] [--full]
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -13,10 +15,13 @@ import { launch } from "./browser.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pages = { modem: "lesson", acu: "lesson", sandbox: "scenario" };       // page -> the select that picks what to do
 const sizes = { wide: { width: 1400, height: 900 }, narrow: { width: 390, height: 800 } };
-/** each lesson is also opened with these, on the wide screen */
+/** lessons are also opened with these, on the wide screen */
 const variants = ["level=basic", "level=advanced", "level=expert", "instructor=1"];
 const tabs = ["setup", "antenna", "receive", "transmit"];                    // the ACU's pages
-const shots = process.argv[2] ? resolve(process.argv[2]) : null;
+const args = process.argv.slice(2);
+const full = args.includes("--full");
+const folder = args.find(a => !a.startsWith("--"));
+const shots = folder ? resolve(folder) : null;
 if (shots) mkdirSync(shots, { recursive: true });
 
 const alone = mkdtempSync(join(tmpdir(), "rsl-smoke-"));
@@ -54,7 +59,7 @@ try {
             };
             for (const id of ids) await visit(id, "", 2500);
             if (size === "wide") {
-                for (const id of ids) for (const query of variants) await visit(id, query, 1500);
+                for (const id of full ? ids : ids.slice(0, 1)) for (const query of variants) await visit(id, query, 1500);
                 if (name === "acu") for (const tab of tabs) for (const query of variants) await visit(ids[0], `tab=${tab}&${query}`, 1500);
             }
             const about = await page.run(`(() => { document.getElementById("about-button")?.click(); const d = document.getElementById("about-dialog");

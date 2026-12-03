@@ -25,7 +25,7 @@ tests for this).
 | `npm test` | the tests, without those marked `[slow]`; needs a build |
 | `npm run test-all` | every test |
 | `npm run bundle` | the pages as single files in `bundles/`, minified |
-| `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson; set `CHROMIUM` if it is not found |
+| `npm run smoke` | opens the bundles in a headless Chromium (a browser without a window) and goes through every lesson (`-- --full` also opens each one at every level and as the instructor); set `CHROMIUM` if it is not found |
 | `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |
 | `npm run api` | the API reference in `docs/api/` |
 | `npm run docs` | the documentation site in `bundles/docs/` (VitePress); needs a build |
