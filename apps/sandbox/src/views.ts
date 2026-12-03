@@ -3,9 +3,12 @@
 /** Plot data for what a node puts out, in the shapes that `rsl.ui.plots.view` draws. Plain arrays, no drawing. */
 import type { UnitReference, UnitState } from "@rsl/block";
 import { Probe } from "@rsl/block";
+import { metrics, welch } from "@rsl/dsp";
+import { ndarray } from "@rsl/ndarray";
 import { Equalizer } from "@rsl/modem";
 import type { Built } from "./doc";
 import { inputsOf, ioOf, referenceStatus } from "./doc";
+import { typeOf } from "./registry";
 import { powerOf, measure } from "./measure";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,7 +27,8 @@ const prefixed = (prefix: string, v: View[]): View[] => v.map(x => ({ ...x, id: 
 /** every view of one node's output; ids start with `prefix`, so that the views of a pinned graph can be laid over them */
 export function nodeViews(built: Built, id: string, prefix = "out", opts: Options = {}): View[] {
     const own = allViews(built, id, prefix, opts);
-    const more = own.length ? prefixed(prefix, [...amplifierViews(built, id), ...levelViews(built, id, opts)]) : [];
+    // (a block with no output, such as the error counter, still has its histories)
+    const more = prefixed(prefix, [...traceViews(built.blocks.get(id)), ...(own.length ? [...amplifierViews(built, id), ...levelViews(built, id, opts)] : [])]);
     return visible([...own, ...more], prefix, opts, opts.owner ?? id, v => `out.${v}`);
 }
 
@@ -42,7 +46,7 @@ function allViews(built: Built, id: string, prefix: string, opts: Options): View
         switch (m.domain) {
             case "bits": return prefixed(prefix, bitViews(p, title));
             case "soft": return prefixed(prefix, softViews(p, title));
-            case "symbols": return prefixed(prefix, [...symbolViews(p, title), ...equalizerViews(built.blocks.get(id))]);
+            case "symbols": return prefixed(prefix, [...symbolViews(p, title, idealPoints(built)), ...equalizerViews(built.blocks.get(id))]);
             default: return prefixed(prefix, waveViews(p, title, opts));
         }
     } catch (e) {
@@ -58,6 +62,8 @@ export function inputViews(built: Built, id: string, opts: Options = {}): { from
 
 /** the power after each block on the way to this one (first inputs followed back); needs two blocks with a power */
 function levelViews(built: Built, id: string, opts: Viewer): View[] {
+    // only a block that has a power of its own: bits further on have none
+    if (!powerOf(built, id)) return [];
     const path: string[] = [];
     for (let at: string | undefined = id; at && !path.includes(at); at = inputsOf(built.doc, at)[0]?.from) path.unshift(at);
     const rows: { label: string; value: number }[] = [];
@@ -170,10 +176,37 @@ function ccdfView(p: P): View {
         series: [{ name: "signal", x, y }, { name: "Gaussian noise", x: noise, y: noise.map(v => log(Math.exp(-(10 ** (v / 10))))) }], yRange: [-5, 1] };
 }
 
-function symbolViews(p: P, title: string): View[] {
+/** the points the link format sends, when the graph uses it */
+const idealPoints = (built: Built): number[] =>
+    built.doc.nodes.some(n => typeOf(n.type)?.usesLink) ? Array.from(built.shared.link.constellation.points) : [];
+
+/** what a block has kept of its own past: loop estimates and errors, gain, errors per frame */
+const TRACES: Record<string, [title: string, xlabel: string, ylabel: string]> = {
+    "gain (dB)": ["Gain the loop applies", "update", "dB"],
+    "estimate (Hz)": ["Coarse frequency estimate", "estimate", "Hz"],
+    "sampling offset (samples)": ["Timing offset: where the loop samples", "symbol", "samples"],
+    "samples per symbol": ["Samples per symbol the timing loop finds", "symbol", "samples"],
+    "phase (deg)": ["Carrier phase the loop applies", "symbol", "degrees"],
+    "frequency (Hz)": ["Frequency offset the carrier loop finds", "symbol", "Hz"],
+    "phase error (deg)": ["Phase error left at the carrier loop", "symbol", "degrees"],
+    "equalizer error": ["Equalizer error as it adapts", "symbol", "error"],
+    "corrected": ["Errors the decoder corrected in each frame", "frame", "corrections"],
+    "block error ratio": ["Error ratio of each frame", "frame", "BER"],
+};
+function traceViews(block: unknown): View[] {
+    const trace = (block as { trace?: { names?: string[]; get(name: string): Float64Array; start(name: string): number } } | undefined)?.trace;
+    return (trace?.names ?? []).flatMap(name => {
+        const known = TRACES[name], y = known ? trace!.get(name) : undefined;
+        if (!y || y.length < 2) return [];
+        const from = trace!.start(name);
+        return [{ id: name, type: "line", title: known![0], xlabel: known![1], ylabel: known![2], series: [{ x: Float64Array.from(y, (_, i) => from + i), y }] }];
+    });
+}
+
+function symbolViews(p: P, title: string, ideal: number[]): View[] {
     const x = p.latest(Math.min(p.count, 600)), i = new Float64Array(x.size), q = new Float64Array(x.size);
     for (let k = 0; k < x.size; k++) { i[k] = x.data[2 * k]!; q[k] = x.data[2 * k + 1]!; }
-    const out: View[] = [{ id: "constellation", type: "scatter", title: `${title}: constellation`, x: i, y: q, ideal: [] }, timeView(p)];
+    const out: View[] = [{ id: "constellation", type: "scatter", title: `${title}: constellation`, x: i, y: q, ideal }, timeView(p)];
     if (p.count >= 512) out.push(spectrumView(p));
     return out;
 }
@@ -195,7 +228,19 @@ function softViews(p: P, title: string): View[] {
 function bitViews(p: P, title: string): View[] {
     const x = p.latest(Math.min(p.count, 16384)), bits = new Uint8Array(x.size), cols = 64, rows = 40;
     for (let i = 0; i < x.size; i++) bits[i] = x.data[2 * i]! > 0.5 ? 1 : 0;
-    return [{ id: "raster", type: "raster", title: `${title}: the newest ${Math.min(bits.length, cols * rows)} bits`, cols, rows, values: bits.slice(-cols * rows) }];
+    const out: View[] = [{ id: "raster", type: "raster", title: `${title}: the newest ${Math.min(bits.length, cols * rows)} bits`, cols, rows, values: bits.slice(-cols * rows) }];
+    if (bits.length < 512) return out;
+    const st = metrics.bitStats(bits, 64, 16), signal = new ndarray(bits.length, { dtype: "cf64" });
+    for (let i = 0; i < bits.length; i++) signal.data[2 * i] = bits[i] ? -1 : 1;
+    const w = welch(signal, { fs: 1, nperseg: 512 });
+    const total = Array.from(st.runs).reduce((a, v) => a + v, 0) || 1, k = Array.from({ length: 16 }, (_, i) => i + 1);
+    out.push({ id: "bitspec", type: "line", title: "Spectrum of the bit stream (as +1 / -1)", xlabel: "cycles per bit", ylabel: "dB",
+        series: [{ x: w.freq, y: Float64Array.from(w.psd as ArrayLike<number>, db) }], yRange: [-30, 30] });
+    out.push({ id: "runs", type: "bars", title: "Run lengths (outline: random data)", xlabel: "identical bits in a row (16 = 16 or more)", ylabel: "share of runs",
+        x: k, y: Array.from(st.runs, v => v / total), reference: k.map(i => 0.5 ** (i === 16 ? 15 : i)) });
+    out.push({ id: "acf", type: "line", title: "Autocorrelation (random data: 1 at lag 0, otherwise 0)", xlabel: "lag (bits)", ylabel: "correlation",
+        series: [{ x: Float64Array.from(st.autocorrelation, (_, i) => i), y: st.autocorrelation }], yRange: [-1.1, 1.1] });
+    return out;
 }
 
 // ------------------------------------------------------------------ readings
@@ -250,4 +295,3 @@ export const summary = (built: Built, id: string): string => {
     const w = powerOf(built, id);
     return w ? `${w.dbm.toFixed(1)} dBm` : "";
 };
-void db;

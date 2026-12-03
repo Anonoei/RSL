@@ -51,6 +51,10 @@ usually starts at Basic.
 - From Advanced, a block with a power also has a **level diagram**: the power after each block from the start of the
   chain to this one, one row each, so that gains and path losses can be added up. An amplifier also has its **AM/AM**
   and **AM/PM** points: output power and added phase against input power.
+- From Advanced, a block of **bits** also has the spectrum of the bit stream and its run lengths (at Expert its
+  autocorrelation), which show whether the bits look random; and a receiver block, the error counter or a decoder has
+  the history of what it has been doing: loop estimates and errors, gain, and errors in each frame. Constellations of
+  symbols show the ideal points when the graph uses the link format.
 - At Expert, **All blocks** has a small plot of every block, which you can click to choose it, and **All readings**
   lists every reading and shown true value.
 - **Remove** (or the Delete key) removes the selected block or wire. **Tidy** lays the graph out again and **Fit** brings
