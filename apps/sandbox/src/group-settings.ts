@@ -66,11 +66,11 @@ export const GROUP_SETTINGS: Record<string, GroupSetting[]> = {
     uplink: path(37577388.2054, 0.3),
     downlink: path(37314402.9126, 0.2),
     satellite: [
-        hz("upHz", "Uplink frequency", 14.25e9, ["imux.centerHz", "xlat.loHz"], { read: "imux.centerHz", to: (v, w) => w === "xlat.loHz" ? v.upHz! - v.downHz! : v.upHz! }),
-        hz("downHz", "Downlink frequency", 11.95e9, ["omux.centerHz", "xlat.loHz"], { read: "omux.centerHz", to: (v, w) => w === "xlat.loHz" ? v.upHz! - v.downHz! : v.downHz! }),
+        hz("upHz", "Uplink frequency", 14.25e9, ["rxfilt.centerHz", "xlat.loHz"], { read: "rxfilt.centerHz", to: (v, w) => w === "xlat.loHz" ? v.upHz! - v.downHz! : v.upHz! }),
+        hz("downHz", "Downlink frequency", 11.95e9, ["imux.centerHz", "omux.centerHz", "xlat.loHz"], { read: "omux.centerHz", to: (v, w) => w === "xlat.loHz" ? v.upHz! - v.downHz! : v.downHz! }),
         hz("bandwidthHz", "Channel bandwidth", 39.6e6, ["imux.bandwidthHz", "omux.bandwidthHz"], { min: 1 }),
         num("gainDb", "TWTA gain", 40, ["twta.gainDb"], { unit: "dB" }),
-        num("psatDbm", "Saturated power", 40, ["twta.psatDbm"], { unit: "dBm" }),
+        num("psatDbm", "Saturated power", 50, ["twta.psatDbm"], { unit: "dBm" }),
     ],
     rxpath: [
         hz("rfHz", "Receive (RF) frequency", 11.95e9, ["filt.centerHz", "down.loHz"], { read: "filt.centerHz", to: (v, w) => w === "down.loHz" ? v.rfHz! - v.ifHz! : v.rfHz! }),

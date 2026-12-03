@@ -20,22 +20,17 @@ rsl.content.add({
           {
             "id": "tx",
             "type": "ModSource",
-            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":14250000000,"powerDbm":-2,"seed":3},
+            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":1200000000,"powerDbm":-2,"seed":3},
             "group": "tx",
             "label": "Modulator"
           },
+          {"id":"buc","type":"Converter","params":{"direction":"up","loHz":13050000000,"gainDb":0,"nfDb":10,"phaseNoise":false},"group":"tx","label":"Up-converter"},
           {"id":"hpa","type":"Amplifier","params":{"model":"rapp","gainDb":40,"psatDbm":46,"smoothness":2,"nfDb":0},"group":"tx","label":"Ground HPA"},
           {"id":"txant","type":"Antenna","params":{"role":"tx","diameterM":3,"tiltDeg":0},"group":"tx","label":"Ground dish"},
           {"id":"up","type":"FreeSpacePath","params":{"distanceM":37577388.2054},"group":"uplink","label":"Free space"},
           {"id":"atmUp","type":"Atmosphere","params":{"gasDb":0.3},"group":"uplink","label":"Atmosphere"},
-          {"id":"satrx","type":"Antenna","params":{"role":"rx","diameterM":0.6,"antennaTempK":290},"group":"sat","label":"Receive dish"},
-          {
-            "id": "imux",
-            "type": "BandFilter",
-            "params": {"centerHz":14250000000,"bandwidthHz":39600000,"insertionLossDb":1,"order":4,"physTempK":290},
-            "group": "sat",
-            "label": "Input filter (IMUX)"
-          },
+          {"id":"satrx","type":"Antenna","params":{"role":"rx","diameterM":0.3,"antennaTempK":290},"group":"sat","label":"Receive dish"},
+          {"id":"rxfilt","type":"BandFilter","params":{"centerHz":14250000000,"bandwidthHz":500000000,"insertionLossDb":1,"order":4,"physTempK":290},"group":"sat","label":"Receive band filter"},
           {"id":"lna","type":"Amplifier","params":{"model":"cubic","gainDb":30,"nfDb":1.5,"p1dbDbm":20},"group":"sat","label":"LNA"},
           {
             "id": "ttf",
@@ -44,8 +39,9 @@ rsl.content.add({
             "group": "sat",
             "label": "Translation (14.25 to 11.95 GHz)"
           },
+          {"id":"imux","type":"BandFilter","params":{"centerHz":11950000000,"bandwidthHz":39600000,"insertionLossDb":1,"order":4,"physTempK":290},"group":"sat","label":"Input multiplexer (IMUX)"},
           {"id":"alc","type":"Agc","params":{"targetDbm":-9,"rate":0.002},"group":"sat","label":"ALC"},
-          {"id":"twta","type":"Amplifier","params":{"model":"saleh","gainDb":40,"satInDbm":0,"psatDbm":40,"nfDb":5},"group":"sat","label":"TWTA"},
+          {"id":"twta","type":"Amplifier","params":{"model":"saleh","gainDb":40,"satInDbm":0,"psatDbm":50,"nfDb":5},"group":"sat","label":"TWTA"},
           {
             "id": "omux",
             "type": "BandFilter",
@@ -53,33 +49,32 @@ rsl.content.add({
             "group": "sat",
             "label": "Output filter (OMUX)"
           },
-          {"id":"sattx","type":"Antenna","params":{"role":"tx","diameterM":0.6,"tiltDeg":90},"group":"sat","label":"Transmit dish"},
+          {"id":"sattx","type":"Antenna","params":{"role":"tx","diameterM":0.35,"tiltDeg":90},"group":"sat","label":"Transmit dish"},
           {"id":"dn","type":"FreeSpacePath","params":{"distanceM":37314402.9126},"group":"downlink","label":"Free space"},
           {"id":"atmDn","type":"Atmosphere","params":{"gasDb":0.2},"group":"downlink","label":"Atmosphere"},
           {"id":"rxant","type":"Antenna","params":{"role":"rx","diameterM":1.2,"tiltDeg":90,"antennaTempK":40},"group":"rx","label":"Ground dish"},
-          {"id":"slna","type":"Amplifier","params":{"gainDb":40,"nfDb":1},"group":"rx","label":"Ground LNA"},
-          {"id":"lnb","type":"Converter","params":{"direction":"down","loHz":10750000000,"nfDb":12,"phaseNoise":false},"group":"rx","label":"LNB"},
+          {"id":"lnb","type":"Lnb","params":{"loHz":10750000000,"gainDb":55,"nfDb":1,"phaseNoise":false},"group":"rx","label":"LNB"},
           {"id":"cable","type":"Cable","params":{"type":"LMR-400","lengthFt":100},"group":"rx","label":"IF cable"},
           {"id":"mf","type":"FIRBlock","params":{},"group":"rx","extra":{"shape":"rrc","beta":0.35,"span":16,"sps":8},"label":"Matched filter"}
         ],
         "edges": [
-          {"from":"tx","to":"hpa","port":0},
+          {"from":"tx","to":"buc","port":0},{"from":"buc","to":"hpa","port":0},
           {"from":"hpa","to":"txant","port":0},
           {"from":"txant","to":"up","port":0},
           {"from":"up","to":"atmUp","port":0},
           {"from":"atmUp","to":"satrx","port":0},
-          {"from":"satrx","to":"imux","port":0},
-          {"from":"imux","to":"lna","port":0},
+          {"from":"satrx","to":"rxfilt","port":0},
+          {"from":"rxfilt","to":"lna","port":0},
           {"from":"lna","to":"ttf","port":0},
-          {"from":"ttf","to":"alc","port":0},
+          {"from":"ttf","to":"imux","port":0},
+          {"from":"imux","to":"alc","port":0},
           {"from":"alc","to":"twta","port":0},
           {"from":"twta","to":"omux","port":0},
           {"from":"omux","to":"sattx","port":0},
           {"from":"sattx","to":"dn","port":0},
           {"from":"dn","to":"atmDn","port":0},
           {"from":"atmDn","to":"rxant","port":0},
-          {"from":"rxant","to":"slna","port":0},
-          {"from":"slna","to":"lnb","port":0},
+          {"from":"rxant","to":"lnb","port":0},
           {"from":"lnb","to":"cable","port":0},
           {"from":"cable","to":"mf","port":0}
         ]
@@ -107,14 +102,15 @@ rsl.content.add({
           {
             "id": "tx",
             "type": "ModSource",
-            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":14250000000,"powerDbm":-2,"seed":3},
+            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":1200000000,"powerDbm":-2,"seed":3},
             "group": "tx",
             "label": "Modulator"
           },
+          {"id":"buc","type":"Converter","params":{"direction":"up","loHz":13050000000,"gainDb":0,"nfDb":10,"phaseNoise":false},"group":"tx","label":"Up-converter"},
           {"id":"hpa","type":"Amplifier","params":{"model":"rapp","gainDb":40,"psatDbm":46,"smoothness":2,"nfDb":0},"group":"tx","label":"Ground HPA"},
           {"id":"txant","type":"Antenna","params":{"role":"tx","diameterM":3,"tiltDeg":0},"group":"tx","label":"Ground dish"}
         ],
-        "edges": [{"from":"tx","to":"hpa","port":0},{"from":"hpa","to":"txant","port":0}]
+        "edges": [{"from":"tx","to":"buc","port":0},{"from":"buc","to":"hpa","port":0},{"from":"hpa","to":"txant","port":0}]
       },
       "lesson": {
         "title": "The transmit path",
@@ -140,22 +136,17 @@ rsl.content.add({
           {
             "id": "tx",
             "type": "ModSource",
-            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":14250000000,"powerDbm":-2,"seed":3},
+            "params": {"modulation":"qpsk","symbolRate":1000000,"sps":8,"spanSymbols":16,"fc":1200000000,"powerDbm":-2,"seed":3},
             "group": "tx",
             "label": "Modulator"
           },
+          {"id":"buc","type":"Converter","params":{"direction":"up","loHz":13050000000,"gainDb":0,"nfDb":10,"phaseNoise":false},"group":"tx","label":"Up-converter"},
           {"id":"hpa","type":"Amplifier","params":{"model":"rapp","gainDb":40,"psatDbm":46,"smoothness":2,"nfDb":0},"group":"tx","label":"Ground HPA"},
           {"id":"txant","type":"Antenna","params":{"role":"tx","diameterM":3,"tiltDeg":0},"group":"tx","label":"Ground dish"},
           {"id":"up","type":"FreeSpacePath","params":{"distanceM":37577388.2054},"group":"uplink","label":"Free space"},
           {"id":"atmUp","type":"Atmosphere","params":{"gasDb":0.3},"group":"uplink","label":"Atmosphere"},
-          {"id":"satrx","type":"Antenna","params":{"role":"rx","diameterM":0.6,"antennaTempK":290},"group":"sat","label":"Receive dish"},
-          {
-            "id": "imux",
-            "type": "BandFilter",
-            "params": {"centerHz":14250000000,"bandwidthHz":39600000,"insertionLossDb":1,"order":4,"physTempK":290},
-            "group": "sat",
-            "label": "Input filter (IMUX)"
-          },
+          {"id":"satrx","type":"Antenna","params":{"role":"rx","diameterM":0.3,"antennaTempK":290},"group":"sat","label":"Receive dish"},
+          {"id":"rxfilt","type":"BandFilter","params":{"centerHz":14250000000,"bandwidthHz":500000000,"insertionLossDb":1,"order":4,"physTempK":290},"group":"sat","label":"Receive band filter"},
           {"id":"lna","type":"Amplifier","params":{"model":"cubic","gainDb":30,"nfDb":1.5,"p1dbDbm":20},"group":"sat","label":"LNA"},
           {
             "id": "ttf",
@@ -164,8 +155,9 @@ rsl.content.add({
             "group": "sat",
             "label": "Translation (14.25 to 11.95 GHz)"
           },
+          {"id":"imux","type":"BandFilter","params":{"centerHz":11950000000,"bandwidthHz":39600000,"insertionLossDb":1,"order":4,"physTempK":290},"group":"sat","label":"Input multiplexer (IMUX)"},
           {"id":"alc","type":"Agc","params":{"targetDbm":-9,"rate":0.002},"group":"sat","label":"ALC"},
-          {"id":"twta","type":"Amplifier","params":{"model":"saleh","gainDb":40,"satInDbm":0,"psatDbm":40,"nfDb":5},"group":"sat","label":"TWTA"},
+          {"id":"twta","type":"Amplifier","params":{"model":"saleh","gainDb":40,"satInDbm":0,"psatDbm":50,"nfDb":5},"group":"sat","label":"TWTA"},
           {
             "id": "omux",
             "type": "BandFilter",
@@ -173,18 +165,19 @@ rsl.content.add({
             "group": "sat",
             "label": "Output filter (OMUX)"
           },
-          {"id":"sattx","type":"Antenna","params":{"role":"tx","diameterM":0.6,"tiltDeg":90},"group":"sat","label":"Transmit dish"}
+          {"id":"sattx","type":"Antenna","params":{"role":"tx","diameterM":0.35,"tiltDeg":90},"group":"sat","label":"Transmit dish"}
         ],
         "edges": [
-          {"from":"tx","to":"hpa","port":0},
+          {"from":"tx","to":"buc","port":0},{"from":"buc","to":"hpa","port":0},
           {"from":"hpa","to":"txant","port":0},
           {"from":"txant","to":"up","port":0},
           {"from":"up","to":"atmUp","port":0},
           {"from":"atmUp","to":"satrx","port":0},
-          {"from":"satrx","to":"imux","port":0},
-          {"from":"imux","to":"lna","port":0},
+          {"from":"satrx","to":"rxfilt","port":0},
+          {"from":"rxfilt","to":"lna","port":0},
           {"from":"lna","to":"ttf","port":0},
-          {"from":"ttf","to":"alc","port":0},
+          {"from":"ttf","to":"imux","port":0},
+          {"from":"imux","to":"alc","port":0},
           {"from":"alc","to":"twta","port":0},
           {"from":"twta","to":"omux","port":0},
           {"from":"omux","to":"sattx","port":0}
@@ -193,11 +186,11 @@ rsl.content.add({
       "lesson": {
         "title": "The satellite uplink",
         "task": "Follow the carrier from the ground dish to the satellite's transmit dish. Where does it lose the most power, and where does the transponder add its noise?",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The path loss over 36,000 km is about 207 dB; the satellite's receive dish and amplifiers make most of it up.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The path loss to the satellite is about 207 dB. The dishes at both ends and the satellite's amplifiers make up for it.",
         "hints": [
           "Compare the power at the ground dish with the power at the satellite's receive dish.",
-          "Look at the noise floor before and after the satellite's LNA.",
-          "The translation block moves the signal from 14.25 to 11.95 GHz: watch the frequency axis."
+          "Compare the noise floor before and after the satellite's LNA.",
+          "The translation block moves the signal from 14.25 to 11.95 GHz. Watch the frequency axis."
         ]
       },
       "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":["up","lna","twta"],"level":"basic"}
@@ -218,30 +211,28 @@ rsl.content.add({
             "label": "Signal at the dish"
           },
           {"id":"rxant","type":"Antenna","params":{"role":"rx","diameterM":1.2,"tiltDeg":90,"antennaTempK":40},"group":"rx","label":"Ground dish"},
-          {"id":"slna","type":"Amplifier","params":{"gainDb":40,"nfDb":1},"group":"rx","label":"Ground LNA"},
-          {"id":"lnb","type":"Converter","params":{"direction":"down","loHz":10750000000,"nfDb":12,"phaseNoise":false},"group":"rx","label":"LNB"},
+          {"id":"lnb","type":"Lnb","params":{"loHz":10750000000,"gainDb":55,"nfDb":1,"phaseNoise":false},"group":"rx","label":"LNB"},
           {"id":"cable","type":"Cable","params":{"type":"LMR-400","lengthFt":100},"group":"rx","label":"IF cable"},
           {"id":"mf","type":"FIRBlock","params":{},"group":"rx","extra":{"shape":"rrc","beta":0.35,"span":16,"sps":8},"label":"Matched filter"}
         ],
         "edges": [
           {"from":"src","to":"rxant","port":0},
-          {"from":"rxant","to":"slna","port":0},
-          {"from":"slna","to":"lnb","port":0},
+          {"from":"rxant","to":"lnb","port":0},
           {"from":"lnb","to":"cable","port":0},
           {"from":"cable","to":"mf","port":0}
         ]
       },
       "lesson": {
         "title": "The receive path",
-        "task": "A weak satellite signal arrives at the dish. Follow it through the dish, the LNA, the LNB and the cable, and note where the noise is added.",
-        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The first amplifier decides the noise of the whole chain (Friis).",
+        "task": "A weak satellite signal arrives at the dish. Follow it through the dish, the LNB and the cable. Note where the noise is added.",
+        "background": "Click a block to see what goes into it and what comes out. The overview at the top shows the whole graph. The first amplifier sets most of the noise of the whole chain (the Friis formula).",
         "hints": [
-          "Compare the noise floor before and after the LNA.",
-          "Try a noisier LNA and see what happens to the matched filter's output.",
-          "The LNB moves the signal down to an intermediate frequency that the cable can carry."
+          "Compare the noise floor before and after the LNB.",
+          "Raise the LNB's noise figure and watch the matched filter's output.",
+          "The LNB amplifies the signal and moves it down to L band, which the cable can carry."
         ]
       },
-      "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":["slna"],"level":"basic"}
+      "policy": {"structure":"params","palette":null,"lock":[],"hide":[],"show":[],"highlight":["lnb"],"level":"basic"}
     },
     {
       "id": "modem",
