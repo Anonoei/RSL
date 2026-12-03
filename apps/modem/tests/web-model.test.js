@@ -613,3 +613,35 @@ describe("modem item levels", () => {
         assert.throws(() => Modem.addContent(lesson({ levels: { "demod/setting/nope": "basic" } }), "f"), /levels/);
     });
 });
+
+describe("modem levels of a lesson", () => {
+    const context = (id, level) => {
+        const l = Modem.lesson(id), m = Modem.create(l.live);
+        return { m, l, c: { level, lesson: l, values: m.values, locks: l.lock, highlight: l.highlight, selected: l.stage } };
+    };
+    it('should show, at the level a lesson starts at, every stage and setting it marks, locks or tests', () => {
+        for (const { id } of Modem.LESSONS) {
+            const { m, l, c } = context(id, Modem.lesson(id).level);
+            const goals = (l.goal?.conditions ?? []).filter((x) => x.kind === "setting").map((x) => x.id);
+            for (const x of [...l.highlight, ...l.lock, ...goals]) {
+                const control = m.controls.get(x), stage = control ? control.stage : x;
+                if (!m.stages.some((s) => s.id === stage)) continue;
+                assert.ok(Modem.stageAtLevel(stage, c), `${id}: stage ${stage}`);
+                if (control) assert.ok(Modem.atLevel(`${stage}/setting/${x}`, c), `${id}: setting ${x}`);
+            }
+        }
+    });
+    it('should only add stages at a higher level', () => {
+        const stages = (level) => { const { m, c } = context("fec", level); return m.stages.filter((s) => Modem.stageAtLevel(s.id, c)).map((s) => s.id); };
+        const basic = stages("basic"), advanced = stages("advanced");
+        assert.ok(basic.length < advanced.length);
+        assert.ok(basic.every((id) => advanced.includes(id)));
+        assert.equal(advanced.length, context("fec", "basic").m.stages.length);
+    });
+    it('should show only the main plot of a stage at basic, and any the lesson asks for', () => {
+        const views = [{ id: "spectrum" }, { id: "time" }, { id: "eye" }], ids = (o) => Modem.mainViews(views, "shaper", o).map((v) => v.id);
+        assert.deepEqual(ids({}), ["spectrum"]);
+        assert.deepEqual(ids({ lesson: { levels: { "shaper/plot/eye": "basic" } } }), ["spectrum", "eye"]);
+        assert.deepEqual(ids({ level: "advanced" }), ["spectrum", "time", "eye"]);
+    });
+});

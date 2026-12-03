@@ -7,7 +7,7 @@ import { fitValue } from "./address.js";
 /**
  * Appends a control for each spec in `list` to `box` (the caller clears it).
  * spec: {id, label, type: "number"|"int"|"bool"|"enum", min, max, step, unit, options}
- * o: {value(id), locked(id), wholeLocked, instructor, unused(id), change(spec, value), lockChange(id, on)}
+ * o: {value(id), locked(id), wholeLocked, instructor, override (locks are not enforced even without the ticks), unused(id), change(spec, value), lockChange(id, on)}
  *   locked: whether a setting is locked (for a student it is then disabled); wholeLocked: its block is locked, so a
  *   single padlock on the block says it; instructor: locks are shown but not enforced, and each has a tick to set it.
  *   unused: whether something else (a wired oscillator) replaces the setting, so that it does nothing; it is dimmed.
@@ -18,7 +18,7 @@ export function controls(box, list, o) {
         const row = element("div", "", "row");
         const name = document.createElement("label"); name.textContent = c.label; name.htmlFor = `c-${c.id}`;
         let val = element("span", "", "val");
-        const locked = o.locked(c.id), off = locked && !o.instructor;
+        const locked = o.locked(c.id), off = locked && !o.instructor && !o.override;
         if (locked && !o.wholeLocked) { name.append(padlock()); row.title = "locked by this lesson"; }
         if (o.unused?.(c.id)) { el.classList.add("unused"); name.append(" (unused)"); row.title = "an oscillator is wired to this block: this setting does nothing"; }
         row.append(name, val); el.appendChild(row);

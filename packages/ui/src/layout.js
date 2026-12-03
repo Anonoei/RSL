@@ -33,17 +33,21 @@ function guardWheel() {
  * o: {page (the key it is remembered under), main, aside, content (the page's elements), widgets: [{id, title, el, zone,
  *     fill?: selector of a canvas that follows the height it is given}], defaults (a layout), presets: {name: layout},
  *     redraw(), initial (a layout from an address or a scenario, used instead of the remembered one), instructor}
- * Returns {get(), set(layout), reset(), toggleSidebar(), maximize(id|null), mountMenu(button), shared, encode(), ids}.
+ * Returns {setProfile(profile), get(), set(layout), reset(), toggleSidebar(), maximize(id|null), mountMenu(button), shared, encode(), ids}.
  */
 export function layout(o) {
     guardWheel();
     const all = o.widgets, byId = new Map(all.map(w => [w.id, w])), zones = { aside: o.aside, content: o.content };
     const off = new Set();
+    /** the widgets the profile in force leaves out */
+    let excluded = new Set(), presets = o.presets ?? {};
     /** the widgets that the page offers at the moment (a palette is of no use when nothing can be added) */
     let widgets = all;
-    const key = `rsl-layout:${o.page}`, store = el("div"), split = el("div", "sidesplit");
+    const pageKey = `rsl-layout:${o.page}`;
+    let key = pageKey, profile = null;
+    const store = el("div"), split = el("div", "sidesplit");
     store.hidden = true; store.id = "widget-store"; document.body.appendChild(store);
-    const defaults = M.normalize(o.defaults, widgets);
+    let defaults = M.normalize(o.defaults, widgets);
     let state = null, shared = false, queued = 0, focusKey = null;
     o.aside.classList.add("zone"); o.content.classList.add("zone");
 
@@ -165,7 +169,7 @@ export function layout(o) {
             const items = [
                 { label: state.sidebar.collapsed ? "Show the sidebar" : "Hide the sidebar", run: () => api.toggleSidebar() },
                 "-", ...widgets.map(w => ({ label: w.title, checked: !state.hidden.includes(w.id), run: () => apply(s => (s.hidden.includes(w.id) ? M.show(s, w.id, widgets) : M.hide(s, w.id))) })),
-                "-", ...Object.keys(o.presets ?? {}).map(name => ({ label: name, run: () => set(o.presets[name]) })),
+                "-", ...Object.keys(presets).map(name => ({ label: name, run: () => set(presets[name]) })),
                 { label: "Reset layout", run: () => api.reset() },
             ];
             if (o.instructor) items.push("-", { label: "Include this layout in the student link", checked: shared, run: () => { shared = !shared; document.dispatchEvent(new CustomEvent("rsl-layout-share", { detail: shared })); } });
@@ -293,8 +297,25 @@ export function layout(o) {
     toggle.onclick = (e) => { e.stopPropagation(); api.toggleSidebar(); };
 
     // ------------------------------------------------------------------ the part that the page uses
+    const offered = () => all.filter(w => !off.has(w.id) && !excluded.has(w.id));
     const api = {
         ids: widgets.map(w => w.id),
+        /**
+         * Changes to another arrangement of the page, such as that of a level: {name (it is remembered under; "" for the
+         * page's own key), widgets: [id] (the ones it has), defaults, presets}. The first one keeps the layout that came
+         * with the address.
+         */
+        setProfile(p) {
+            if (profile === p.name) return;
+            const first = profile === null;
+            profile = p.name;
+            key = p.name ? `${pageKey}:${p.name}` : pageKey;
+            excluded = new Set(all.filter(w => p.widgets && !p.widgets.includes(w.id)).map(w => w.id));
+            widgets = offered();
+            presets = p.presets ?? {};
+            defaults = M.normalize(p.defaults, widgets);
+            commit((first ? o.initial : null) ?? loadSaved() ?? defaults, false);
+        },
         get: () => JSON.parse(JSON.stringify(state)),
         set, reset: () => set(defaults),
         /** applies a layout that came with a scenario: it is not the person's own, so it is not remembered */
@@ -303,7 +324,7 @@ export function layout(o) {
         setAvailable(id, ok) {
             if (ok === !off.has(id)) return;
             if (ok) off.delete(id); else off.add(id);
-            widgets = all.filter(w => !off.has(w.id));
+            widgets = offered();
             commit(state, false);
         },
         toggleSidebar() { focusKey = "side"; apply(s => M.sidebar(s, { collapsed: !s.sidebar.collapsed })); focusKey = null; },

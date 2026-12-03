@@ -50,13 +50,13 @@
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
         ...advanced(["eye", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
-            "transmitted spectrum", "tx constellation", "rx spectrum"]),
+            "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
         ...expert(["acf", "carrier phase"]),
     };
     const READING_LEVELS = {
         ...advanced(["badFrames", "lost", "syncLosses", "repairs", "knownBad", "frequency", "phase", "clock", "phaseError", "timing",
-            "symbolRate", "overhead", "ref.source", "ref.mod", "ref.buc", "ref.if_buc", "ref.lnb", "ref.demod"]),
-        ...expert(["rotation", "time"]),
+            "symbolRate", "overhead", "lost", "ebn0", "dataRate", "bandwidth", "ref.source", "ref.mod", "ref.buc", "ref.if_buc", "ref.lnb", "ref.demod"]),
+        ...expert(["rotation", "time", "power"]),
     };
     /** the level an item ("owner/kind/name") is declared with */
     function levelOf(item, controls = controlList()) {
@@ -77,6 +77,30 @@
             || (lesson.goal?.conditions ?? []).some((c) => c.kind === "setting" && c.id === id)
             || (id in values && values[id] !== control.default))) return true;
         return root.rsl.block.inLevel(item, level, levelOf(item, declared), lesson.levels, { hide: [], show });
+    }
+
+    /** the stages every lesson shows at basic: the way from the data to the errors */
+    const KEY_STAGES = ["source", "mapper", "shaper", "channel", "ber"];
+    /**
+     * Whether a page at `level` shows a stage in its chain. Whatever the level, it shows the selected stage and every one
+     * the lesson starts at, marks, locks, tests or changes something of; `lesson.levels` can name a stage too.
+     */
+    function stageAtLevel(id, { level = "basic", lesson = {}, values = {}, locks = [], highlight = [], show = [], selected } = {}) {
+        if (KEY_STAGES.includes(id) || id === selected || id === lesson.stage || highlight.includes(id) || locks.includes(id)
+            || show.some((x) => x.startsWith(`${id}/`))
+            || (lesson.goal?.conditions ?? []).some((c) => c.unit === id || c.node === id)) return true;
+        declared ??= controlList();
+        const settings = (lesson.goal?.conditions ?? []).filter((c) => c.kind === "setting").map((c) => c.id);
+        for (const c of declared.values()) {
+            if (c.stage === id && (c.id in (lesson.base ?? {}) || c.id in (lesson.live ?? {}) || settings.includes(c.id) || locks.includes(c.id)
+                || highlight.includes(c.id) || (c.id in values && values[c.id] !== c.default))) return true;
+        }
+        return root.rsl.block.inLevel(id, level, "advanced", lesson.levels);
+    }
+    /** of a stage's plots, those shown at `level`: at basic only the main (first) one and any the lesson or link asks for */
+    function mainViews(views, stage, { level = "basic", lesson = {}, show = [] } = {}) {
+        if (level !== "basic") return views;
+        return views.filter((v, i) => i === 0 || lesson.levels?.[`${stage}/plot/${v.id}`] === "basic" || show.includes(`${stage}/plot/${v.id}`));
     }
 
     /** the settings of a unit's oscillator */
@@ -714,6 +738,20 @@
             return [...rows("Errors", errors), ...estimated, ...rows(heading, left), ...rows("Link", facts), ...rows("Reference", reference())];
         }
 
+        /** the level and rate of the signal that leaves each stage carrying one, as [label, value, item] */
+        function stageReadings({ sees = STUDENT } = {}) {
+            const seen = new Set(), out = [];
+            for (const s of stages) {
+                if (!has(s.node) || seen.has(s.node) || !probes[s.node].count) continue;
+                seen.add(s.node);
+                const m = probes[s.node].meta;
+                if (m.domain !== "baseband" && m.domain !== "real-if") continue;
+                const dbm = probes[s.node].power().dbm;
+                out.push([s.label, `${Number.isFinite(dbm) ? dbm.toFixed(1) : "-"} dBm, ${short(m.Fs / 1e6)} MS/s`, `${s.id}/reading/power`]);
+            }
+            return out.filter((r) => sees(r[2]));
+        }
+
         // ------------------------------------------------------------ what students see
         /** the true values of a stage that the viewer sees, as [label, value, item]; a stage's plots carry their own */
         function truths(stageId, { sees = STUDENT } = {}) {
@@ -816,7 +854,7 @@
                 const s = stages.find(x => x.id === stageId);
                 return s && blocks[s.node] ? blocks[s.node].describe() : null;
             },
-            controlsFor, truths, isOff, items,
+            controlsFor, truths, isOff, items, stageReadings,
         };
     }
 
@@ -846,12 +884,15 @@
         /** an item a level can be given to */
         const item = (x) => {
             const [owner, kind, name, ...more] = x.split("/");
+            // a stage in the chain, or the compare controls
+            if (kind === undefined) return stages.has(x) || x === "compare";
             if (more.length || !name || !(stages.has(owner) || owner === "@link")) return false;
             if (kind === "setting") return controls.get(name)?.stage === owner;
             return kind === "plot" || kind === "reading";
         };
         return [
             ["level", l.level === undefined || isLevel(l.level), "has to be basic, advanced or expert"],
+            ["maxLevel", l.maxLevel === undefined || isLevel(l.maxLevel), "has to be basic, advanced or expert"],
             ["levels", l.levels === undefined || (isObj(l.levels) && Object.entries(l.levels).every(([k, v]) => item(k) && isLevel(v))), "takes items that exist, each with a level"],
             ["title", isText(l.title), "has to be text"], ["task", isText(l.task), "has to be text"],
             ["background", l.background === undefined || isText(l.background), "has to be text"],
@@ -909,5 +950,5 @@
         return ui().parseIds(text, known);
     }
 
-    root.Modem = { levelOf, atLevel, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
+    root.Modem = { levelOf, atLevel, stageAtLevel, mainViews, create, lesson, addContent, LESSONS, valuesFor, formatSettings, parseSettings, parseIds, parseItems, fitValue };
 })(typeof window !== "undefined" ? window : globalThis);

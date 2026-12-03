@@ -17,14 +17,19 @@
     const READINGS = { "Link": "tx", "Reference": "tx", "Offsets: set / receiver": "channel", "Set offsets": "channel", "Receiver estimates": "channel", "Errors": "rx" };
     /** what the instructor chose students see, and what the person looking may see (an instructor: everything) */
     let see = { hide: [], show: [] };
-    /** the level the address or the instructor asked for (null: the lesson's own), and the lesson in use */
-    let asked = null, lesson = {};
-    const level = () => asked ?? lesson.level ?? "basic";
-    const onPage = (item) => Modem.atLevel(item, { level: level(), lesson, values: model.values, locks: model.locks, show: see.show });
+    /** an instructor who is showing the ticks that set what students get, or looking at the page as a student does */
+    let editing = false, preview = false;
+    const marking = () => INSTRUCTOR && editing, privileged = () => INSTRUCTOR && !preview;
+    /** the lesson in use, and the level switch (see packages/ui) */
+    let lesson = {}, levels;
+    const context = (level = levels.level) => ({ level, lesson, values: model.values, locks: model.locks, highlight: [...highlight], show: see.show, selected: stage });
+    const onPage = (item, level) => Modem.atLevel(item, context(level));
     /** allowed to the viewer, whatever the level */
-    const allowed = (item) => rsl.block.sees(see, item, INSTRUCTOR);
+    const allowed = (item) => rsl.block.sees(see, item, privileged());
     const sees = (item) => allowed(item) && onPage(item), viewer = { sees }, all = { sees: () => true };
-    let showLevel = () => {};
+    const stageShown = (id, level) => Modem.stageAtLevel(id, context(level));
+    /** the level above the one shown, which "N more" lines count towards */
+    const above = () => rsl.block.LEVELS[rsl.block.LEVELS.indexOf(levels.level) + 1] ?? levels.level;
 
     /** the models that have not yet run long enough to be shown */
     const cold = () => [model, pinned].filter(m => m && m.steps < WARM);
@@ -39,7 +44,7 @@
         for (const side of ["tx", "channel", "rx"]) {
             const box = $(`side-${side}`);
             box.querySelectorAll("button, span").forEach(e => e.remove());
-            model.stages.filter(s => s.side === side).forEach((s, i) => {
+            model.stages.filter(s => s.side === side && stageShown(s.id)).forEach((s, i) => {
                 if (i) box.appendChild(element("span", "→"));
                 box.appendChild(rsl.ui.stageButton({
                     id: `s-${s.id}`, label: s.label, pressed: s.id === stage, off: model.isOff(s.id, { sees: allowed }), highlighted: highlight.has(s.id),
@@ -48,6 +53,8 @@
                 }));
             });
         }
+        const more = levels.more(model.stages.filter(s => !stageShown(s.id) && stageShown(s.id, above())).length, "block");
+        if (more) $("side-rx").appendChild(more);
         restore();
     }
 
@@ -59,21 +66,21 @@
         const box = $("controls"), restore = keepFocus(box); box.innerHTML = "";
         const list = model.controlsFor(stage, viewer), has = model.controlsFor(stage, all).length > 0;
         // a block that is hidden as a whole, with none of its settings allowed back, says so; single hidden items do not
-        const hidden = !INSTRUCTOR && see.hide.includes(stage) && !see.show.some(x => x.startsWith(`${stage}/setting/`));
+        const hidden = !privileged() && see.hide.includes(stage) && !see.show.some(x => x.startsWith(`${stage}/setting/`));
         if (hidden) box.appendChild(element("p", "This lesson hides things about this block.", "locked-note"));
-        if (INSTRUCTOR) {
+        if (marking()) {
             const marks = element("div", "", "marks"), s = model.stages.find(x => x.id === stage);
             if (list.length) marks.appendChild(tick("Lock this block", model.locked(stage), on => model.setLock(stage, on), "lock-stage"));
             marks.appendChild(tick("Highlight this block", highlight.has(s.id), on => mark(highlight, s.id, on), "highlight-stage"));
             box.appendChild(marks);
-        } else if (model.locked(stage) && has) {
+        } else if (!INSTRUCTOR && model.locked(stage) && has) {
             const note = element("p", "", "locked-note");
             note.append(padlock(), "Locked by this lesson");
             box.appendChild(note);
         }
-        const more = model.controlsFor(stage, { sees: allowed }).length - list.length;
+        const further = model.controlsFor(stage, { sees: (item) => allowed(item) && onPage(item, above()) }).length - list.length;
         rsl.ui.controls(box, list, {
-            value: id => model.values[id], locked: id => model.locked(id), wholeLocked: model.locked(stage), instructor: INSTRUCTOR,
+            value: id => model.values[id], locked: id => model.locked(id), wholeLocked: model.locked(stage), instructor: marking(), override: privileged(),
             change: (c, v) => {
                 const rebuilt = model.set(c.id, v);
                 if (rebuilt) refresh();
@@ -82,7 +89,8 @@
             lockChange: (id, on) => { model.setLock(id, on); stageButtons(); showKey(); saveAddress(); },
         });
         if (!has) box.appendChild(element("p", "Nothing to set at this stage.", "none"));
-        if (more > 0) box.appendChild(element("p", `${more} more setting${more > 1 ? "s" : ""} at a higher level.`, "none"));
+        const more = levels.more(further, "setting");
+        if (more) box.appendChild(more);
         const d = model.describe(stage), s = model.stages.find(x => x.id === stage);
         $("stage-name").textContent = s.label;
         $("stage-heading").textContent = `At this stage: ${s.label}`;
@@ -104,7 +112,7 @@
         setSeen: (item, on) => rsl.block.setSeen(see, item, on), setHideAll: (owner, on) => rsl.block.setHideAll(see, owner, on),
         changed: () => { stageButtons(); controls(); draw(); saveAddress(); },
     });
-    const studentsSee = () => { if (INSTRUCTOR) students.render($("students-box")); };
+    const studentsSee = () => { if (marking()) students.render($("students-box")); else $("students-box").replaceChildren(); };
 
     function drawOverview() {
         const mine = model.overview(viewer), theirs = pinned ? pinned.overview(viewer) : [];
@@ -142,6 +150,58 @@
         }
     }
 
+    /** leaves out the columns of the whole link that have nothing at this level */
+    function showColumns() {
+        const plots = { tx: ["tx spectrum", "tx constellation"], channel: ["channel spectrum"], rx: ["rx spectrum", "rx constellation"] };
+        let count = 0;
+        for (const [column, ids] of Object.entries(plots)) {
+            const box = document.querySelector(`#overview [data-column="${column}"]`);
+            box.hidden = box.querySelector(".readings").hidden && !ids.some((id) => sees(`@link/plot/${id}`));
+            if (!box.hidden) count++;
+        }
+        $("overview").style.setProperty("--cols", count || 1);
+    }
+
+    // ------------------------------------------------------------ at expert: every stage, and every reading
+    const stageCards = new Map();
+    /** whether an element is on the screen. A widget that is not in the layout has no width; a box that is still empty
+        has no height, and must count, or it would never be filled */
+    const onScreen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom >= 0 && r.top < innerHeight; };
+    /** the main plot of every stage; only the cards on screen are computed and drawn */
+    function drawStages() {
+        if (levels.level !== "expert" || cold().length) return;
+        const box = $("all-stages"), list = model.stages.filter(s => s.id !== "reference");
+        if (box.dataset.ids !== list.map(s => s.id).join()) {
+            box.dataset.ids = list.map(s => s.id).join(); box.replaceChildren(); stageCards.clear();
+            for (const s of list) {
+                const card = plotCard(box);
+                card.onclick = () => select(s.id);
+                card.title = `Show ${s.label}`;
+                stageCards.set(s.id, card);
+            }
+        }
+        for (const s of list) {
+            const card = stageCards.get(s.id);
+            card.classList.toggle("chosen", s.id === stage);
+            if (!onScreen(card)) continue;
+            const opts = { passband: $("passband").checked, sees }, view = model.views(s.id, opts)[0];
+            card.style.visibility = view ? "" : "hidden";
+            if (!view) continue;
+            const other = pinned && pinned.stages.some(x => x.id === s.id) ? pinned.views(s.id, opts).find(v => v.id === view.id) : undefined;
+            showView(card.firstChild, { ...view, title: view.title.startsWith(s.label) ? view.title : `${s.label}: ${view.title}` }, other);
+        }
+    }
+    function drawReadings() {
+        const box = $("all-readings");
+        if (levels.level !== "expert" || !onScreen(box)) return;
+        const table = (caption, rows, theirs) => (rows.length ? [rsl.ui.readingsTable(rows, { caption, theirs })] : []);
+        const mine = model.stats(viewer), pins = pinned ? new Map(pinned.stats(viewer).map(([, value, , item]) => [item, value])) : null;
+        const groups = [...new Set(mine.map(r => r[2]))];
+        box.replaceChildren(...groups.flatMap(g => table(g, mine.filter(r => r[2] === g).map(([label, value, , item]) => [label, value, item]), pins && (([, , item]) => pins.get(item)))),
+            ...table("Signal at each stage", model.stageReadings(viewer)),
+            ...table("True values", model.stages.flatMap(s => model.truths(s.id, viewer).map(([label, value, item]) => [`${s.label}: ${label}`, value, item]))));
+    }
+
     /** says in the task card whether the lesson's goal is met right now */
     function showSolved() {
         if (!goal) return rsl.ui.showSolved(null);
@@ -158,38 +218,61 @@
         if (cold().length) { warm(); return; }          // the previous plots stay up until the new link has settled
         if (!plots.on) drawOverview();
         drawStatus();
+        showColumns();
         showTruths();
-        if (INSTRUCTOR) students.refresh();
+        if (marking()) students.refresh();
+        drawReadings();
+        drawStages();
         const opts = { passband: $("passband").checked, sees };
-        const views = model.views(stage, opts);
+        const views = Modem.mainViews(model.views(stage, opts), stage, context());
         const other = pinned && pinned.stages.some(s => s.id === stage) ? pinned.views(stage, opts) : [];
         // "nothing yet" is for a stage that has made no plots, not for one whose plots are hidden
         $("empty").hidden = views.length > 0 || model.views(stage, { ...opts, ...all }).length > 0;
         fillGrid($("plots"), views, other);
     }
     const requestDraw = rsl.ui.onFrame(() => draw());
+    const requestStages = rsl.ui.onFrame(() => { if (model) { drawStages(); drawReadings(); } });
+    document.addEventListener("scroll", requestStages, true);       // cards that come into sight, also while paused
     /** the "Hide plots" of the whole link; the readings stay */
     const plots = rsl.ui.collapse({ button: $("collapse"), target: $("overview"), key: "rsl-modem-overview", change: () => draw() });
     const advance = rsl.ui.timed("step slice", (t) => { model.advance(t); if (pinned) pinned.advance(t); });
 
     // ------------------------------------------------------------ the layout: sidebar and widgets (see packages/ui)
+    const one = (...tabs) => ({ groups: [{ tabs }] });
+    const side = () => [one("task"), one("settings")], row = (...groups) => ({ groups: groups.map(([id, w = 1]) => ({ tabs: [id], w })) });
+    const BASE = ["task", "settings", "overview", "stage"];
+    /** the widgets and layouts of each level; advanced keeps the layout under the page's own name */
+    const PROFILES = {
+        basic: { name: "basic", widgets: BASE, defaults: { zones: { aside: side(), content: [row(["overview"], ["stage", 1.6])] } }, presets: {} },
+        advanced: {
+            name: "", widgets: BASE, defaults: { zones: { aside: side(), content: [one("overview"), one("stage")] } },
+            presets: {
+                "Plots only": { sidebar: { collapsed: true }, zones: { aside: side(), content: [one("overview"), one("stage")] } },
+                "Task and settings in tabs": { zones: { aside: [one("task", "settings")], content: [one("overview"), one("stage")] } },
+                "Whole link beside the block": { sidebar: { collapsed: false }, zones: { aside: side(), content: [row(["overview"], ["stage"])] } },
+            },
+        },
+        expert: {
+            name: "expert", widgets: [...BASE, "readings", "stages"],
+            defaults: { sidebar: { width: 280 }, zones: { aside: side(), content: [row(["overview", 3], ["readings"]), one("stage"), one("stages")] } },
+            presets: {
+                "Every stage first": { sidebar: { width: 280 }, zones: { aside: side(), content: [one("stages"), row(["stage", 3], ["readings"]), one("overview")] } },
+            },
+        },
+    };
     function makeLayout() {
         const widgets = [
             { id: "task", title: "Task", el: rsl.ui.taskCard(), zone: "aside" },
             { id: "settings", title: "Block settings", el: $("w-settings"), zone: "aside" },
             { id: "overview", title: "Whole link", el: $("w-overview"), zone: "content" },
             { id: "stage", title: "This block", el: $("w-stage"), zone: "content" },
+            { id: "readings", title: "All readings", el: $("w-readings"), zone: "content" },
+            { id: "stages", title: "All stages", el: $("w-stages"), zone: "content" },
         ];
-        const one = (...tabs) => ({ groups: [{ tabs }] });
         const asked = rsl.ui.layoutModel.decode(new URLSearchParams(location.search).get("layout") ?? "", widgets);
         const lay = rsl.ui.layout({
             page: "modem", main: document.querySelector("main"), aside: $("aside"), content: $("content"), widgets, initial: asked ?? undefined, instructor: INSTRUCTOR,
-            defaults: { zones: { aside: [one("task"), one("settings")], content: [one("overview"), one("stage")] } },
-            presets: {
-                "Plots only": { sidebar: { collapsed: true }, zones: { aside: [one("task"), one("settings")], content: [one("overview"), one("stage")] } },
-                "Task and settings in tabs": { zones: { aside: [one("task", "settings")], content: [one("overview"), one("stage")] } },
-                "Whole link beside the block": { sidebar: { collapsed: false }, zones: { aside: [one("task"), one("settings")], content: [{ groups: [{ tabs: ["overview"] }, { tabs: ["stage"] }] }] } },
-            },
+            defaults: PROFILES.advanced.defaults,
             redraw: () => { if (model) requestDraw(); },
         });
         lay.mountMenu($("layout-button"));
@@ -198,17 +281,19 @@
         return lay;
     }
 
+    /** the layout and the stages of the level in force */
+    function relevel() { lay.setProfile(PROFILES[levels.level]); refresh(); }
     function refresh() { stageButtons(); controls(); draw(); $("unpin").hidden = !pinned; saveAddress(); }
     function select(id) { stage = id; refresh(); }
 
-    const showKey = () => rsl.ui.showKey(highlight.size, model.locks.length, INSTRUCTOR);
+    const showKey = () => rsl.ui.showKey(highlight.size, model.locks.length, privileged());
     const showTask = (l) => rsl.ui.showTask(l, INSTRUCTOR);
 
     /** writes what is on screen into the address, leaving out what the scenario starts with, so that it can be shared */
     function saveAddress() {
         if (!ready) return;
         const q = new URLSearchParams(location.search);
-        for (const name of ["scenario", "lesson", "stage", "set", "pin", "lock", "highlight", "hide", "show", "level", "passband", "speed"]) q.delete(name);
+        for (const name of ["scenario", "lesson", "stage", "set", "pin", "lock", "highlight", "hide", "show", "passband", "speed"]) q.delete(name);
         $("link").hidden = true; $("copied").textContent = "";      // a link shown earlier is out of date
         q.set("scenario", scenario.id);
         if (stage !== scenario.stage) q.set("stage", stage);
@@ -223,7 +308,7 @@
         // pin: absent = the scenario's own run A, "none" = removed, otherwise the settings A was pinned with
         if (scenario.pin !== null) q.set("pin", scenario.pin);
         if ($("passband").checked) q.set("passband", "1");
-        if (asked && asked !== (lesson.level ?? "basic")) q.set("level", asked);
+        levels.write(q);
         pace.write(q);
         rsl.ui.writeAddress(q);
     }
@@ -231,19 +316,23 @@
     /** opens a scenario; `changes` are settings on top of its own, `lock` and `marked` replace its lists, and
      * `hide` and `show` are the instructor's choices of what students see */
     let loadedFrom = "";
-    function load(id, { changes = {}, lock, marked, hide = [], show = [], level: chosen = null } = {}) {
+    function load(id, { changes = {}, lock, marked, hide = [], show = [], keepLevel = false } = {}) {
         see = { hide: [...hide], show: [...show] };
         const l = Modem.lesson(id);
         loadedFrom = JSON.stringify(l);
-        lesson = l; asked = chosen; showLevel(level());
+        lesson = l;
         model = Modem.create({ ...l.live, ...changes }, { lock: lock ?? l.lock, override: INSTRUCTOR }); pinned = l.a ? Modem.create(l.a) : null;
         stage = model.stages.some(s => s.id === l.stage) ? l.stage : "shaper";
         highlight = new Set(marked ?? l.highlight); goal = l.goal; tracker = goal ? model.tracker(goal) : null;
         // the default time is fast enough to count the bits a goal asks for
         pace.setDefault(Math.max(1e-4, model.paceFor(goal)));
         scenario = { id, stage, values: Modem.valuesFor(l.live), lock: l.lock, highlight: l.highlight, pin: null };
-        $("lesson").value = id; showTask(l); showKey();
-        refresh();
+        $("lesson").value = id; showTask(l);
+        // a lesson whose task needs the compare controls brings them down to its level
+        document.querySelector(".hgroup.compare").dataset.min = l.levels?.compare ?? "advanced";
+        levels.lesson(l, { keep: keepLevel });
+        showKey();
+        relevel();
     }
 
     rsl.content.apply(Modem.addContent);
@@ -256,6 +345,7 @@
         // a lesson in use that the file replaced starts again
         if (JSON.stringify(Modem.lesson(scenario.id)) !== loadedFrom) load(scenario.id);
     }));
+    if (!INSTRUCTOR) document.querySelector("header.appbar .tools").lastElementChild.dataset.min = "advanced";
     $("lesson").onchange = () => load($("lesson").value);
     $("passband").onchange = () => { draw(); saveAddress(); };
     pace.onChange(saveAddress);
@@ -275,7 +365,7 @@
             lock: q.has("lock") ? Modem.parseIds(q.get("lock"), true) : undefined,
             marked: q.has("highlight") ? Modem.parseIds(q.get("highlight")) : undefined,
             hide: Modem.parseItems(q.get("hide") ?? ""), show: Modem.parseItems(q.get("show") ?? ""),
-            level: rsl.block.isLevel(q.get("level")) ? q.get("level") : null,
+            keepLevel: true,
         });
         const pin = q.get("pin");
         if (pin !== null) {
@@ -288,32 +378,37 @@
         refresh();
     }
     function stepStage(by) {
-        const ids = model.stages.map(s => s.id), next = ids[(ids.indexOf(stage) + by + ids.length) % ids.length];
+        const ids = model.stages.map(s => s.id).filter(id => stageShown(id)), next = ids[(ids.indexOf(stage) + by + ids.length) % ids.length];
         const follow = document.activeElement?.closest("nav");
         select(next);
         if (follow) $(`s-${next}`).focus();
     }
-    const stepSpeed = (by) => pace.step(by);
+    // a key does nothing when the control it stands for is not on the page at this level
+    const stepSpeed = (by) => { if (levels.reached("advanced")) pace.step(by); };
+    const compare = (id) => { if (!document.querySelector(".hgroup.compare").hidden) $(id).click(); };
     const KEYS = {
         ArrowLeft: () => stepStage(-1), ArrowRight: () => stepStage(1), " ": () => $("pause").click(),
         "+": () => stepSpeed(1), "=": () => stepSpeed(1), "-": () => stepSpeed(-1),
         s: () => $("controls").querySelector("input:enabled, select:enabled")?.focus(),
-        p: () => $("pin").click(), u: () => { if (pinned) $("unpin").click(); },
-        w: () => $("passband").click(), o: () => plots.toggle(), h: rsl.ui.nextHint,
+        p: () => compare("pin"), u: () => { if (pinned) compare("unpin"); },
+        w: () => compare("passband"), o: () => plots.toggle(), h: rsl.ui.nextHint,
         b: () => lay.toggleSidebar(),
-        "?": () => dialog.showModal(),
+        "?": () => { if (levels.reached("advanced")) dialog.showModal(); },
     };
     const dialog = rsl.ui.keysDialog([
         ["← →", "Previous or next block"], ["S", "Go to the block's settings (Tab moves between them, arrows adjust)"],
         ["Enter", "On a slider's value: type a number"], ["Esc", "Leave a setting, or cancel typing"],
-        ["Space", "Pause or run"], ["+ -", "Faster or slower time"], ["P U", "Pin as A, remove A"],
-        ["W", "Passband waveform"], ["O", "Show or hide the whole-link plots"], ["B", "Show or hide the sidebar"], ["H", "Open the next hint"], ["?", "This list"],
+        ["Space", "Pause or run"], ["+ -", "Faster or slower time", "advanced"], ["P U", "Pin as A, remove A", "advanced"],
+        ["W", "Passband waveform", "advanced"], ["O", "Show or hide the whole-link plots"], ["B", "Show or hide the sidebar"], ["H", "Open the next hint"], ["?", "This list"],
     ], $("keys-button"));
     rsl.ui.keys(KEYS, { dialog });
 
-    rsl.ui.instructorBar(INSTRUCTOR, () => rsl.ui.studentLink({ layout: lay.encode() }),
-        { solved: rsl.ui.isSolved, reset: () => load($("lesson").value, { level: asked }) });
-    showLevel = rsl.ui.levelPicker(INSTRUCTOR, { levels: rsl.block.LEVELS, change: (v) => { asked = v; refresh(); } });
+    rsl.ui.instructorBar(INSTRUCTOR, () => rsl.ui.studentLink({ layout: lay.encode(), ...levels.link() }), {
+        solved: rsl.ui.isSolved, reset: () => load($("lesson").value, { keepLevel: true }),
+        edit: (on) => { editing = on; showKey(); refresh(); },
+        preview: (on) => { preview = on; levels.preview = on; showKey(); relevel(); },
+    });
+    levels = rsl.ui.levelControl({ levels: rsl.block.LEVELS, instructor: INSTRUCTOR, change: relevel });
     openAddress();
     const clock = rsl.ui.clock({
         time: pace.time, updates: pace.updates, slice: () => model.stepSeconds / 4,

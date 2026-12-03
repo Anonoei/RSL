@@ -92,10 +92,11 @@ export function stageButton({ id, label, pressed, off, highlighted, locked, some
 /**
  * Shows the instructor bar (hidden unless `on`). "Copy student link" puts `link()` (a text, or a promise of one) in the
  * field and on the clipboard, with a warning if `solved()` says the exercise is already solved as it stands. With
- * `reset`, a button takes the exercise back to how it started. The bar's markup is in the page: ids instructor, share,
+ * `reset`, a button takes the exercise back to how it started. `edit(on)` and `preview(on)` add two toggles: showing the
+ * ticks that set what students get, and looking at the page as a student does. The bar's markup is in the page: ids instructor, share,
  * link, copied. Extra buttons can be appended to #instructor.
  */
-export function instructorBar(on, link, { solved, reset } = {}) {
+export function instructorBar(on, link, { solved, reset, edit, preview } = {}) {
     $("instructor").hidden = !on;
     if (!on) return;
     $("share").onclick = async () => {
@@ -111,6 +112,22 @@ export function instructorBar(on, link, { solved, reset } = {}) {
         b.onclick = () => { reset(); $("link").hidden = true; $("copied").textContent = ""; };
         $("share").before(b);
     }
+    const toggles = [];
+    const toggle = (id, text, change) => {
+        const b = element("button", text);
+        b.id = id; b.type = "button"; b.setAttribute("aria-pressed", "false");
+        b.onclick = () => {
+            const next = b.getAttribute("aria-pressed") !== "true";
+            // one at a time: a student sees no ticks
+            if (next) for (const other of toggles) if (other !== b && other.getAttribute("aria-pressed") === "true") other.click();
+            b.setAttribute("aria-pressed", next); b.classList.toggle("on", next);
+            change(next);
+        };
+        toggles.push(b);
+        $("share").before(b);
+    };
+    if (edit) toggle("edit-students", "Edit what students get", edit);
+    if (preview) toggle("preview-student", "Preview as student", preview);
 }
 
 /**
@@ -165,16 +182,16 @@ export function keys(map, { dialog, repeat = (k) => k.startsWith("Arrow") } = {}
     return () => { document.removeEventListener("keydown", down); document.removeEventListener("keyup", up); };
 }
 
-/** a keys dialog from rows of [keys, what]; each key text is split on spaces into <kbd> */
+/** a keys dialog from rows of [keys, what, min level?]; each key text is split on spaces into <kbd> */
 export function keysDialog(rows, button) {
     const d = document.createElement("dialog");
     d.setAttribute("aria-labelledby", "keys-title"); d.id = "keys";
     d.innerHTML = `<h2 id="keys-title">Keyboard controls</h2><table></table><form method="dialog"><button>Close</button></form>`;
     const table = d.querySelector("table");
-    for (const [k, what] of rows) {
+    for (const [k, what, min] of rows) {
         const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
         th.append(...k.split(" ").flatMap((x, i) => { const e = element("kbd", x); return i ? [" ", e] : [e]; }));
-        td.textContent = what; tr.append(th, td); table.appendChild(tr);
+        td.textContent = what; if (min) tr.dataset.min = min; tr.append(th, td); table.appendChild(tr);
     }
     document.body.appendChild(d);
     if (button) button.onclick = () => d.showModal();

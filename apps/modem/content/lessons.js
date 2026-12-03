@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Anonoei
 // Lessons of the modem. `live` is the set-up to work on and `a`, where there is one, the pinned run that shows the goal
 // (both on top of `base`). `lock` lists the stages and single controls that cannot be changed, `highlight` those worth
-// looking at, `level` how much the page shows (basic, advanced or expert), and `goal` the conditions that all have to hold for the task to be done.
+// looking at, `level` how much the page shows at first (basic, advanced or expert) and `maxLevel` how far students may
+// take it, `levels` the level of single items, and `goal` the conditions that all have to hold for the task to be done.
 rsl.content.add({
   "lessons": [
     {
       "id": "free",
       "level": "basic",
+      "levels": {"encoder": "basic", "compare": "basic", "@link/reading/dataRate": "basic"},
       "title": "Free exploration",
       "stage": "shaper",
       "base": {},
@@ -229,6 +231,7 @@ rsl.content.add({
     {
       "id": "fec",
       "level": "basic",
+      "levels": {"decoder": "basic", "@link/reading/ebn0": "basic", "@link/reading/dataRate": "basic"},
       "title": "Forward error correction",
       "stage": "ber",
       "lock": ["channel","filter","mapper","link.infoBits"],

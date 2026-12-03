@@ -60,6 +60,14 @@ header.appbar { flex: none; position: relative; z-index: 30; background: var(--p
 .hgroup label { color: var(--dim); font-size: var(--fs-s); display: flex; gap: 6px; align-items: center; }
 .glabel { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
 .hgroup .vsep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 0; }
+/* the level switch: one control of a few buttons */
+.levels { display: flex; }
+.levels button { border-radius: 0; margin-left: -1px; font-size: var(--fs-s); }
+.levels button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); margin-left: 0; }
+.levels button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.levels button[aria-pressed="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+button.morelevel { background: none; border: 0; padding: 2px 0; color: var(--accent); font-size: var(--fs-s); text-align: left; }
+button.morelevel:hover { text-decoration: underline; }
 button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); font-weight: 600; }
 button .ic { display: inline-block; min-width: 1.1em; text-align: center; }
 #achieved:empty { display: none; }
@@ -74,6 +82,7 @@ button .ic { display: inline-block; min-width: 1.1em; text-align: center; }
     .bar1 h1 { flex: 1; border-right: 0; padding-right: 0; }
     #more-button { display: inline-flex; order: 2; }
     .pick { order: 3; flex: 1 1 100%; margin: 0; }
+    .levels { order: 4; }
     .pick select { flex: 1; }
     .pick .tx, .hgroup.run .tx, .hgroup.run .glabel { display: none; }
     .bar2 { padding: 6px 12px; gap: 6px; }
