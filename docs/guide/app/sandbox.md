@@ -138,13 +138,16 @@ spectrum; it reads nothing where no signal arrives.
 
 ### Equipment and black boxes
 Under **Equipment (ready-made)** in the palette are a modulator, a demodulator, an up-converter (BUC), a low-noise block (LNB)
-and a repeater (transponder). The **Low-noise block (LNB)** and **Block up-converter (BUC)** blocks under
-**Converters** model the two outdoor units as one block each. There is also a whole satellite link in pieces: a transmit modem, transmit path, uplink,
+and a repeater (transponder). There is also a whole satellite link in pieces: a transmit modem, transmit path, uplink,
 satellite (bent pipe), downlink, receive path and receive modem. Add them in that order, each with the one before it
 selected, and they chain into a link that decodes. (The receive modem has an error meter only if a transmit modem is
 already there to compare with.) Selecting any block of a piece of equipment (or its folded box) also shows the settings of the **whole unit** under the
 block's own: the receive modem's carrier frequency, sample rate, channel bandwidth and so on. Setting one sets the parts
 it stands for. The modulation and coding are the link's, shared by the whole graph.
+
+The **Low-noise block (LNB)** and **Block up-converter (BUC)** blocks under **Converters** model the two outdoor units
+as one block each. Some of each one's local oscillator can leak to its output (**LO leakage at output**): the BUC's
+does as it comes, the LNB's when set.
 
 As in a small satellite station, modems and outdoor units meet at **L band**, 1.2 GHz by default. A modem makes or
 digitizes a 70 MHz IF inside and converts it to or from L band. The BUC takes L band up to 14.25 GHz, and the LNB brings

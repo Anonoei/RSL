@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 import { Block, Description, Frame, Scene, withMeta, foldBand, foldMeta, bandKey, PsdScene, scalePsd, addNoise, shiftPsd,
-    StationLike, NO_REFERENCE, Coax, Meta, UnitReference, unitReference, Domain, PhaseNoiseMask, PLL_PHASE_NOISE,
+    StationLike, NO_REFERENCE, emptyBand, PsdBand, Coax, Meta, UnitReference, unitReference, Domain, PhaseNoiseMask, PLL_PHASE_NOISE,
     Oscillator, OscillatorSpec, oscillatorParams, oscillatorSpec, phaseNoisePsd, errorNow, OscillatorError, OscillatorSource } from "@rsl/block";
 import { ndarray } from "@rsl/ndarray";
 import { K_B, T0, fromDb, NoiseSource, withNoise } from "../core/util";
@@ -132,12 +132,31 @@ export class Converter extends Block {
         return o;
     }
 
+    /** the LO phase of the last call, for each sample rate */
+    private lastPhases = new Map<number, Float64Array>();
+    /** the LO itself, `powerW` of it, in a window like that of `like`, an output of the call just made */
+    protected loTone(like: Frame, powerW: number): Frame {
+        const n = like.data.size, phi = this.lastPhases.get(like.meta.Fs)!, a = Math.sqrt(powerW);
+        const data = new ndarray(n, { dtype: "cf32" });
+        for (let i = 0; i < n; i++) { data.data[2 * i] = a * Math.cos(phi[i]!); data.data[2 * i + 1] = a * Math.sin(phi[i]!); }
+        return foldBand({ data, meta: this.loMeta(like.meta) });
+    }
+    /** `loTone` as a power spectrum */
+    protected loToneSpectrum(like: Meta, bins: number, powerW: number): PsdBand {
+        const spec = this.spec(this.status()), meta = foldMeta(this.loMeta(like));
+        let tone = emptyBand(meta, bins);
+        tone.signal[bins / 2] = powerW * bins / meta.Fs;
+        if (spec.mask || spec.spurs.length) tone = phaseNoisePsd(tone, this.density(meta.Fs, bins, spec));
+        return spec.ppm !== 0 ? shiftPsd(tone, this.lo() * spec.ppm * 1e-6) : tone;
+    }
+    private loMeta(like: Meta): Meta { return withMeta(like, { fc: this.lo(), inverted: false, label: "LO leak", carriers: [], noiseTemp: 0, tags: {} }); }
+
     process(inputs: Scene[]): Scene {
         this.useLine(inputs[0]?.[0]?.meta);
         const up = this.params.direction === "up", dir = up ? 1 : -1, lo = this.lo();
         const ref = this.status(), spec = this.spec(ref), Te = T0 * (fromDb(this.num("nfDb")) - 1);
         /** this call's LO phase (error, noise and spurs) for each sample rate, shared by its bands */
-        const phases = new Map<number, Float64Array>();
+        const phases = this.lastPhases = new Map<number, Float64Array>();
         const out: Frame[] = [];
         for (const band of inputs[0]!) {
             const m = bare(band.meta), n = band.data.size;

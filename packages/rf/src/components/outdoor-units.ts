@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Anonoei
 /**
  * The outdoor units of a small satellite station, each as one block: a band-pass filter, a `Converter` and the
- * compression of the output stage. The IF is at L band, as it is on the coax of a real station.
+ * compression of the output stage, and leakage of the LO to the output.
+ * The IF is at L band, as it is on the coax of a real station. An LNB's leak is off unless set: its LO is far above what
+ * the coax carries.
  */
-import { BandFilter, Description, Frame, ParamSpec, PsdScene, Scene } from "@rsl/block";
+import { BandFilter, Description, Frame, ParamSpec, PsdScene, Scene, combine, combinePsd } from "@rsl/block";
 import { Converter } from "./frequency-converter";
 import { Amplifier } from "./amplifier";
 
@@ -19,7 +21,9 @@ const unitParams = (over: Record<string, number | string>, extra: ParamSpec[]): 
     ...extra,
 ];
 
-/** A converter with a filter at its input and a saturating output stage */
+const LEAK = (def: number): ParamSpec => ({ name: "loLeakDbm", level: "advanced", label: "LO leakage at output (-200 = none)", type: "number", default: def, unit: "dBm", min: -200 });
+
+/** A converter with a filter at its input, a saturating output stage and some of its LO at the output */
 abstract class OutdoorUnit extends Converter {
     private filter?: BandFilter;
     private stage?: Amplifier;
@@ -40,13 +44,19 @@ abstract class OutdoorUnit extends Converter {
         const a = this.stage ??= new Amplifier({ model: "rapp", gainDb: 0, nfDb: 0, smoothness: 3 });
         return a.set("psatDbm", this.num("psatDbm")) as Amplifier;
     }
+    /** the power of the LO at the output, W: none from a unit that is muted */
+    private leakW() { return this.num("loLeakDbm") > -200 && !this.status().muted ? 10 ** ((this.num("loLeakDbm") - 30) / 10) : 0; }
     override process(inputs: Scene[]): Scene {
         const filtered = this.input().process(inputs);
-        return this.output().process([super.process([filtered])] as Scene[]) as Frame[];
+        const out = this.output().process([super.process([filtered])] as Scene[]) as Frame[];
+        const first = out[0], leak = this.leakW();
+        return first && leak > 0 ? combine([...out, this.loTone(first, leak)]) : out;
     }
     override psd(inputs: PsdScene[], bins: number): PsdScene {
         const filtered = this.input().psd(inputs, bins);
-        return this.output().psd([super.psd([filtered], bins)], bins);
+        const out = this.output().psd([super.psd([filtered], bins)], bins);
+        const first = out[0], leak = this.leakW();
+        return first && leak > 0 ? combinePsd([...out, this.loToneSpectrum(first.meta, bins, leak)]) : out;
     }
 }
 
@@ -54,7 +64,7 @@ const PSAT = (def: number): ParamSpec => ({ name: "psatDbm", level: "basic", lab
 
 /** Low-noise block: RF filter, low-noise amplifier and down-conversion to an L-band IF */
 export class Lnb extends OutdoorUnit {
-    static override params = unitParams({ loHz: 10.75e9, gainDb: 55, nfDb: 0.8 }, [...FILTER("RF", 11.95e9, 500e6), PSAT(10)]) as typeof Converter.params;
+    static override params = unitParams({ loHz: 10.75e9, gainDb: 55, nfDb: 0.8 }, [...FILTER("RF", 11.95e9, 500e6), PSAT(10), LEAK(-200)]) as typeof Converter.params;
     constructor(params: Record<string, number | boolean | string> = {}) { super("down", params); }
     override describe(): Description {
         return {
@@ -68,7 +78,7 @@ export class Lnb extends OutdoorUnit {
 /** Block up-converter: IF filter, up-conversion from L band and the power amplifier */
 export class Buc extends OutdoorUnit {
     static override params = unitParams({ loHz: 13.05e9, gainDb: 55, nfDb: 15, reference: "external", onLoss: "mute" },
-        [...FILTER("IF", 1.2e9, 500e6), PSAT(36)]) as typeof Converter.params;
+        [...FILTER("IF", 1.2e9, 500e6), PSAT(36), LEAK(-20)]) as typeof Converter.params;
     constructor(params: Record<string, number | boolean | string> = {}) { super("up", params); }
     override describe(): Description {
         return {
