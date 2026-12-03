@@ -38,6 +38,10 @@ Then pick another lesson from the list at the top. [Lessons](#lessons) says what
 | Persistence and MER over time | at carrier recovery: where thousands of symbols fell, and how the modulation error ratio changes, which shows bursts of noise |
 | Sync word fit | at frame sync: how well the sync word fits at each position. One tall peak each frame |
 | Error timeline and bursts | at bit errors: where the wrong bits are and how long the bursts are, which is what interleaving is chosen against |
+| Scrambling bit by bit | at the scrambler: the data, the sequence it is combined with and what is sent |
+| Two tones | at the amplifier: what two equal tones would give, and their third-order products, against input power. The products rise three times as fast |
+| Frequency plan | at the converters, amplifier and channel, where the chain converts the signal: where it sits after each stage |
+| Phase noise | at the converters: typical profiles of the kinds of oscillator, for comparison |
 | Efficiency and the Shannon limit | at bit errors, with noise on: data bits per symbol against Eb/N0, with this link as a dot. Nothing can work to the left of the curve |
 | MER | modulation error ratio: how close the symbols are to where they should be, in dB |
 | IF, L band | intermediate frequency between modem and radio; L band is about 1 to 2 GHz |

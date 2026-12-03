@@ -445,7 +445,7 @@ draw.density = (ctx, w, h, view) => {
  * xlabel}. `kind` (0 to 3) picks the shade.
  */
 draw.bands = (ctx, w, h, view) => {
-    const left = 56, top = 26, bottom = 34, pw = w - left - 12, row = (h - top - bottom) / view.rows.length;
+    const left = view.axis ? 170 : 76, top = 26, bottom = view.axis ? 48 : 34, pw = w - left - 12, row = (h - top - bottom) / view.rows.length;
     const end = Math.max(...view.rows.flatMap((r) => r.spans.map((s) => s.to))), X = (v) => left + v / end * pw;
     const shades = [live(), css("--dim", "#8b95a5"), pinned(), css("--good", "#4caf7d")];
     ctx.fillStyle = css("--fg", "#d8dee9"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
@@ -453,18 +453,27 @@ draw.bands = (ctx, w, h, view) => {
     ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
     view.rows.forEach((r, k) => {
         const y = top + k * row, tall = Math.min(34, row - 6);
-        ctx.fillStyle = css("--fg", "#d8dee9"); ctx.textAlign = "left"; ctx.fillText(r.label, 8, y + tall / 2);
+        ctx.fillStyle = css("--fg", "#d8dee9"); ctx.textAlign = "left"; ctx.fillText(r.label, 8, y + tall / 2, left - 12);
         ctx.textAlign = "center";
         for (const s of r.spans) {
             const x = X(s.from), width = Math.max(2, X(s.to) - x - 1);
             ctx.globalAlpha = 0.45; ctx.fillStyle = shades[s.kind % shades.length]; ctx.fillRect(x, y, width, tall);
             ctx.globalAlpha = 1; ctx.fillStyle = css("--fg", "#d8dee9");
-            const text = `${s.label} ${s.to - s.from}`;
+            const text = view.axis || view.counts === false ? s.label : `${s.label} ${s.to - s.from}`;
             if (ctx.measureText(text).width < width - 4) ctx.fillText(text, x + width / 2, y + tall / 2);
             else if (ctx.measureText(s.label).width < width - 2) ctx.fillText(s.label, x + width / 2, y + tall / 2);
+            else if (view.axis) {                               // too narrow to hold its name: beside it
+                const before = x + width + 6 + ctx.measureText(s.label).width > w;
+                ctx.textAlign = before ? "right" : "left"; ctx.fillText(s.label, before ? x - 4 : x + width + 4, y + tall / 2); ctx.textAlign = "center";
+            }
         }
     });
-    ctx.fillStyle = css("--dim", "#8b95a5"); ctx.textAlign = "center"; ctx.fillText(`${end} ${view.xlabel}`, left + pw / 2, h - 16);
+    ctx.fillStyle = css("--dim", "#8b95a5"); ctx.textAlign = "center";
+    if (view.axis) {
+        const step = niceStep(end, pw / 70);
+        for (let v = 0; v <= end + 1e-9; v += step) ctx.fillText(String(Number(v.toFixed(3))), X(v), h - 32);
+    }
+    ctx.fillText(view.axis || view.counts === false ? view.xlabel : `${end} ${view.xlabel}`, left + pw / 2, h - 16);
 };
 
 /** draw one view of the model, optionally with the same view of a pinned run, and a crosshair at `at` */

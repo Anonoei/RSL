@@ -49,7 +49,7 @@
     const advanced = (names) => Object.fromEntries(names.map((n) => [n, "advanced"]));
     const expert = (names) => Object.fromEntries(names.map((n) => [n, "expert"]));
     const PLOT_LEVELS = {
-        ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "eye q", "ccdf", "persistence", "mer history", "sync peak", "error timeline", "bursts", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
+        ...advanced(["eye", "waterfall", "eq taps", "eq feedback", "eq response", "pulse build", "transitions", "decisions", "noise histogram", "efficiency", "frame", "eye q", "ccdf", "persistence", "mer history", "sync peak", "error timeline", "bursts", "two tone", "frequency plan", "phase noise", "scrambling", "bitspec", "runs", "llr", "ampm", "blocks", "timing offset", "timing ppm", "carrier frequency", "carrier error",
             "transmitted spectrum", "tx constellation", "rx spectrum", "tx spectrum", "channel spectrum"]),
         ...expert(["acf", "carrier phase", "eq delay", "timing s-curve", "phase s-curve"]),
     };
@@ -502,6 +502,22 @@
             const s = ["carrier", "demapper"].includes(stageId) && symbols("car");
             if (s) out.push(T.decisions(s, points), T.noiseHistogram(s, points));
             if (s && stageId === "carrier") out.push(T.phaseCurve(s, points));
+            if (stageId === "pa" && has("pa")) {
+                const curve = blocks.pa.curve();
+                out.push(T.twoTone(curve, PA_REF_DBM - 25, PA_REF_DBM + 9, PA_REF_DBM - values["pa.ibo"]));
+            }
+            if (["pa", "channel", "lnb", "buc", "if_buc"].includes(stageId)) {
+                const chain = stages.filter(s => s.node && has(s.node) && !["reference", "txpath"].includes(s.id) && ["baseband", "real-if"].includes(probes[s.node].meta.domain));
+                const at = chain.map(s => ({ label: s.label, fc: probes[s.node].meta.domain === "real-if" ? output().ifHz : probes[s.node].meta.fc ?? 0 }));
+                const width = symbolRate() * (1 + values["shp.beta"]);
+                if (new Set(at.map(s => Math.round(s.fc / 1e6))).size > 1) out.push(T.frequencyPlan(at.map(s => ({ ...s, width }))));
+            }
+            if (["buc", "lnb", "mod", "demod"].includes(stageId))
+                out.push(T.phaseNoise({ "DRO (low-cost LNB)": block.DRO_PHASE_NOISE, "synthesizer": block.PLL_PHASE_NOISE, "10 MHz OCXO": block.OCXO_10MHZ }));
+            if (stageId === "scrambler" && has("src") && has("scr") && values["scr.type"] !== "none" && probes.scr.count >= 48) {
+                const bits = (node) => Array.from(newest(node, 48).filter((_, k) => k % 2 === 0), v => v > 0.5 ? 1 : 0);
+                out.push(T.scrambling(bits("src"), bits("scr")));
+            }
             if (["shaper", "pa"].includes(stageId)) {
                 const node = stageId === "pa" ? "pa" : "shp";
                 if (has(node) && probes[node].count >= 4096 && probes[node].meta.domain === "baseband") out.push(T.ccdf(probes[node].ccdf()));

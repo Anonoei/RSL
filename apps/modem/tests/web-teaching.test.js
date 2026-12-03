@@ -33,11 +33,18 @@ test("teaching: error bursts are counted by their length, and the sync word fits
     assert.equal(x[y.indexOf(Math.max(...y))], 6);
 });
 
+test("teaching: third-order products rise three times as fast as the tones", () => {
+    const cubic = (a) => [a - a ** 3, 0];
+    const [tone, third] = ModemTeach.twoTone(cubic, 0, 15, 5).series;
+    const slope = (s) => (s.y[10] - s.y[0]) / (s.x[10] - s.x[0]);
+    assert.ok(Math.abs(slope(tone) - 1) < 0.05 && Math.abs(slope(third) - 3) < 0.05, `${slope(tone)} ${slope(third)}`);
+});
+
 test("teaching: each stage gives its views once the link has run", () => {
     const m = Modem.create({ "link.code": "hamming", "chan.esn0Db": 14 });
     m.run(32);
     const ids = (stage) => m.views(stage, { sees: () => true }).map((v) => v.id);
-    const expected = { framesync: ["sync peak"], shaper: ["pulse build", "transitions", "ccdf", "eye q"], mf: ["transitions"], timing: ["timing s-curve"], carrier: ["decisions", "noise histogram", "phase s-curve", "persistence", "mer history"],
+    const expected = { scrambler: ["scrambling"], pa: ["two tone"], lnb: ["phase noise"], framesync: ["sync peak"], shaper: ["pulse build", "transitions", "ccdf", "eye q"], mf: ["transitions"], timing: ["timing s-curve"], carrier: ["decisions", "noise histogram", "phase s-curve", "persistence", "mer history"],
         demapper: ["decisions", "noise histogram"], framer: ["frame"], ber: ["efficiency", "error timeline", "bursts"] };
     for (const [stage, want] of Object.entries(expected)) for (const id of want) assert.ok(ids(stage).includes(id), `${stage}: ${id} in ${ids(stage)}`);
     const s = m.views("timing", { sees: () => true }).find((v) => v.id === "timing s-curve").series[0];

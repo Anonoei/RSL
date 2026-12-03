@@ -220,5 +220,61 @@
         ];
     }
 
-    root.ModemTeach = { ccdf, persistence, merHistory, syncPeak, errors, noiseHistogram, decisions, transitions, pulseBuild, timingCurve, phaseCurve, efficiency, frame, square };
+    /**
+     * Two equal tones through an amplifier: the tones and their third-order products against input power. `curve(a)`
+     * gives [output amplitude, added phase] for an input amplitude in sqrt(W). `here` marks the working point (dBm, total).
+     */
+    function twoTone(curve, fromDbm, toDbm, here) {
+        const N = 64, x = [], tone = [], third = [];
+        for (let dbm = fromDbm; dbm <= toDbm + 1e-9; dbm += 0.5) {
+            const peak = Math.sqrt(2 * 10 ** ((dbm - 30) / 10)) / Math.SQRT2;
+            const out = [1, 3].map(() => [0, 0]);
+            for (let n = 0; n < N; n++) {
+                const w = 2 * Math.PI * n / N, a = 2 * peak * Math.cos(w);       // two tones at +1 and -1
+                const [amp, phase] = curve(Math.abs(a)), sign = a < 0 ? -1 : 1;
+                [1, 3].forEach((h, k) => {
+                    out[k][0] += sign * amp * Math.cos(phase - h * w) / N; out[k][1] += sign * amp * Math.sin(phase - h * w) / N;
+                });
+            }
+            const level = ([re, im]) => Math.max(-80, 10 * Math.log10(Math.max(re * re + im * im, 1e-20)) + 30);
+            x.push(dbm - 3.01); tone.push(level(out[0])); third.push(level(out[1]));
+        }
+        // the straight lines that small signals follow, which cross at the third-order intercept
+        const small = x.map((v) => v - x[0] + tone[0]), cube = x.map((v) => 3 * (v - x[0]) + third[0]);
+        const top = Math.max(...tone) + 15;
+        return line("two tone", "Two tones and third-order products (dashed: slopes 1, 3)", "input per tone (dBm)", "output (dBm)",
+            [{ name: "tone", x, y: tone }, { name: "third order", x, y: third }, { reference: true, x, y: small }, { reference: true, x, y: cube },
+                { reference: true, x: [here - 3.01, here - 3.01], y: [top - 80, top] }], { yRange: [top - 80, top] });
+    }
+
+    /** where the signal sits after each stage: [{label, fc, width}] in Hz */
+    function frequencyPlan(stages) {
+        const top = Math.max(...stages.map((s) => s.fc + s.width / 2)), unit = top >= 1e9 ? [1e9, "GHz"] : [1e6, "MHz"];
+        const round = (v) => Number((v / unit[0]).toFixed(3));
+        // stages in a row that leave it where it was share a line
+        const groups = [];
+        for (const s of stages) {
+            const last = groups[groups.length - 1];
+            if (last && round(last.fc) === round(s.fc)) last.to = s.label; else groups.push({ ...s, from: s.label, to: null });
+        }
+        return { id: "frequency plan", type: "bands", title: "Where the signal sits after each stage", xlabel: unit[1], axis: true,
+            rows: groups.map((s) => ({ label: s.to ? `${s.from} to ${s.to}` : s.from, spans: [{ from: round(Math.max(0, s.fc - s.width / 2)), to: round(s.fc + s.width / 2),
+                label: `${round(s.fc)} ${unit[1]}`, kind: 0 }] })) };
+    }
+
+    /** typical phase noise of the kinds of oscillator in a station: {name: [[offset Hz, dBc/Hz], ...]} */
+    function phaseNoise(masks) {
+        return line("phase noise", "Typical oscillator phase noise (for reference; not this link's)", "log10 offset (Hz)", "dBc/Hz",
+            Object.entries(masks).map(([name, mask]) => ({ name, x: mask.map((m) => Math.log10(m[0])), y: mask.map((m) => m[1]) })), { yRange: [-170, 20] });
+    }
+
+    /** data, the scrambling sequence and what is sent, bit by bit: the sequence is what the data was combined with */
+    function scrambling(data, sent) {
+        const n = Math.min(data.length, sent.length, 32);
+        const row = (label, bit) => ({ label, spans: Array.from({ length: n }, (_, k) => ({ from: k, to: k + 1, label: String(bit(k)), kind: bit(k) ? 0 : 1 })) });
+        return { id: "scrambling", type: "bands", title: "Data XOR sequence = sent, bit by bit", xlabel: "bits", counts: false,
+            rows: [row("data", (k) => data[k]), row("sequence", (k) => data[k] ^ sent[k]), row("sent", (k) => sent[k])] };
+    }
+
+    root.ModemTeach = { twoTone, frequencyPlan, phaseNoise, scrambling, ccdf, persistence, merHistory, syncPeak, errors, noiseHistogram, decisions, transitions, pulseBuild, timingCurve, phaseCurve, efficiency, frame, square };
 })(globalThis);
