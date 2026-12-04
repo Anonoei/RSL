@@ -12,6 +12,8 @@
     /* the canvas is taken out of the flow, or its own pixel size would feed back into the height of the rows */
     #overview [data-column="channel"] .plot-spectrum { grid-row: 2 / 4; position: relative; min-height: 180px; }
     #overview [data-column="channel"] canvas { position: absolute; inset: 0; height: 100%; }
+    /* it keeps that in a panel that has been given a height, where other canvases take their card's */
+    :is(.row.sized, .group.max) #overview:not(.collapsed) [data-column="channel"] .card > canvas { height: 100%; }
     @media (max-width: 700px) {
         #overview [data-column="channel"] canvas { height: 100%; }
         #overview [data-column="channel"] .plot-spectrum { min-height: 140px; }

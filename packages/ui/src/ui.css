@@ -300,6 +300,16 @@ h2.movable::before { margin-right: 6px; }
 .row:not(.sized) .gbody:has(> .fillwidget) { display: flex; flex-direction: column; }
 .row:not(.sized) .fillwidget { flex: 1 0 auto; }
 .row:not(.sized) .fillbox { flex: 1 0 var(--fh, var(--plot-h)); }
+/* plot cards and the whole link's plots follow a panel that has been given a height, down to a size that can still be
+   read; below it the panel scrolls. The canvas starts from no height, or its own pixels would hold the card open */
+@media (min-width: 901px) {
+:is(.row.sized, .group.max) .gbody > div > .grid:not(.glance) { flex: 1 0 auto; grid-auto-rows: minmax(120px, 1fr); }
+:is(.row.sized, .group.max) .gbody > div:has(> #overview:not(.collapsed)):not([hidden]) { display: flex; flex: 1 0 auto; flex-direction: column; }
+:is(.row.sized, .group.max) #overview:not(.collapsed) { flex: 1 0 auto; grid-template-rows: auto repeat(2, minmax(110px, 1fr)) auto; }
+:is(.row.sized, .group.max) .gbody > div:has(> .grid:not(.glance)):not([hidden]) { display: flex; flex: 1 0 auto; flex-direction: column; }
+:is(.row.sized, .group.max) :is(.grid:not(.glance), #overview:not(.collapsed)) .card:has(> canvas) { display: flex; flex-direction: column; }
+:is(.row.sized, .group.max) :is(.grid:not(.glance), #overview:not(.collapsed)) .card > canvas { flex: 1 1 0; height: 0; min-height: 0; }
+}
 @media (max-width: 900px) {
     /* on a narrow screen the page scrolls as a whole */
     html, body { height: auto; }

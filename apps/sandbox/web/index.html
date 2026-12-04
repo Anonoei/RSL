@@ -16,6 +16,11 @@
     #problems { font-size: var(--fs-s); padding: 4px 10px; color: var(--warn); }
     #problems.err { color: var(--bad); }
     #palette-list { max-height: 260px; overflow-y: auto; margin-top: 6px; }
+    /* in a panel that has been given a height, the list takes what the search box leaves */
+    @media (min-width: 901px) {
+        :is(.row.sized, .group.max) #palette-card:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 160px; }
+        :is(.row.sized, .group.max) #palette-list { flex: 1 1 0; max-height: none; min-height: 0; }
+    }
     #palette-list h3 { margin: 8px 0 3px; font-weight: 600; }
     #palette-list button { margin: 0 4px 4px 0; font-size: var(--fs-s); padding: 2px 8px; }
     #search { width: 100%; }
