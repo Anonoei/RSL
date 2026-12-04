@@ -7,6 +7,7 @@
 import * as block from "@rsl/block";
 import * as modem from "@rsl/modem";
 import * as rf from "@rsl/rf";
+import * as satellite from "@rsl/satellite";
 import * as dsp from "@rsl/dsp";
 import type { Block, Domain, ParamSpec } from "@rsl/block";
 
@@ -51,7 +52,9 @@ export interface BlockType {
     dcIn: boolean;
     /** the setting of the unit's frequency that a wired oscillator replaces */
     oscFrequency: string | null;
-    make(params: Params, extra: Params, shared: Shared): Block;
+    /** whether the block takes a list of signals (a node's `signals`) */
+    signals: boolean;
+    make(params: Params, extra: Params, shared: Shared, signals?: Params[]): Block;
 }
 
 type Cls = { new (...a: never[]): Block; params: ParamSpec[]; minIn: number; maxIn: number; accepts: Domain[] };
@@ -75,6 +78,8 @@ interface Options {
     usesLink?: boolean;
     /** the block follows the station's frequency reference */
     reference?: boolean;
+    /** the block takes a list of signals after its settings */
+    signals?: boolean;
     make?: BlockType["make"];
 }
 
@@ -83,25 +88,30 @@ const TYPES = new Map<string, BlockType>();
 function add(ns: Record<string, unknown>, name: string, category: Category, o: Options = {}) {
     const C = ns[name] as Cls | undefined;
     if (!C) throw new Error(`registry: no class '${name}'`);
-    const plain = o.make ?? (o.link
+    const plain = o.make ?? (o.signals
+        ? (p: Params, _e: Params, _s: Shared, list: Params[] = []) => new (C as never as new (p: Params, l: Params[]) => Block)(p, list)
+        : o.link
         ? (p: Params, _e: Params, s: Shared) => new (C as never as new (l: unknown, p: Params) => Block)(s.link, p)
         : (p: Params) => new (C as never as new (p: Params) => Block)(p));
     const make: BlockType["make"] = !o.reference ? plain
-        : (p, e, s) => { const b = plain(p, e, s); (b as unknown as { station?: block.ReferenceStation }).station = s.station!; return b; };
+        : (p, e, s, l) => { const b = plain(p, e, s, l); (b as unknown as { station?: block.ReferenceStation }).station = s.station!; return b; };
     TYPES.set(name, {
         type: name, label: o.label ?? name, category, minIn: C.minIn, maxIn: C.maxIn, params: C.params, extra: o.extra ?? [],
         out: o.out ?? (C.minIn === 0 ? "baseband" : "same"), accepts: C.accepts, usesLink: !!(o.link || o.usesLink), usesReference: !!o.reference, make,
-        oscillator: "oscillatorError" in C.prototype, oscIn: o.oscIn ?? null, oscOut: o.oscOut ?? null, refIn: !!o.refIn, dcIn: !!o.dcIn, oscFrequency: o.oscFrequency ?? null,
+        oscillator: "oscillatorError" in C.prototype, oscIn: o.oscIn ?? null, oscOut: o.oscOut ?? null, refIn: !!o.refIn, dcIn: !!o.dcIn, oscFrequency: o.oscFrequency ?? null, signals: !!o.signals,
     });
 }
 
-const basic = { ...block } as Record<string, unknown>, mdm = { ...modem } as Record<string, unknown>, rfs = { ...rf } as Record<string, unknown>;
+const basic = { ...block } as Record<string, unknown>, mdm = { ...modem } as Record<string, unknown>, rfs = { ...rf } as Record<string, unknown>,
+    sats = { ...satellite } as Record<string, unknown>;
 
 // ------------------------------------------------------------------ sources and basic blocks
 add(basic, "ToneSource", "Sources", { label: "Tone source" });
 add(basic, "Jammer", "Sources", { label: "Jammer source" });
 add(basic, "Interference", "Sources", { label: "Add jammer" });
 add(basic, "ModSource", "Sources", { label: "Modulated source" });
+add(basic, "Band", "Sources", { signals: true });
+add(sats, "TransponderBlock", "Sources", { label: "Transponder", signals: true });
 add(mdm, "BitSource", "Sources", { label: "Bit source", out: "bits" });
 add(basic, "Gain", "Math");
 add(basic, "Awgn", "Math", { label: "Noise (AWGN)" });
@@ -248,6 +258,9 @@ export const EXCLUDED: Record<string, string> = {
     OverGroundAntenna: "abstract base class",
 };
 
+/** the list of signals, as one setting for what is locked and what students see */
+export const SIGNALS_SETTING: ParamSpec = { name: "signals", level: "basic", label: "Signal list", type: "enum", default: "" };
+
 export const types = (): BlockType[] => [...TYPES.values()];
 export const typeOf = (type: string): BlockType | undefined => TYPES.get(type);
 export const categories = (): Category[] => CATEGORY_ORDER.filter(c => types().some(t => t.category === c));
@@ -255,7 +268,7 @@ export const categories = (): Category[] => CATEGORY_ORDER.filter(c => types().s
 /** the blocks the packages export, by class name */
 export function exportedBlocks(): string[] {
     const out: string[] = [];
-    for (const ns of [block, modem, rf] as Record<string, unknown>[]) {
+    for (const ns of [block, modem, rf, satellite] as Record<string, unknown>[]) {
         for (const [name, v] of Object.entries(ns)) {
             if (typeof v === "function" && (v as { prototype: unknown }).prototype instanceof block.Block && !/^(Block|Stage|Source)$/.test(name)) out.push(name);
         }

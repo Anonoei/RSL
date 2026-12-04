@@ -1,7 +1,9 @@
 # @rsl/satellite
 
 Satellite work on top of `@rsl/rf`: look angles and slant range, orbits (Kepler with the Earth's oblateness J2, the SGP4/SDP4
-propagators, tables), feed polarization skew, geostationary (GEO) station keeping and a bent-pipe transponder (`addTransponder`).
+propagators, tables), feed polarization skew, geostationary (GEO) station keeping and transponders: a bent-pipe chain
+(`addTransponder`), one block with traffic of its own and an uplink input (`TransponderBlock`), and what an operator
+schedules (`makeTransponders`, `makeCarriers`, `MODCODS`, and the operating-point formulas).
 
 ```js
 import { geoLook } from "@rsl/satellite";

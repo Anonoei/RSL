@@ -78,7 +78,7 @@ export function check(x: unknown): Scenario {
     if (ref) new ReferenceStation(ref);        // throws on a setting it does not take
     need(Array.isArray(s.doc.groups) && s.doc.groups.every(q => isObject(q) && isText(q.id) && isText(q.label) && (q.collapsed === undefined || typeof q.collapsed === "boolean") && (q.sealed === undefined || typeof q.sealed === "boolean") && (q.item === undefined || isText(q.item))
         && (q.settings === undefined || (isObject(q.settings) && Object.values(q.settings).every(v => typeof v === "number" || typeof v === "boolean")))), "groups are not valid");
-    need(s.doc.nodes.every(n => isObject(n) && isText(n.id) && isText(n.type) && isSettings(n.params) && (n.extra === undefined || isSettings(n.extra))),
+    need(s.doc.nodes.every(n => isObject(n) && isText(n.id) && isText(n.type) && isSettings(n.params) && (n.extra === undefined || isSettings(n.extra)) && (n.signals === undefined || (Array.isArray(n.signals) && n.signals.length <= 200 && n.signals.every(isSettings)))),
         "blocks each need a name, a type and settings");
     need(s.doc.edges.every(e => isObject(e) && isText(e.from) && isText(e.to) && Number.isInteger(e.port) && e.port >= 0), "connections each need two ends and a port");
     need(s.doc.osc === undefined || isList(s.doc.osc, (e): e is { from: string; to: string } => isObject(e) && isText(e.from) && isText(e.to) && (e.input === undefined || e.input === "ref" || e.input === "dc")), "oscillator wires each need two ends");
@@ -89,7 +89,7 @@ export function check(x: unknown): Scenario {
         need(v === undefined || (Number.isInteger(v) && v >= min && v <= max), `run setting '${name}' has to be a whole number from ${min} to ${max}`);
     }
 
-    const bad = validate(s.doc).filter(i => i.level === "error" && /unknown block type|no block|block name|oscillator|same input/.test(i.message));
+    const bad = validate(s.doc).filter(i => i.level === "error" && /unknown block type|no block|block name|oscillator|same input|signal/.test(i.message));
     if (bad.length) throw new Error(bad[0]!.message);
     if (l.goal !== undefined) { const wrong = checkGoal(s.doc, l.goal); need(!wrong.length, `goal is not usable: ${wrong[0]}`); }
     return s;

@@ -14,7 +14,7 @@ import {
 import { Component, Port, Received, IntermodCache, computeDownlink } from "./link/downlink";
 import { SpectrumSettings, bandPower, noisyDbm, spectrum, quality } from "./link/receivers";
 import { demodulate } from "./link/modem";
-import { modcod } from "./scenario/modcod";
+import { modcod } from "@rsl/satellite";
 import { Acu, Plant } from "./control/acu";
 import { Operations } from "./operations";
 import type { Action } from "./operations";

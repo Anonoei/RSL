@@ -5,9 +5,13 @@
  * out(x) = (2x / (1 + x^2))^2 in power, gain relative to the saturated gain g(x) = (2 / (1 + x^2))^2.
  */
 import { K_B } from "@rsl/rf";
-import { Satellite } from "../scenario/satellites";
-import { Transponder } from "../scenario/transponders";
-import { C, db, undb } from "../util";
+import { Transponder } from "./transponder-plan";
+
+const C = 299792458;
+const db = (x: number) => 10 * Math.log10(Math.max(x, 1e-40));
+const undb = (x: number) => 10 ** (x / 10);
+/** what the relayed noise needs of a satellite */
+export interface SatelliteGt { beam: { peakGtDbK: number } }
 
 export const gainAt = (x2: number) => (2 / (1 + x2)) ** 2;
 
@@ -31,7 +35,7 @@ export function scheduledDrive(tp: Transponder): number {
 }
 
 /** uplink C/N0 (dBHz) of a signal that saturates the transponder: SFD + G/T - 10log(4 pi / lambda^2) - 10log k */
-export function saturatedUplinkCn0(sat: Satellite, tp: Transponder): number {
+export function saturatedUplinkCn0(sat: SatelliteGt, tp: Transponder): number {
     const lambda = C / tp.uplinkHz;
     return tp.sfdDbWm2 + tp.padDb + sat.beam.peakGtDbK - db(4 * Math.PI / lambda ** 2) - db(K_B);
 }
@@ -40,7 +44,7 @@ export function saturatedUplinkCn0(sat: Satellite, tp: Transponder): number {
  * Relayed uplink noise as downlink EIRP density, W/Hz: the saturated EIRP less the saturated uplink C/N0, raised by
  * the transponder's gain at its operating point. `eirpSatDbw` is the saturated EIRP toward the observer.
  */
-export function relayDensity(sat: Satellite, tp: Transponder, eirpSatDbw: number, x2: number): number {
+export function relayDensity(sat: SatelliteGt, tp: Transponder, eirpSatDbw: number, x2: number): number {
     return undb(eirpSatDbw - saturatedUplinkCn0(sat, tp)) * gainAt(x2);
 }
 

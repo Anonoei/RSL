@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Spectrum analyzer, narrow-band power meter (beacon receiver) and carrier quality figures. */
+import { channelShape } from "@rsl/satellite";
 import { RNG } from "@rsl/dsp";
 import { Component, Port, Received } from "./downlink";
-import { channelShape } from "./transponder-state";
 import { db } from "../util";
 
 /** share of a raised-cosine spectrum (unit power) between 0 and f >= 0 */

@@ -224,6 +224,8 @@
 
     // ------------------------------------------------------------------ the inspector
     const specOf = (p, prefix = "") => ({ ...p, id: prefix + p.name });
+    /** the listed signal whose settings are open, as "node/index" */
+    let openSignal = null;
     function setLock(item, on) {
         const l = scenario.policy.lock, i = l.indexOf(item);
         if (on && i < 0) l.push(item); else if (!on && i >= 0) l.splice(i, 1);
@@ -311,6 +313,7 @@
             });
             body.appendChild(ex);
         }
+        if (t.signals && seen({ name: "signals" })) signalList(body, n, paramLocked("signals"), whole);
         const above = levels.more(more, "setting");
         if (above) body.appendChild(above);
         equipmentControls(body, n);
@@ -330,6 +333,43 @@
         studentsSee(body, [n.id]);
         showReference();
         showTruths();
+    }
+
+    /** the signals listed for a block: each with its own settings, and buttons to add and remove them */
+    function signalList(body, n, locked, whole) {
+        body.appendChild(element("div", "Listed signals", "subhead"));
+        const fields = rsl.block.BAND_SIGNAL_PARAMS, list = n.signals ?? [], fixed = locked || (whole && !privileged());
+        const change = (next) => { if (next.length) n.signals = next; else delete n.signals; structure(); };
+        list.forEach((s, i) => {
+            const row = document.createElement("details"), full = rsl.block.fullSignal(s), prefix = `signal${i}.`;
+            row.id = `signal-${i}`; row.open = openSignal === `${n.id}/${i}`;
+            row.ontoggle = () => { if (row.open) openSignal = `${n.id}/${i}`; };
+            row.appendChild(element("summary", `${i + 1}: ${full.kind}, ${+(full.offsetHz / 1e3).toFixed(3)} kHz, ${+full.powerDbm.toFixed(1)} dBm`));
+            const box = document.createElement("div");
+            rsl.ui.controls(box, fields.map((p) => specOf(p, prefix)), {
+                value: (id) => full[id.slice(prefix.length)], locked: () => fixed, wholeLocked: whole, instructor: false, override: privileged(),
+                change: (c, v) => change(list.map((x, k) => (k === i ? { ...x, [c.id.slice(prefix.length)]: v } : x))),
+                lockChange: () => {},
+            });
+            row.appendChild(box);
+            if (!fixed) {
+                const drop = element("button", "Remove signal");
+                drop.type = "button"; drop.onclick = () => { openSignal = null; change(list.filter((_, k) => k !== i)); };
+                row.appendChild(drop);
+            }
+            body.appendChild(row);
+        });
+        if (!list.length) body.appendChild(element("p", "None listed.", "none"));
+        if (!fixed) {
+            const add = element("button", "Add signal");
+            add.type = "button"; add.id = "add-signal";
+            // wide and strong enough to be seen: against the band's width, and on a transponder against saturation
+            const t = SB.typeOf(n.type), Fs = n.params.Fs ?? t.params.find((p) => p.name === "Fs").default;
+            const signal = { kind: "modulated", offsetHz: 0, widthHz: Fs / 20, powerDbm: n.type === "TransponderBlock" ? -10 : -30 };
+            add.onclick = () => { openSignal = `${n.id}/${list.length}`; change([...list, signal]); };
+            body.appendChild(add);
+        }
+        if (marking()) body.appendChild(rsl.ui.tick("Lock the signal list", scenario.policy.lock.includes(`${n.id}.signals`), (on) => { setLock(`${n.id}.signals`, on); editor.render(); showKey(); }, "lock-signals"));
     }
 
     // ------------------------------------------------------------------ true values and what students see

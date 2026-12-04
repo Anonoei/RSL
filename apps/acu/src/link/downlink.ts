@@ -4,15 +4,13 @@
  * Everything arriving at the two OMT ports, as spectral components at the analyzer input. Each satellite goes through
  * the same dish pattern (main lobe, nulls, sidelobes), polarization coupling and path. System noise is added once.
  */
+import { Transponder, carrierAt, gainAt, intermodK, relayDensity, scheduledDrive, channelShape } from "@rsl/satellite";
 import { reflectorResponse, couplingGain, pointingOffset, fspl, K_B } from "@rsl/rf";
 import { stationFeedTilt } from "@rsl/satellite";
 import { Pol, otherPol, polJones } from "../scenario/band";
 import { Satellite } from "../scenario/satellites";
-import { Transponder } from "../scenario/transponders";
-import { carrierAt } from "../scenario/carriers";
 import { beamLossDb } from "../scenario/footprint";
 import { atmosphereDb, chainGainDb, lookAt, systemTempK } from "./environment";
-import { gainAt, intermodK, relayDensity, scheduledDrive, channelShape } from "./transponder-state";
 import { UplinkContext, UplinkHit, TX_ROLLOFF, CULL_DEG, satTiltDeg } from "./uplink";
 import { Product, Tone, thirdOrder } from "./intermod";
 import { RAD, undb } from "../util";

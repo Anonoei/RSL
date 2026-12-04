@@ -19,6 +19,9 @@ console.log(probe.power(), probe.psd().dbmPerHz.length);
 `BucReference`, `LnbReference` and `DemodulatorReference` apply what a unit's reference input does to the signal: set
 their `station`, and connect or disconnect them with the `reference` parameter.
 
+`Band` is a source with several signals sharing one band (QPSK, AM, FM and tones, steady, bursting or wandering):
+a random mix from a seed, and any listed ones, `new Band({ Fs: 1e6, count: 4 }, [{ kind: "tone", offsetHz: 1e3 }])`.
+
 `GoalTracker` follows a lesson's goal: conditions, given as data, that all have to hold for a length of simulated time.
 The caller says what each kind of condition means; `ErrorWindow` judges an error ratio over a stretch of bits.
 

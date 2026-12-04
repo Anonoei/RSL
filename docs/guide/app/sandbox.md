@@ -107,6 +107,16 @@ demodulator also have I/Q imbalance and a carrier leak or DC offset. All of thos
 noise. The spectrum-only view shows the shift, muting, phase noise, spurs and I/Q flaws, not the sample timing or drift.
 The values are illustrative.
 
+### Bands and transponders
+**Band** is a stretch of spectrum with several signals in it. **Random signals** draws that many from the **Seed** (0 for
+none), and **Add signal**, under **Listed signals**, places others by hand: QPSK, AM, FM or a tone, each with its offset,
+width and power, steady, bursting or wandering.
+
+**Transponder** is a satellite's bent pipe with traffic on it, drawn from **Traffic seed** (some seeds are vacant) and
+listed signals. Their power is at the transponder's input, where 0 dBm saturates it. A wire into it is an uplink, which
+has to be sampled at the transponder's **Sample rate** and sit at its downlink frequency plus **Uplink minus downlink**
+(14.1 GHz as it starts).
+
 ### Interference and packets
 A **Jammer source** or **Add jammer** (added to the signal that passes, at its own sample rate and center
 frequency, so it can sit ahead of any receiver) makes band-limited noise, a swept carrier or a pulsed carrier at the power it

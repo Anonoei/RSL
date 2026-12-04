@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Anonoei
 /** Carriers inside a transponder, as the satellite operator has scheduled them. */
 import { RNG } from "@rsl/dsp";
-import { db, undb } from "../util";
 import { MODCODS } from "./modcod";
+
+const db = (x: number) => 10 * Math.log10(Math.max(x, 1e-40));
+const undb = (x: number) => 10 ** (x / 10);
 
 export type CarrierKind = "tv" | "scpc" | "cw" | "burst" | "drift";
 

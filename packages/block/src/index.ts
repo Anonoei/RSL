@@ -22,6 +22,8 @@ export type { OscillatorSource } from "./oscillator-blocks";
 export { ReferenceSource, ReferenceDistribution } from "./reference-blocks";
 export { DcSupply, BiasT, DcBlock } from "./station-power";
 export { Jammer, Interference } from "./jammer";
+export { Band, BAND_SIGNAL_PARAMS, fullSignal, randomSignals } from "./band";
+export type { BandSignal, SignalKind } from "./band";
 export type { Coax, DcSource } from "./station-power";
 export type { ReferenceOutput } from "./reference-blocks";
 export { iqCoefficients, iqImpair, iqImpairPsd } from "./iq";

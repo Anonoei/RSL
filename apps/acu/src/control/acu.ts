@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Antenna control unit: manual commands, presets, routines and the event log. */
+import { occupiedHz } from "@rsl/satellite";
 import { fspl } from "@rsl/rf";
 import { Pedestal, AxisName } from "../mechanics/pedestal";
 import { Speed } from "../mechanics/axis";
 import { Satellite } from "../scenario/satellites";
 import { Band, Pol, isCircular, polTilt } from "../scenario/band";
 import { beamLossDb } from "../scenario/footprint";
-import { occupiedHz } from "../scenario/carriers";
 import { AntennaPackage, Site, antennaOf } from "../scenario/station";
 import { atmosphereDb, chainGainDb, lookAt } from "../link/environment";
 import type { Port } from "../link/downlink";

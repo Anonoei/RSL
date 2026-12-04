@@ -4,14 +4,14 @@ export { Simulator, INTERLOCK_DB, POINTING_LIMIT_BEAMWIDTHS, POL_LIMIT_DEG } fro
 export type { SimulatorOptions } from "./sim";
 export { KU, CBAND, BANDS, polTilt, otherPol, isCircular, polName, polJones, toIf, fromIf } from "./scenario/band";
 export type { Band, BandName, Pol } from "./scenario/band";
-export { MODCODS, modcod } from "./scenario/modcod";
-export type { ModCod } from "./scenario/modcod";
+export { MODCODS, modcod } from "@rsl/satellite";
+export type { ModCod } from "@rsl/satellite";
 export { makeSky, makeSatellites, MIN_ELEVATION_DEG } from "./scenario/satellites";
 export type { Orbiter, Satellite, Beacon } from "./scenario/satellites";
-export { makeTransponders } from "./scenario/transponders";
-export type { Transponder } from "./scenario/transponders";
-export { makeCarriers, carrierAt, occupiedHz, lineWidthHz, reachHz } from "./scenario/carriers";
-export type { Carrier } from "./scenario/carriers";
+export { makeTransponders } from "@rsl/satellite";
+export type { Transponder } from "@rsl/satellite";
+export { makeCarriers, carrierAt, occupiedHz, lineWidthHz, reachHz } from "@rsl/satellite";
+export type { Carrier } from "@rsl/satellite";
 export { beamLossDb, beamContour, satView } from "./scenario/footprint";
 export type { Beam } from "./scenario/footprint";
 export { addContent } from "./content";
@@ -22,7 +22,7 @@ export type { Speed } from "./mechanics/axis";
 export { Pedestal, AXES, NO_ERRORS, randomErrors } from "./mechanics/pedestal";
 export type { InstallErrors, AxisName } from "./mechanics/pedestal";
 export { lookAt, atmosphereDb, antennaTempK, systemTempK, chainGainDb } from "./link/environment";
-export { gainAt, intermodK, driveFor, scheduledDrive, saturatedUplinkCn0, relayDensity, channelShape } from "./link/transponder-state";
+export { gainAt, intermodK, driveFor, scheduledDrive, saturatedUplinkCn0, relayDensity, channelShape } from "@rsl/satellite";
 export {
     transmitter, computeUplink, nocReport, clearSlot, clearSlots, eirpToward, txBandwidthHz, NOC_LIMITS, MAX_CARRIERS,
 } from "./link/uplink";

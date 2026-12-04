@@ -2,8 +2,19 @@
 // Copyright (C) 2026 Anonoei
 /** Transponder plan: staggered channels on two linear polarizations. */
 import { RNG } from "@rsl/dsp";
-import { Band, Pol, otherPol } from "./band";
 import { Carrier, makeCarriers } from "./carriers";
+
+/** H / V linear, R / L circular */
+export type Pol = "H" | "V" | "R" | "L";
+export const otherPol = (p: Pol): Pol => ({ H: "V", V: "H", R: "L", L: "R" } as const)[p];
+/** what a plan needs of a frequency band */
+export interface PlanBand {
+    downlinkHz: [number, number];
+    /** f_downlink = f_uplink - translationHz */
+    translationHz: number;
+    /** range of the flux density that saturates a transponder, dBW/m^2 */
+    sfdDbWm2: [number, number];
+}
 
 export interface Transponder {
     id: string;
@@ -26,7 +37,7 @@ export interface Transponder {
 export const EDGE_HZ = 6e6;
 const GUARD_HZ = 4e6;
 
-export function makeTransponders(r: RNG, satId: string, band: Band, pols: [Pol, Pol] = ["H", "V"]): Transponder[] {
+export function makeTransponders(r: RNG, satId: string, band: PlanBand, pols: [Pol, Pol] = ["H", "V"]): Transponder[] {
     const out: Transponder[] = [];
     const base = [36e6, 36e6, 54e6, 72e6][r.int(0, 4)]!;
     for (const [index, pol] of pols.entries()) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Frequency plans and polarizations, as data. Per-band figures other than the frequencies are illustrative (MODELS.md). */
+import { otherPol, type Pol } from "@rsl/satellite";
 import { jones, Jones } from "@rsl/rf";
 
 export type BandName = "C" | "Ku";
@@ -51,9 +52,9 @@ export const toIf = (band: Band, rfHz: number) => (band.highSideLo ? band.lnbLoH
 export const fromIf = (band: Band, ifHz: number) => (band.highSideLo ? band.lnbLoHz - ifHz : band.lnbLoHz + ifHz);
 
 /** H / V linear, R / L circular */
-export type Pol = "H" | "V" | "R" | "L";
+export type { Pol };
+export { otherPol };
 export const isCircular = (p: Pol) => p === "R" || p === "L";
-export const otherPol = (p: Pol): Pol => ({ H: "V", V: "H", R: "L", L: "R" } as const)[p];
 export const polName = (p: Pol) => ({ H: "Horizontal", V: "Vertical", R: "Right-hand circular", L: "Left-hand circular" })[p];
 /**
  * Nominal angle of a polarization: of the field for linear, of the major axis of the slightly elliptical wave for

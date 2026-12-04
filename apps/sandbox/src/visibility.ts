@@ -9,7 +9,7 @@ import { inLevel, itemId } from "@rsl/block";
 export { setSeen, setHideAll } from "@rsl/block";
 import type { Built, GraphDoc } from "./doc";
 import { ioOf, usesReference } from "./doc";
-import { typeOf, LINK_PARAMS, REFERENCE_PARAMS } from "./registry";
+import { typeOf, LINK_PARAMS, REFERENCE_PARAMS, SIGNALS_SETTING } from "./registry";
 import type { rules, Policy } from "./scenario";
 import { nodeViews, inputViews, columnViews, readings, Viewer, View } from "./views";
 
@@ -41,7 +41,7 @@ export function errorText(doc: GraphDoc, r: ReturnType<typeof rules>, node: stri
     const n = doc.nodes.find(x => x.id === node), t = n && typeOf(n.type);
     if (!n || !t) return r.hidesSome ? "the graph cannot run" : message;
     const items = [...t.params.map(p => itemId(n.id, "setting", p.name)), ...t.extra.map(p => itemId(n.id, "setting", `x.${p.name}`)),
-        ...(t.oscillator ? [itemId(n.id, "truth", "frequency")] : [])];
+        ...(t.signals ? [itemId(n.id, "setting", SIGNALS_SETTING.name)] : []), ...(t.oscillator ? [itemId(n.id, "truth", "frequency")] : [])];
     return items.some(r.chosenHidden) ? "this block cannot run" : message;
 }
 
@@ -78,6 +78,7 @@ export function itemsOf(built: Built | null, doc: GraphDoc, owner: string): Item
         if (!n || !t) return [];
         for (const p of t.params) add("setting", p.name, p.label ?? p.name);
         for (const p of t.extra) add("setting", `x.${p.name}`, p.label ?? p.name);
+        if (t.signals) add("setting", SIGNALS_SETTING.name, SIGNALS_SETTING.label);
         if (t.usesReference) add("reading", "reference", "Reference");
         if (t.oscIn === "reference") add("reading", "lock", "Lock");
         if (built?.blocks.has(owner)) {
@@ -112,6 +113,7 @@ function settingOf(doc: GraphDoc, owner: string, name: string): { spec: ParamSpe
     }
     const n = doc.nodes.find(x => x.id === owner), t = n && typeOf(n.type);
     if (!n || !t) return undefined;
+    if (t.signals && name === SIGNALS_SETTING.name) return { spec: SIGNALS_SETTING, value: n.signals?.length ? n.signals : undefined, target: `${owner}.${name}` };
     const extra = name.startsWith("x."), id = extra ? name.slice(2) : name, spec = find(extra ? t.extra : t.params, id);
     return spec && { spec, value: (extra ? n.extra : n.params)?.[id], target: `${owner}.${name}` };
 }

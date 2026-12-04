@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** The station's transmitter: its carriers and their intermodulation, what they drive on each satellite, and the NOC. */
+import { Transponder, reachHz, lineWidthHz, gainAt, scheduledDrive } from "@rsl/satellite";
 import { reflectorResponse, couplingGain, pointingOffset, Reflector } from "@rsl/rf";
 import { stationFeedTilt } from "@rsl/satellite";
 import { Satellite } from "../scenario/satellites";
-import { Transponder } from "../scenario/transponders";
 import { Band, Pol, polTilt, otherPol, polJones } from "../scenario/band";
-import { reachHz, lineWidthHz } from "../scenario/carriers";
 import { beamLossDb } from "../scenario/footprint";
 import { AntennaPackage, Site } from "../scenario/station";
 import { atmosphereDb, lookAt } from "./environment";
-import { gainAt, scheduledDrive } from "./transponder-state";
 import { thirdOrder } from "./intermod";
 import { RAD, db, undb } from "../util";
 

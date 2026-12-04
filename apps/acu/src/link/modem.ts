@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** A demodulator driven by the carrier's Es/(N0 + I0): lock state, error rate and a constellation. */
+import { ModCod, modcod } from "@rsl/satellite";
 import { constellation, metrics, special, RNG } from "@rsl/dsp";
-import { ModCod, modcod } from "../scenario/modcod";
 import { db, undb, RAD } from "../util";
 
 /** ideal points [i0, q0, i1, q1, ...] with unit mean power; `ringRatio` applies to 16APSK (default: code rate 3/4) */

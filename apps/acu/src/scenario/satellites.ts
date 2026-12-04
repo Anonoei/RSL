@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** Random geostationary satellites. The same seed gives the same sky, whichever band the station is looking at. */
+import { Transponder, makeTransponders } from "@rsl/satellite";
 import { RNG } from "@rsl/dsp";
 import { geoLook } from "@rsl/satellite";
 import { Band, BandName, BANDS, KU, Pol } from "./band";
 import { Beam } from "./footprint";
-import { Transponder, makeTransponders } from "./transponders";
 import { Site } from "./station";
 import { wrap180 } from "../util";
 

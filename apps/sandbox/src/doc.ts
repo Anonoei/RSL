@@ -16,6 +16,8 @@ export interface NodeDoc {
     group?: string;
     params: Params;
     extra?: Params;
+    /** the signals listed for a block that takes them */
+    signals?: Params[];
 }
 /** `port` is the index of the input of `to` that this edge feeds */
 export interface EdgeDoc { from: string; to: string; port: number }
@@ -148,6 +150,10 @@ export function validate(doc: GraphDoc): Issue[] {
         const t = typeOf(n.type);
         if (!t) { issues.push({ level: "error", node: n.id, message: `unknown block type '${n.type}'` }); continue; }
         for (const name of Object.keys(n.params)) if (!t.params.some(p => p.name === name)) issues.push({ level: "error", node: n.id, message: `unknown parameter '${name}'` });
+        if (n.signals && !t.signals) issues.push({ level: "error", node: n.id, message: "takes no list of signals" });
+        else for (const s of n.signals ?? []) {
+            try { block.fullSignal(s as Partial<block.BandSignal>); } catch (e) { issues.push({ level: "error", node: n.id, message: (e as Error).message }); }
+        }
     }
     doc.edges.forEach((e, i) => {
         for (const end of [e.from, e.to]) if (!ids.has(end)) issues.push({ level: "error", edge: i, message: `no block '${end}'` });
@@ -206,7 +212,8 @@ function outOfBand(doc: GraphDoc): Issue[] {
         if (n.type === "BandFilter" && value("kind") === "bandpass") check("centerHz", "bandwidthHz");
         if (n.type === "Lnb" || n.type === "Buc") check("inputCenterHz", "inputBandwidthHz");
         let out = fc;
-        if (n.type === "ModSource" || n.type === "ToneSource" || n.type === "PulseShaper") out = Number(value("fc"));
+        if (n.type === "ModSource" || n.type === "ToneSource" || n.type === "PulseShaper" || n.type === "Band") out = Number(value("fc"));
+        else if (n.type === "TransponderBlock") out = Number(value("downlinkHz"));
         else if (n.type === "Converter" || n.type === "Lnb" || n.type === "Buc") {
             const up = n.type === "Buc" || (n.type === "Converter" && value("direction") === "up");
             out = fc === undefined || wired.has(id) ? undefined : Math.abs(fc + (up ? 1 : -1) * Number(value("loHz")));
@@ -283,7 +290,7 @@ export function build(doc: GraphDoc): Built {
     const oscillators = new Set(doc.nodes.filter(n => isOscillator(doc, n.id)).map(n => n.id));
     for (const id of order(doc)!) {
         const n = doc.nodes.find(x => x.id === id)!, t = typeOf(n.type)!;
-        const b = t.make(n.params, n.extra ?? defaultsOf(t.extra), shared);
+        const b = t.make(n.params, n.extra ?? defaultsOf(t.extra), shared, n.signals);
         blocks.set(id, b);
         if (oscillators.has(id)) continue;
         graph.add(id, b, inputsOf(doc, id).map(e => e.from));
