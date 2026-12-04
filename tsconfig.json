@@ -18,6 +18,8 @@
         "strict": true,
         "exactOptionalPropertyTypes": true,
         "noImplicitAny": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
     },
     "include": [
         "packages/*/src",

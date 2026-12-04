@@ -63,7 +63,7 @@ export class CrestFactorReduction extends Stage {
         const taps = this.taps(fs), response = firPower(taps, null, n);
         const power = Float64Array.from(response, v => v ** this.num("iterations"));
         let out = scalePsd(b, gain * gain);
-        out = { ...out, distortion: out.distortion.map((v, k) => v + rest / fs) };
+        out = { ...out, distortion: out.distortion.map(v => v + rest / fs) };
         out = scalePsd(out, power, withMeta(b.meta, { delay: b.meta.delay + this.delay(fs), tags: { ...b.meta.tags, approx: "clip and filter rounds are taken as one clip of a Gaussian signal, then the filter's response" } }));
         return out;
     }

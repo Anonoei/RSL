@@ -104,7 +104,7 @@ export class RecordCache {
     private refs = new WeakMap<ndarray, number>();
     private next = 0;
     private gains = new Map<string, number>();
-    gain(curve: string, ref: ndarray | undefined, model: AmModel, p: number, compute: () => number): number {
+    gain(curve: string, ref: ndarray | undefined, p: number, compute: () => number): number {
         const key = `${curve}|${ref ? this.id(ref) : "gauss"}|${p.toPrecision(7)}`;
         let v = this.gains.get(key);
         if (v === undefined) {
@@ -134,7 +134,7 @@ export class RecordCache {
 /** the band's operating noise gain: `noiseGain` averaged over the envelope of its single carrier, or a Gaussian's */
 export function operatingNoiseGain(b: PsdBand, model: AmModel, cache?: { records: RecordCache; curve: string }): number {
     const p = psdPower(b), ref = singleCarrier(b) ? b.shaped ?? b.reference : undefined;
-    return cache ? cache.records.gain(cache.curve, ref, model, p, () => averageNoiseGain(ref, model, p)) : averageNoiseGain(ref, model, p);
+    return cache ? cache.records.gain(cache.curve, ref, p, () => averageNoiseGain(ref, model, p)) : averageNoiseGain(ref, model, p);
 }
 
 function averageNoiseGain(ref: ndarray | undefined, model: AmModel, p: number): number {

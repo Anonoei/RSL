@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-import { scalar, complex } from "../scalar";
+import { scalar } from "../scalar";
 
 export const enum OP {
     SIMPLE,
@@ -29,19 +29,4 @@ export function LUT_S(a: scalar): OP {
     let isnum = isNum(a);
     if (isnum) return OP.SIMPLE;
     return OP.COMPLEX;
-}
-
-export const NI: Partial<op_lut> = {
-    [OP.SIMPLE]: function(a: number): number {
-        throw new Error("Not implemented!");
-    },
-    [OP.COMPLEX]: function(a: complex): number {
-        throw new Error("Not implemented!");
-    },
-    [OP.MIXED_L]: function(a: complex): number {
-        throw new Error("Not implemented!");
-    },
-    [OP.MIXED_R]: function(a: complex): number {
-        throw new Error("Not implemented!");
-    }
 }

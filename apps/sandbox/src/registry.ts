@@ -191,7 +191,7 @@ add(rfs, "MemoryPolynomial", "Amplifiers", {
         name: `c${m}${k}${part}`, level: "expert" as const, label: `Tap ${m}, order ${2 * k + 1}: ${word} part`, type: "number" as const,
         default: ([[[1, 0], [-0.1, 0.05]], [[0.1, -0.03], [-0.02, 0]], [[0, 0], [0, 0]]] as number[][][])[m]![k]![part === "Re" ? 0 : 1]!, step: 0.01,
     }) as ParamSpec))) as ParamSpec[]).concat([{ name: "taps", level: "advanced" as const, label: "Taps of memory in use", type: "int" as const, default: 2, min: 1, max: 3 }]),
-    make: (p, e) => new rf.MemoryPolynomial(
+    make: (_p, e) => new rf.MemoryPolynomial(
         [0, 1, 2].slice(0, Number(e.taps)).map(m => [0, 1].map(k => [Number(e[`c${m}${k}Re`]), Number(e[`c${m}${k}Im`])] as [number, number])), "Memory polynomial"),
 });
 add(rfs, "CrestFactorReduction", "Amplifiers", { label: "Crest factor reduction" });

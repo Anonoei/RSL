@@ -29,8 +29,8 @@ export const _log2: Partial<utils.op_lut> = {
     [utils.OP.SIMPLE]: function(a: number): number {
         return Math.log2(a);
     },
-    [utils.OP.COMPLEX]: function(a: complex): number {
-        throw new Error("Not implemented!");
+    [utils.OP.COMPLEX]: function(a: complex): complex {
+        return { real: Math.log(Math.hypot(a.real, a.imag)) / Math.LN2, imag: Math.atan2(a.imag, a.real) / Math.LN2 };
     }
 }
 
@@ -38,7 +38,7 @@ export const _log10: Partial<utils.op_lut> = {
     [utils.OP.SIMPLE]: function(a: number): number {
         return Math.log10(a);
     },
-    [utils.OP.COMPLEX]: function(a: complex): number {
-        throw new Error("Not implemented!");
+    [utils.OP.COMPLEX]: function(a: complex): complex {
+        return { real: Math.log(Math.hypot(a.real, a.imag)) / Math.LN10, imag: Math.atan2(a.imag, a.real) / Math.LN10 };
     }
 }

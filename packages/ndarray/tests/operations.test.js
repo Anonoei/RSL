@@ -158,3 +158,23 @@ describe("rsl.ndarray array operations", () => {
         assert.deepEqual(result.toArray(), expect);
     });
 });
+
+describe("rsl.ndarray scalar functions", () => {
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} != ${b}`);
+    it("takes a real number through the functions of Math", () => {
+        for (const name of ["sin", "cos", "tan", "asin", "acos", "atan", "sqrt"]) near(rsl.op[name](0.5), Math[name](0.5));
+        assert.equal(rsl.op.min(3), 3);
+        assert.equal(rsl.op.max(3), 3);
+        assert.equal(rsl.op.clip(5, -1, 1), 1);
+        assert.equal(rsl.op.clip(-5, -1, 1), -1);
+    });
+    it("takes a complex number where the array methods do", () => {
+        const z = { real: -3, imag: 4 };
+        for (const name of ["sqrt", "log2", "log10"]) {
+            const got = rsl.op[name](z), want = rsl.array([z], { dtype: "cf64" })[name]().toArray()[0];
+            near(got.real, want.real); near(got.imag, want.imag);
+        }
+        for (const name of ["sin", "min", "max"]) assert.throws(() => rsl.op[name](z), /complex/);
+        assert.throws(() => rsl.op.clip(z, 0, 1), /complex/);
+    });
+});
