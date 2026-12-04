@@ -17,3 +17,5 @@ export * from "./links";
 export * from "./catalog";
 export * from "./content";
 export { isLevel, LEVELS } from "@rsl/block";
+export { engine } from "./engine";
+export type { Frame, Request, Table } from "./engine";

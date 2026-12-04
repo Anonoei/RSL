@@ -28,6 +28,7 @@
     },
     "dependencies": {
         "@rsl/block": "0.2.0",
+        "@rsl/content": "0.2.0",
         "@rsl/dsp": "0.2.0",
         "@rsl/modem": "0.2.0",
         "@rsl/ndarray": "0.2.0",

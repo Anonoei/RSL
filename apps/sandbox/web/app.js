@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* The sandbox page: wires the editor, the inspector and the plots to a running graph. The model is in sandbox. */
+/*
+ * The sandbox page: wires the editor, the inspector and the plots to a running graph. The model is in ../src. The graph
+ * runs in an engine (in a worker where possible; ?workers=0 keeps it in the page): the page keeps the document, asks
+ * for what it is showing and draws the newest picture it was given.
+ */
 (function () {
     const { $, element, plotCard, showSlot, cardList, fillGrid, onScreen } = rsl.ui, SB = Sandbox;
     const Q = new URLSearchParams(location.search);
@@ -16,9 +20,19 @@
     const pace = rsl.ui.pace({ rate: 4, time: 1e-3 });
     let userTime = Q.has("time");
 
-    let scenario, built = null, pinned = null, selected = null, selectedEdge = null, tracker = null, editor, paused = false;
+    let scenario, selected = null, selectedEdge = null, editor, paused = false;
     let ready = false, nextId = 1, custom = false, borrowed = false, asLoaded = "", loadedFrom = "";
     const overviewCards = new Map();
+    const host = rsl.ui.engine({ factory: "Sandbox.engine", worker: Q.get("workers") !== "0" });
+    /** whether the engine has a graph, and whether it has a pinned one */
+    let loaded = false, pinned = false;
+    /**
+     * `last`: the newest picture of the running graph; `generation` changes when what is asked for does. `unmarked`: the
+     * editor has yet to show the graph's reference lamps. `unpaced`: the time scale has yet to follow the graph.
+     */
+    let last = null, generation = 0, settling = false, unmarked = false, unpaced = false;
+    /** a change to the running graph; the engine takes these in the order they are made */
+    const tell = (method, ...args) => host.call(method, ...args).catch((e) => console.error(e));
 
     /** an instructor who is showing the ticks that set what students get, or looking at the page as a student does */
     let editing = false, preview = false;
@@ -35,51 +49,32 @@
     const issues = () => SB.validate(doc());
 
     // ------------------------------------------------------------------ running
-    const cold = () => [built, pinned].filter((b) => b && !b.error && b.chunks < b.run.warm);
-    const warm = rsl.ui.warmer({
-        pending: () => cold().length > 0, step: () => { const b = cold()[0]; b.step(); b.chunks++; },
-        progress: () => {
-            const both = [built, pinned].filter(Boolean);
-            return [both.reduce((a, b) => a + Math.min(b.chunks, b.run.warm), 0), both.reduce((a, b) => a + b.run.warm, 0)];
-        },
-        report: (text) => { $("achieved").textContent = text; },
-        done: () => {
-            const chunk = built && built.chunkSeconds();
-            if (chunk && !userTime) { pace.setDefault(chunk * pace.updates()); saveAddress(); }
-            draw();
-        },
-    });
-    /** runs the graphs for `seconds` of simulated time */
-    const advance = (seconds) => { for (const b of [built, pinned]) if (b && !b.error) b.advance(seconds); };
-
-    function make(d) {
-        const b = SB.build(JSON.parse(JSON.stringify(d)));
-        b.chunks = 0;
-        return b;
-    }
-
     /** builds the graph again from the document (after the blocks or wires have changed) */
     /** a run error as this viewer may read it */
     const errorText = (node, message) => SB.errorText(doc(), rules(), node, message);
+    const say = (text, bad = true) => { const box = $("problems"); box.textContent = text; box.className = bad ? "err" : ""; };
     function rebuild() {
         const list = issues(), errors = list.filter((i) => i.level === "error");
-        const box = $("problems");
-        box.textContent = list.map((i) => `${i.node ? `${labelOf(i.node)}: ` : ""}${i.message}`).join("   ");
-        box.className = errors.length ? "err" : "";
-        built = null;
-        if (!errors.length && doc().nodes.length) {
-            try { built = make(doc()); }
-            catch (e) { box.textContent = errorText(null, e.message); box.className = "err"; }
-        }
-        tracker?.reset();
+        say(list.map((i) => `${i.node ? `${labelOf(i.node)}: ` : ""}${i.message}`).join("   "), errors.length > 0);
+        loaded = !errors.length && doc().nodes.length > 0;
+        const asked = ++generation;
+        unmarked = unpaced = loaded;
+        host.call("load", loaded ? doc() : null).catch((e) => {
+            console.error(e);
+            if (asked !== generation) return;
+            loaded = false; last = null;
+            say(errorText(null, e.message.split("\n")[0].replace(/^Error: /, "")));
+            editor.render(); draw();
+        });
+        if (!loaded) last = null;
         draw();
     }
 
     // ------------------------------------------------------------------ the editor
     const marks = (id) => {
         const p = scenario.policy, list = issues().filter((i) => i.node === id), worst = list.find((i) => i.level === "error") ?? list[0];
-        const ref = built && rules().sees(`${id}/reading/reference`) && SB.referenceStatus(built, id);
-        const lock = built && rules().sees(`${id}/reading/lock`) && SB.oscillatorLock(built, id);
+        const ref = rules().sees(`${id}/reading/reference`) && last?.units[id]?.reference;
+        const lock = rules().sees(`${id}/reading/lock`) && last?.units[id]?.lock;
         return { highlight: p.highlight.includes(id), locked: p.lock.includes(id), partly: SB.partlyLocked(p, id), hidden: rules().settingsHidden(id),
             issue: worst?.level, message: worst?.message,
             reference: ref ? { level: refLevel(ref.state), text: SB.referenceText(ref) } : lock ? { level: lock.locked ? "good" : "bad", text: lock.text } : null };
@@ -90,10 +85,9 @@
     /** the lamps of the inspector: the station source's state, and the selected block's */
     function showReference() {
         const set = (id, level, text) => { const e = $(id); if (e) { e.className = `lamp ${level}`; e.textContent = text; } };
-        if (!built) return;
-        const s = built.shared.station.status();
-        set("ref-status", refLevel(s.state), `10 MHz: ${STATION_TEXT[s.state]}`);
-        const unit = selected && SB.referenceStatus(built, selected), lock = selected && SB.oscillatorLock(built, selected);
+        if (!last) return;
+        set("ref-status", refLevel(last.station), `10 MHz: ${STATION_TEXT[last.station]}`);
+        const { reference: unit, lock } = (selected && last.units[selected]) || {};
         set("unit-status", unit ? refLevel(unit.state) : lock ? (lock.locked ? "good" : "bad") : "", unit ? SB.referenceText(unit) : lock ? lock.text : "");
     }
     function makeEditor() {
@@ -101,7 +95,7 @@
             doc, rules, types: (t) => SB.typeOf(t), selected: () => selected, marks, menu: openMenu,
             // clicking a collapsed box reaches the block inside that has something shown, or else the first
             boxTarget: (ns) => ns.find((n) => scenario.policy.show.some((x) => x.startsWith(`${n.id}/`))) ?? ns[0],
-            select: (id) => { if (id !== selected) { selected = id; inspector(); drawNode(); } },
+            select: (id) => { if (id !== selected) { selected = id; reselected(); inspector(); } },
             selectEdge: (i) => { selectedEdge = i; },
             changed: (kind, d) => {
                 if (kind === "move") return;
@@ -240,15 +234,17 @@
     }
 
     function setParam(id, name, value) {
-        const n = nodeOf(id);
-        try {
-            if (built) built.setParam(id, name, value);
-            n.params[name] = value;
-            $("problems").textContent = issues().map((i) => i.message).join("   "); $("problems").className = "";
-        } catch (e) { $("problems").textContent = errorText(id, e.message); $("problems").className = "err"; inspector(); return; }
-        tracker?.reset();
-        if (SB.typeOf(n.type).usesReference) { editor.render(); if (name === "reference") inspector(); }
-        clock.markDirty(); draw();
+        const n = nodeOf(id), had = Object.hasOwn(n.params, name), before = n.params[name];
+        n.params[name] = value;
+        say(issues().map((i) => i.message).join("   "), false);
+        if (loaded) host.call("setParam", id, name, value).catch((e) => {
+            // the graph refused it: the document goes back to what it was
+            if (had) n.params[name] = before; else delete n.params[name];
+            say(errorText(id, e.message.split("\n")[0].replace(/^Error: /, "")));
+            inspector(); record();
+        });
+        if (SB.typeOf(n.type).usesReference) { unmarked = true; editor.render(); if (name === "reference") inspector(); }
+        draw();
     }
 
     function inspector() {
@@ -321,13 +317,15 @@
         truthBox(body, n.id);
         if (t.usesLink) linkControls(body);
         if (t.usesReference) referenceControls(body);
-        if (built) {
-            const d = built.blocks.get(n.id)?.describe?.();
-            if (d) {
-                const about = document.createElement("details"); about.id = "about";
+        if (loaded) {
+            // filled in when the engine answers; by then the inspector may show another block, and this one is gone
+            const about = document.createElement("details"); about.id = "about"; about.hidden = true;
+            body.appendChild(about);
+            host.call("describe", n.id).then((d) => {
+                if (!d) return;
                 about.append(element("summary", "About this block"), element("p", d.summary ?? ""), ...(d.equations ?? []).map((q) => element("code", q)));
-                body.appendChild(about);
-            }
+                about.hidden = false;
+            }).catch((e) => console.error(e));
         }
         studentsSee(body, [n.id]);
         showReference();
@@ -342,14 +340,14 @@
     }
     function showTruths() {
         for (const box of document.querySelectorAll("#inspector-body .truths")) {
-            const rows = built ? SB.truths(built, box.dataset.owner, { sees: rules().sees }) : [];
+            const rows = last?.truths[box.dataset.owner] ?? [];
             rsl.ui.truthTable(box, rows, element("div", "True values", "subhead"));
         }
     }
     const OWNER_LABELS = { "@in": "Graph input column", "@out": "Graph output column", "@link": "Link settings", "@reference": "Station reference" };
     /** the owners shown in the list, with their items as the graph now stands */
-    const studentOwners = (ids) => ids.map((owner) => ({ owner, label: ids.length > 1 ? OWNER_LABELS[owner] : "", items: SB.itemsOf(built, doc(), owner).filter((i) => onPage(i.item)) }));
-    const redoStudents = () => { editor.render(); inspector(); };
+    const studentOwners = (ids) => ids.map((owner) => ({ owner, label: ids.length > 1 ? OWNER_LABELS[owner] : "", items: (last?.items[owner] ?? SB.itemsOf(null, doc(), owner)).filter((i) => onPage(i.item)) }));
+    const redoStudents = () => { editor.render(); inspector(); draw(); };
     const students = rsl.ui.studentsPanel({
         owners: (ids) => studentOwners(ids), seen: (item) => Sandbox.rules(scenario.policy).sees(item), hidesAll: (owner) => scenario.policy.hide.includes(owner),
         setSeen: (item, on) => Sandbox.setSeen(scenario.policy, item, on), setHideAll: (owner, on) => Sandbox.setHideAll(scenario.policy, owner, on),
@@ -424,11 +422,15 @@
             value: (id) => value(id.slice(10)), locked: (id) => p.lock.includes(id) || !rules().canEditReference(id.slice(10)), wholeLocked: false, instructor: marking(), override: privileged(),
             change: (c, v) => {
                 const name = c.id.slice(10);
-                try { if (built) built.setReference(name, v); }
-                catch (e) { $("problems").textContent = errorText(null, e.message); $("problems").className = "err"; inspector(); return; }
-                (doc().shared.reference ??= {})[name] = v;
-                tracker?.reset();
-                editor.render(); showReference(); clock.markDirty(); draw();
+                const shared = (doc().shared.reference ??= {}), had = Object.hasOwn(shared, name), before = shared[name];
+                shared[name] = v;
+                if (loaded) host.call("setReference", name, v).catch((e) => {
+                    if (had) shared[name] = before; else delete shared[name];
+                    say(errorText(null, e.message.split("\n")[0].replace(/^Error: /, "")));
+                    inspector(); record();
+                });
+                unmarked = true;
+                editor.render(); showReference(); draw();
             },
             lockChange: (id, on) => { setLock(id, on); showKey(); },
         });
@@ -437,27 +439,18 @@
     }
 
     // ------------------------------------------------------------------ plots
-    const opts = () => ({ passband: $("passband").checked, sees: rules().sees });
+    /** the readings tables of some blocks, as the engine gave them */
+    const tables = (list) => list.map(({ id, rows, theirs }) => {
+        const other = theirs && new Map(theirs);
+        return rsl.ui.readingsTable(rows, { caption: labelOf(id), theirs: other && (([label]) => other.get(label)) });
+    });
 
-    /** the readings tables of a column ("@in" or "@out"); one with nothing for this viewer to see is left out */
-    function tables(ids, owner) {
-        const viewer = { sees: rules().sees, owner };
-        return ids.flatMap((id) => {
-            const rows = SB.readings(built, id, viewer);
-            if (!rows.length) return [];
-            const theirs = pinned && pinned.blocks.has(id) ? new Map(SB.readings(pinned, id, viewer)) : null;
-            return [rsl.ui.readingsTable(rows, { caption: labelOf(id), theirs: theirs && (([label]) => theirs.get(label)) })];
-        });
-    }
-
-    function drawOverview() {
+    function drawOverview(columns) {
         const io = SB.ioOf(doc()), present = new Set();
         for (const [col, ids] of [["in", io.inputs], ["out", io.outputs]]) {
-            const column = document.querySelector(`#overview [data-column="${col}"]`), node = ids[0];
+            const column = document.querySelector(`#overview [data-column="${col}"]`), node = ids[0], mine = columns[col];
             // the cards keep their places by what the column would show; one that this viewer may not see is taken out
-            const all = node ? SB.columnViews(built, col, { passband: $("passband").checked }) : [];
-            const mine = node ? SB.columnViews(built, col, opts()) : [], theirs = node && pinned && pinned.blocks.has(node) ? SB.columnViews(pinned, col, opts()) : [];
-            [0, 1].forEach((k) => {
+            if (!folded.on) [0, 1].forEach((k) => {
                 const key = `${col}${k}`;
                 let card = overviewCards.get(key);
                 if (!card) {
@@ -465,105 +458,137 @@
                     column.insertBefore(card, column.querySelector(".readings"));
                     overviewCards.set(key, card);
                 }
-                const v = mine.find((x) => x.id === all[k]?.id);
-                card.hidden = !!all[k] && !v;
-                showSlot(card, v && { ...v, title: `${labelOf(node)}: ${v.title}` }, v && theirs.find((o) => o.id === v.id));
+                const v = mine.views.find((x) => x.id === mine.all[k]);
+                card.hidden = !!mine.all[k] && !v;
+                showSlot(card, v && { ...v, title: `${labelOf(node)}: ${v.title}` }, v && mine.theirs.find((o) => o.id === v.id));
                 if (v) present.add(key);
             });
             column.querySelector("h2").textContent = col === "in" ? `Graph input${ids.length > 1 ? "s" : ""}` : `Graph output${ids.length > 1 ? "s" : ""}`;
-            column.querySelector(".readings").replaceChildren(...tables(ids, `@${col}`));
+            column.querySelector(".readings").replaceChildren(...tables(mine.tables));
         }
     }
 
-    function drawNode() {
+    function drawNode(node) {
         const into = $("into"), grid = $("plots");
-        if (!built || !selected || !nodeOf(selected)) {
-            $("into-heading").textContent = ""; $("out-heading").textContent = "";
-            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; $("node-readings").hidden = true; return;
+        const none = () => { $("into-heading").textContent = ""; into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; };
+        if (!node || !selected || !nodeOf(selected)) {
+            none(); $("out-heading").textContent = ""; $("node-readings").hidden = true; return;
         }
+        const list = tables(node.tables);
+        $("node-readings").hidden = !list.length;
+        $("node-readings").replaceChildren(...list);
         // an oscillator has no signal to plot: its panel is its settings
-        if (SB.typeOf(nodeOf(selected).type).out === "osc") {
-            $("into-heading").textContent = ""; $("out-heading").textContent = "";
-            into.replaceChildren(); grid.replaceChildren(); $("empty").hidden = true; drawNodeReadings(); return;
-        }
-        const label = labelOf(selected), inputs = SB.inputViews(built, selected, opts());
+        if (SB.typeOf(nodeOf(selected).type).out === "osc") { none(); $("out-heading").textContent = ""; return; }
+        const label = labelOf(selected), inputs = node.into;
         $("into-heading").textContent = inputs.length ? `Into ${label}` : "";
         const views = inputs.flatMap(({ from, views: v }) => v.map((x) => ({ ...x, title: `${inputs.length > 1 ? `from ${labelOf(from)}: ` : ""}${x.title}` })));
         $("into-heading").hidden = !views.length;
-        const theirsIn = pinned && pinned.blocks.has(selected) ? SB.inputViews(pinned, selected, opts()).flatMap((x) => x.views) : [];
-        fillGrid(into, views, theirsIn);
-        const out = SB.nodeViews(built, selected, "out", opts());
-        // "nothing yet" is for a block that has put nothing out, not for one whose plots are hidden
-        const made = SB.nodeViews(built, selected, "out").length > 0;
-        $("out-heading").textContent = made && !out.length ? "" : `Out of ${label}`;
-        $("empty").hidden = made;
-        fillGrid(grid, out, pinned && pinned.blocks.has(selected) ? SB.nodeViews(pinned, selected, "out", opts()) : []);
-        drawNodeReadings();
-    }
-    function drawNodeReadings() {
-        const list = tables([selected]);
-        $("node-readings").hidden = !list.length;
-        $("node-readings").replaceChildren(...list);
+        fillGrid(into, views, node.theirsIn);
+        $("out-heading").textContent = node.made && !node.out.length ? "" : `Out of ${label}`;
+        $("empty").hidden = node.made;
+        fillGrid(grid, node.out, node.theirsOut);
     }
 
     // ------------------------------------------------------------ at expert: every block, and every reading
-    const listNodes = cardList($("all-nodes"), (id) => { selected = id; editor.render(); inspector(); drawNode(); drawNodes(); });
-    /** the main plot of every block; only the cards on screen are computed and drawn */
-    function drawNodes() {
-        if (level() !== "expert" || !built || cold().length) return;
+    const listNodes = cardList($("all-nodes"), (id) => { selected = id; reselected(); editor.render(); inspector(); });
+    /** the cards of every block; only those on screen are computed and drawn */
+    function nodeCards() {
+        if (level() !== "expert" || !loaded) return new Map();
         const ids = order().filter((id) => SB.typeOf(nodeOf(id).type).out !== "osc");
-        for (const [id, card] of listNodes(ids, { chosen: selected, label: labelOf })) {
-            if (!onScreen(card) || !built.blocks.has(id)) continue;
-            const view = SB.nodeViews(built, id, "out", opts())[0];
-            const other = view && pinned && pinned.blocks.has(id) ? SB.nodeViews(pinned, id, "out", opts()).find((v) => v.id === view.id) : undefined;
+        return new Map([...listNodes(ids, { chosen: selected, label: labelOf })].filter(([, card]) => onScreen(card)));
+    }
+    /** the main plot of every block */
+    function drawNodes(plots) {
+        for (const [id, card] of nodeCards()) {
+            if (!(id in plots)) continue;
+            const [view, other] = plots[id];
             showSlot(card, view && { ...view, title: `${labelOf(id)}: ${view.title}` }, other);
         }
     }
-    function drawReadings() {
-        const box = $("all-readings");
-        if (level() !== "expert" || !built || !onScreen(box)) return;
-        const truths = order().flatMap((id) => SB.truths(built, id, { sees: rules().sees }).map(([label, value]) => [`${labelOf(id)}: ${label}`, value]));
-        box.replaceChildren(...tables(order()), ...(truths.length ? [rsl.ui.readingsTable(truths, { caption: "True values" })] : []));
+    function drawReadings(all) {
+        if (!all) return;
+        $("all-readings").replaceChildren(...tables(all.tables), ...(all.truths.length ? [rsl.ui.readingsTable(all.truths, { caption: "True values" })] : []));
     }
 
-    function showSolved() {
-        if (!tracker) return rsl.ui.showSolved(null);
-        if (!built || cold().includes(built)) return rsl.ui.showSolved("checking");
-        const g = tracker.update(), need = tracker.goal.minBits;
+    function showSolved(g) {
+        const goal = scenario.lesson.goal;
+        if (!goal) return rsl.ui.showSolved(null);
+        if (!g) return rsl.ui.showSolved("checking");
+        const need = goal.minBits;
         // what is still to come: the bits an error rate needs, then the time everything has to stay right
-        const meter = tracker.goal.conditions.find((c) => c.kind === "errorRate")?.node, bits = built.blocks.get(meter)?.stats?.bits;
-        rsl.ui.showSolved(g.state, need && bits < need ? `${Math.floor(100 * bits / need)} % of the bits counted` : `held ${(1e3 * g.heldS).toFixed(1)} of ${+(1e3 * tracker.goal.holdS).toFixed(1)} ms`);
+        rsl.ui.showSolved(g.state, need && g.bits < need ? `${Math.floor(100 * g.bits / need)} % of the bits counted` : `held ${(1e3 * g.heldS).toFixed(1)} of ${+(1e3 * goal.holdS).toFixed(1)} ms`);
     }
-    /** the goal is followed on the graph as it is now */
+    /** the engine follows the goal; a scenario without one shows nothing */
     function track() {
-        const g = scenario.lesson.goal;
-        // (an evaluator belongs to one built graph)
-        tracker = g ? new Sandbox.GoalWatch(g, () => built) : null;
-        if (!g) rsl.ui.showSolved(null);
+        if (!scenario.lesson.goal) rsl.ui.showSolved(null);
+        draw();
     }
 
-    const draw = rsl.ui.timed("draw", function () {
-        showSolved();
+    const render = rsl.ui.timed("draw", (frame) => {
+        showSolved(frame.goal);
         showReference();
         showTruths();
         if (marking()) students.refresh();
-        const err = built && built.error;
+        const err = frame.error;
         $("err").hidden = !err;
         if (err) $("err").textContent = `${err.node ? `${labelOf(err.node)}: ` : ""}${errorText(err.node, err.message)}`;
-        if (!built) {
-            for (const card of overviewCards.values()) card.style.visibility = "hidden";
-            document.querySelectorAll("#overview .readings").forEach((e) => e.replaceChildren());
-            $("into").replaceChildren(); $("plots").replaceChildren(); $("into-heading").textContent = ""; $("out-heading").textContent = ""; return;
-        }
-        if (cold().length) { warm(); return; }
-        if (!folded.on) drawOverview();
-        else document.querySelectorAll("#overview .readings").forEach((e, i) => e.replaceChildren(...tables(SB.ioOf(doc())[i ? "outputs" : "inputs"], i ? "@out" : "@in")));
-        drawNode();
-        drawReadings();
-        drawNodes();
+        drawOverview(frame.columns);
+        drawNode(frame.node);
+        drawReadings(frame.all);
+        drawNodes(frame.cards);
     });
-    rsl.ui.onFrame(() => draw());
-    const requestGlance = rsl.ui.onFrame(() => { drawReadings(); drawNodes(); });
+    function clearPlots() {
+        showSolved(null);
+        $("err").hidden = true;
+        for (const card of overviewCards.values()) card.style.visibility = "hidden";
+        document.querySelectorAll("#overview .readings").forEach((e) => e.replaceChildren());
+        drawNode(null);
+    }
+
+    /** what the page now shows, for the engine to compute */
+    const request = () => ({
+        doc: doc(), policy: scenario.policy, level: level(), privileged: privileged(), goal: scenario.lesson.goal ?? null,
+        selected: selected && nodeOf(selected) ? selected : null, passband: $("passband").checked, overview: !folded.on,
+        cards: [...nodeCards().keys()],
+        all: level() === "expert" && loaded && onScreen($("all-readings")) ? order() : null,
+        owners: !marking() ? [] : selected && nodeOf(selected) ? [selected] : ["@in", "@out", "@link", "@reference"],
+    });
+    /** runs the graphs for `seconds` of simulated time, within `budget` ms, and draws them; gives the time run */
+    function run(seconds, budget) {
+        const asked = generation;
+        return host.call("tick", seconds, budget, request()).then(({ got, warming, chunkSeconds, frame }) => {
+            if (asked !== generation || !loaded) return null;
+            if (warming) {
+                // the previous plots stay up until the new graph has settled
+                settling = true;
+                if (scenario.lesson.goal) rsl.ui.showSolved("checking");
+                $("achieved").textContent = `(settling: ${Math.round(100 * warming[0] / warming[1])} %)`;
+                setTimeout(draw);
+                return null;
+            }
+            if (settling) { settling = false; $("achieved").textContent = ""; }
+            if (!frame) return null;
+            if (unpaced) {
+                unpaced = false;
+                if (chunkSeconds && !userTime) { pace.setDefault(chunkSeconds * pace.updates()); saveAddress(); }
+            }
+            last = frame;
+            if (unmarked) { unmarked = false; editor.render(); }
+            render(frame);
+            return got;
+        });
+    }
+    /** draws the graphs as they are; asked again while one is under way, it draws once more after it */
+    let drawing = false, again = false;
+    function draw() {
+        if (!loaded) return clearPlots();
+        if (drawing) { again = true; return; }
+        drawing = true;
+        run(0, 70).catch((e) => console.error(e)).finally(() => { drawing = false; if (again) { again = false; draw(); } });
+    }
+    /** another block is selected: a picture on its way is of the old one */
+    function reselected() { generation++; draw(); }
+    const requestGlance = rsl.ui.onFrame(() => { if (level() === "expert") draw(); });
     document.addEventListener("scroll", requestGlance, true);       // cards that come into sight, also while paused
 
     // ------------------------------------------------------------------ the scenario
@@ -572,7 +597,7 @@
 
     /** `keepLevel` keeps the level chosen in the address; a choice made for one scenario does not carry into the next */
     function load(s, isCustom = false, { keepLevel = !ready } = {}) {
-        scenario = s; custom = isCustom; pinned = null; if (ready) userTime = false;
+        scenario = s; custom = isCustom; pinned = false; last = null; tell("unpin"); if (ready) userTime = false;
         asLoaded = JSON.stringify(s);      // for the instructor's reset, before anything edits it
         if (!isCustom) loadedFrom = sourceOf(s.id);
         const ids = doc().nodes.map((n) => n.id);
@@ -583,7 +608,7 @@
         levels.lesson({ level: s.policy.level, maxLevel: s.policy.maxLevel }, { keep: keepLevel });
         compareLevel();
         rsl.ui.showTask(s.lesson, INSTRUCTOR); showKey();
-        rsl.ui.showSolved(null); track();
+        rsl.ui.showSolved(null);
         arrange();
         rebuild(); editor.render(); editor.fit(); inspector(); palette(); author();
         undoStack.reset(snapshot()); historyButtons();
@@ -600,7 +625,7 @@
     }
     /** after the level, or what the instructor looks at, changed */
     function relevel() {
-        arrange(); showKey(); editor.render(); inspector(); palette(); draw(); saveAddress();
+        generation++; arrange(); showKey(); editor.render(); inspector(); palette(); draw(); saveAddress();
         requestAnimationFrame(() => editor.fit());       // the graph's panel may have another size now
     }
     /** the compare controls come down to basic with a kept copy, so that it can be removed */
@@ -850,16 +875,20 @@
     const folded = rsl.ui.collapse({ button: $("collapse"), target: $("overview"), key: "rsl-sandbox-overview", change: () => draw() });
     function header() {
         listScenarios();
-        const adder = rsl.ui.contentButton(SB.addContent, contentLoaded);
+        // the engine has to know what the page knows
+        const adder = rsl.ui.contentButton((file, name) => { SB.addContent(file, name); tell("addContent", file, name); }, contentLoaded);
         document.querySelector("header.appbar .tools").append(adder);
         pace.onChange(() => { userTime = true; saveAddress(); });
         $("scenario").onchange = () => { if ($("scenario").value !== "custom") load(SB.builtin($("scenario").value)); else if (custom) load(scenario, true); };
         $("passband").onchange = draw;
         $("search").oninput = palette;
         $("pause").onclick = () => { paused = !paused; rsl.ui.setPaused($("pause"), paused); };
-        $("reset").onclick = () => { for (const b of [built, pinned]) if (b) { b.reset(); b.chunks = 0; } tracker?.reset(); draw(); };
-        $("pin").onclick = () => { if (!built) return; try { pinned = make(doc()); } catch (e) { return; } $("unpin").hidden = false; compareLevel(); draw(); };
-        $("unpin").onclick = () => { pinned = null; $("unpin").hidden = true; compareLevel(); draw(); };
+        $("reset").onclick = () => { generation++; unpaced = true; tell("reset"); draw(); };
+        $("pin").onclick = () => {
+            if (!loaded) return;
+            host.call("pin", doc()).then(() => { pinned = true; $("unpin").hidden = false; compareLevel(); draw(); }, (e) => console.error(e));
+        };
+        $("unpin").onclick = () => { pinned = false; tell("unpin"); $("unpin").hidden = true; compareLevel(); draw(); };
         $("tidy").onclick = tidy;
         $("undo").onclick = () => travel(true); $("redo").onclick = () => travel(false);
         document.addEventListener("keydown", shortcut);
@@ -900,7 +929,7 @@
     function step(by) {
         const ids = order(); if (!ids.length) return;
         const next = ids[(Math.max(0, ids.indexOf(selected)) + by + ids.length) % ids.length];
-        selected = next; editor.render(); inspector(); drawNode();
+        selected = next; reselected(); editor.render(); inspector();
     }
     // a key does nothing when the control it stands for is not on the page at this level
     const stepSpeed = (by) => { if (levels.reached("advanced")) pace.step(by); };
@@ -961,7 +990,7 @@
         const l = rsl.ui.layout({
             page: "sandbox", main: document.querySelector("main"), aside: $("aside"), content: $("content"), widgets, instructor: INSTRUCTOR,
             defaults: PROFILES.advanced.defaults,
-            redraw: () => draw(),
+            redraw: () => { if (scenario) draw(); },
         });
         l.mountMenu($("layout-button"));
         l.setAvailable("author", false);          // the instructor's tools show while editing; their fields stay in the page
@@ -984,7 +1013,6 @@
     rsl.content.apply(SB.addContent);
     makeEditor(); header(); authorEvents(); watchEdits();
     rsl.ui.keys(KEYS, { dialog });
-    let clock;
     async function open() {
         let s = null, isCustom = false;
         try { s = await SB.fromAddress(location.hash); isCustom = !!s; }
@@ -994,13 +1022,12 @@
         load(s, isCustom);
         ready = true;
     }
-    clock = rsl.ui.clock({
-        time: pace.time, updates: pace.updates, slice: () => (built && built.chunkSeconds()) || 1e-3,
-        paused: () => paused || !built, busy: () => cold().length > 0,
-        advance, draw, report: (text) => { $("achieved").textContent = text; },
+    rsl.ui.clock({
+        time: pace.time, updates: pace.updates, paused: () => paused || !loaded, run, threaded: host.threaded,
+        report: (text) => { if (!settling) $("achieved").textContent = text; },
     });
     window.addEventListener("hashchange", () => { if (location.hash.startsWith("#s=")) open(); });
     open();
-    window.__sandbox = { lay, get scenario() { return scenario; }, get built() { return built; }, get pinned() { return pinned; }, get selected() { return selected; }, load, draw, addNode, addEdge, removeNode,
-        select: (id) => { selected = id; editor.render(); inspector(); drawNode(); } };
+    window.__sandbox = { lay, get scenario() { return scenario; }, get loaded() { return loaded; }, get pinned() { return pinned; }, get frame() { return last; }, get selected() { return selected; }, threaded: host.threaded, load, draw, addNode, addEdge, removeNode,
+        select: (id) => { selected = id; reselected(); editor.render(); inspector(); } };
 })();
