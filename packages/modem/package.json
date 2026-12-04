@@ -1,7 +1,7 @@
 {
     "name": "@rsl/modem",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Digital transmitter and receiver, one block per stage",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -27,9 +27,9 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/block": "0.1.0",
-        "@rsl/dsp": "0.1.0",
-        "@rsl/ndarray": "0.1.0"
+        "@rsl/block": "0.2.0",
+        "@rsl/dsp": "0.2.0",
+        "@rsl/ndarray": "0.2.0"
     },
     "devDependencies": {
         "@rollup/plugin-node-resolve": "^16.0.3",

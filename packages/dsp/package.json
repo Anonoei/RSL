@@ -1,7 +1,7 @@
 {
     "name": "@rsl/dsp",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Signal processing: filters, resampling, noise, coding, synchronization",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -27,8 +27,8 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/fft": "0.1.0",
-        "@rsl/ndarray": "0.1.0"
+        "@rsl/fft": "0.2.0",
+        "@rsl/ndarray": "0.2.0"
     },
     "devDependencies": {
         "@rollup/plugin-node-resolve": "^16.0.3",

@@ -1,7 +1,7 @@
 {
     "name": "@rsl/ui",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Shared look and parts of the RSL pages",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -26,7 +26,7 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/content": "0.1.0"
+        "@rsl/content": "0.2.0"
     },
     "devDependencies": {
         "@rollup/plugin-node-resolve": "^16.0.3",

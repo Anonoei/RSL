@@ -1,7 +1,7 @@
 {
     "name": "modem",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "RSL Modem: a digital link from bits to bits",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -16,7 +16,7 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "rsl": "0.1.0"
+        "rsl": "0.2.0"
     },
     "files": [
         "web",
