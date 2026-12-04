@@ -1,35 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /** A bent-pipe transponder with traffic of its own, as one block. */
-import { RNG } from "@rsl/dsp";
 import { ndarray, dt } from "@rsl/ndarray";
-import { Block, Band, BandSignal, Awgn, BandFilter, Description, ParamSpec, Frame, Scene, PsdScene, combinePsd, makeMeta, withMeta } from "@rsl/block";
+import { Block, Band, BandSignal, Awgn, BandFilter, Description, ParamSpec, Frame, Scene, PsdScene, combinePsd, makeMeta, withMeta, randomSignals } from "@rsl/block";
 import { Amplifier } from "@rsl/rf";
-import { makeCarriers } from "./carriers";
-import { scheduledDrive } from "./operating-point";
-import type { Transponder } from "./transponder-plan";
-
-const undb = (x: number) => 10 ** (x / 10);
-
 /**
- * The traffic an operator might have scheduled in a transponder `bandwidthHz` wide, as signals at their input power,
- * where 0 dBm saturates the transponder. Some seeds give a vacant one.
- */
-export function transponderTraffic(seed: number, bandwidthHz: number): BandSignal[] {
-    const carriers = makeCarriers(new RNG(seed), "tp", bandwidthHz);
-    const drive = scheduledDrive({ carriers } as Transponder), nominal = carriers.reduce((a, c) => a + undb(c.powerDb), 0);
-    return carriers.map(c => ({
-        kind: c.symbolRate ? "modulated" : "tone", offsetHz: c.offsetHz, widthHz: c.symbolRate ? c.symbolRate * (1 + c.rolloff) : 1,
-        beta: c.rolloff, powerDbm: 10 * Math.log10(drive * undb(c.powerDb) / nominal),
-        ...(c.burst ? { duty: c.burst.duty, periodS: c.burst.periodS } : {}),
-        ...(c.drift ? { driftHz: c.drift.ampHz, driftPeriodS: c.drift.periodS } : {}),
-    }));
-}
-
-/**
- * Its traffic and any uplink on the input are added with the receiver's noise, compressed by a traveling-wave tube and
+ * Random signals across the channel (none if `count` is 0), any listed ones and any uplink on the input are added with the receiver's noise, compressed by a traveling-wave tube and
  * filtered to the channel. The output is the downlink. An input has to be sampled at `Fs` and sit at the uplink
- * frequency; its power counts against `satInDbm`.
+ * frequency; its power counts against `satInDbm`. A signal's power is at the tube's input, where 0 dBm saturates it; its offset is
+ * from the downlink center. With no signals at all, the noise pedestal remains.
  */
 export class TransponderBlock extends Block {
     static override minIn = 0;
@@ -39,8 +18,10 @@ export class TransponderBlock extends Block {
         { name: "translationHz", level: "advanced", label: "Uplink minus downlink", type: "number", default: 2.3e9, unit: "Hz" },
         { name: "bandwidthHz", level: "basic", label: "Channel bandwidth", type: "number", default: 36e6, unit: "Hz", min: 1 },
         { name: "Fs", level: "expert", label: "Sample rate", type: "number", default: 40e6, unit: "Hz", min: 1 },
-        { name: "traffic", level: "basic", label: "Random traffic", type: "bool", default: true },
-        { name: "seed", level: "basic", label: "Traffic seed", type: "int", default: 5, min: 0 },
+        { name: "count", level: "basic", label: "Random signals", type: "int", default: 6, min: 0, max: 40 },
+        { name: "widthHz", level: "advanced", label: "Typical width of a random signal", type: "number", default: 3e6, unit: "Hz", min: 1 },
+        { name: "powerDbm", level: "basic", label: "Typical power of a random signal, against saturation", type: "number", default: -12, unit: "dBm" },
+        { name: "seed", level: "basic", label: "Seed", type: "int", default: 1, min: 0 },
         { name: "satInDbm", level: "advanced", label: "Uplink power that saturates it", type: "number", default: 0, unit: "dBm" },
         { name: "satOutDbm", level: "basic", label: "Saturated output power", type: "number", default: 50, unit: "dBm" },
         { name: "noiseDb", level: "advanced", label: "Receiver noise, against saturation", type: "number", default: -25, unit: "dB", max: 0 },
@@ -60,9 +41,11 @@ export class TransponderBlock extends Block {
 
     private chain() {
         if (this.parts) return this.parts;
-        const traffic = this.params.traffic ? transponderTraffic(this.num("seed"), this.num("bandwidthHz")) : [];
+        // drawn across the channel, which is narrower than the sample rate
+        const drawn = randomSignals({ count: this.num("count"), seed: this.num("seed"), Fs: this.num("bandwidthHz"),
+            widthHz: this.num("widthHz"), powerDbm: this.num("powerDbm") });
         return this.parts = {
-            source: new Band({ Fs: this.num("Fs"), fc: this.num("downlinkHz"), count: 0, seed: this.num("seed") }, [...traffic, ...this.listed]),
+            source: new Band({ Fs: this.num("Fs"), fc: this.num("downlinkHz"), count: 0, seed: this.num("seed") }, [...drawn, ...this.listed]),
             noise: new Awgn({ noiseDbm: this.num("noiseDb"), seed: this.num("seed") + 1 }),
             tube: new Amplifier({ model: "saleh", satInDbm: 0, psatDbm: this.num("satOutDbm"), nfDb: 0 }),
             filter: new BandFilter({ centerHz: this.num("downlinkHz"), bandwidthHz: 1.03 * this.num("bandwidthHz"), order: 8, insertionLossDb: 0 }),
@@ -107,7 +90,7 @@ export class TransponderBlock extends Block {
     describe(): Description {
         return {
             name: "Transponder",
-            summary: "A satellite's bent pipe with traffic on it. Anything on the input joins the traffic as an uplink, drives the tube toward saturation with the rest, and comes out on the downlink, with intermodulation between them.",
+            summary: "A satellite's bent pipe, with random and listed signals on it if wanted, over its noise pedestal. Anything on the input joins them as an uplink, drives the tube toward saturation with the rest, and comes out on the downlink, with intermodulation between them.",
             equations: ["f_down = f_up - translation", "tube: Saleh, saturating at an input of satInDbm"],
         };
     }

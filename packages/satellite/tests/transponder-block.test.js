@@ -8,14 +8,18 @@ import * as sat from "../dist/rsl.satellite.esm.js";
 const power = (f) => { let p = 0; for (const v of f.data.data) p += v * v; return 2 * p / f.data.data.length; };
 const dbm = (w) => 10 * Math.log10(w) + 30;
 const tone = (offsetHz, powerDbm) => ({ kind: "tone", offsetHz, widthHz: 1, powerDbm });
-const quiet = { traffic: false, noiseDb: -80 };
+const quiet = { count: 0, noiseDb: -80 };
 const run = (t, up) => t.process(up ? [up] : [], 8192)[0];
 
 describe("TransponderBlock", () => {
-    it('should put its traffic out on the downlink, below saturation', () => {
+    it('should show only its noise pedestal, across the channel, with no signals on it', () => {
+        const band = new sat.TransponderBlock({ count: 0 }).psd([], 1024)[0], at = (hz) => band.signal[512 + Math.round(hz / 40e6 * 1024)] + band.noise[512 + Math.round(hz / 40e6 * 1024)] + band.distortion[512 + Math.round(hz / 40e6 * 1024)];
+        assert.ok(at(0) > 10 * at(19.8e6), `${at(0)} ${at(19.8e6)}`);
+        assert.ok(dbm(power(run(new sat.TransponderBlock({ count: 0 })))) < 40);
+    });
+    it('should put its signals out on the downlink, below saturation', () => {
         const t = new sat.TransponderBlock(), out = run(t);
         assert.equal(out.meta.fc, 11.8e9);
-        assert.ok(sat.transponderTraffic(5, 36e6).length > 0, "the default seed is not a vacant one");
         assert.ok(dbm(power(out)) < 50 && dbm(power(out)) > 35, `${dbm(power(out))}`);
     });
     it('should relay an uplink, and compress it when other signals drive the tube', () => {

@@ -112,8 +112,9 @@ The values are illustrative.
 none), and **Add signal**, under **Listed signals**, places others by hand: QPSK, AM, FM or a tone, each with its offset,
 width and power, steady, bursting or wandering.
 
-**Transponder** is a satellite's bent pipe with traffic on it, drawn from **Traffic seed** (some seeds are vacant) and
-listed signals. Their power is at the transponder's input, where 0 dBm saturates it. A wire into it is an uplink, which
+**Transponder** is a satellite's bent pipe. Its signals are set as a band's are, both optional: **Random signals** (0 for
+none) and listed ones. Their power is at the transponder's input, where 0 dBm saturates it. The receiver's noise comes
+out across the channel as a pedestal, whether or not anything is on it. A wire into it is an uplink, which
 has to be sampled at the transponder's **Sample rate** and sit at its downlink frequency plus **Uplink minus downlink**
 (14.1 GHz as it starts).
 

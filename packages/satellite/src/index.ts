@@ -11,7 +11,7 @@ export type { Carrier, CarrierKind } from "./carriers";
 export { makeTransponders, otherPol, EDGE_HZ } from "./transponder-plan";
 export type { Transponder, Pol, PlanBand } from "./transponder-plan";
 export { gainAt, intermodK, driveFor, scheduledDrive, saturatedUplinkCn0, relayDensity, channelShape } from "./operating-point";
-export { TransponderBlock, transponderTraffic } from "./transponder-block";
+export { TransponderBlock } from "./transponder-block";
 export { addTransponder, powerFromFluxDbm, TRANSPONDER_LO_PHASE_NOISE } from "./transponder";
 export { geoStationKeeping } from "./drift";
 export { Sgp4Orbit, tleChecksum } from "./sgp4";
