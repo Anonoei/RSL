@@ -11,7 +11,6 @@ import { inputsOf, ioOf, referenceStatus } from "./doc";
 import { typeOf } from "./registry";
 import { powerOf, measure } from "./measure";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type View = { id: string; type: string; title: string; [k: string]: any };
 /** what of a node's views and readings to give: those whose item `sees` allows, named after `owner` (the node itself) */
 export interface Viewer { sees?: (item: string) => boolean; owner?: string }

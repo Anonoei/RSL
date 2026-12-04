@@ -3,7 +3,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import * as block from "@rsl/block";
 import * as rf from "@rsl/rf";
 import * as satellite from "@rsl/satellite";
 

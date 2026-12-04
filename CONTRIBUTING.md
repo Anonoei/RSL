@@ -22,6 +22,7 @@ tests for this).
 |---|---|
 | `npm run build` | builds every package and app into its `dist/`, and writes the type declarations |
 | `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked), and the pages' JavaScript files that start with `// @ts-check` |
+| `npm run lint` | looks for mistakes with ESLint; it does not check the layout of the code |
 | `npm test` | the tests, without those marked `[slow]`; needs a build |
 | `npm run test-all` | every test |
 | `npm run bundle` | the pages as single files in `bundles/`, minified |
@@ -35,7 +36,7 @@ tests for this).
 Tests run against the built packages, so build after changing a source file.
 
 ## Continuous integration
-`.github/workflows/ci.yml` runs on each pull request and each push to `main`: it type-checks, builds, runs every test and
+`.github/workflows/ci.yml` runs on each pull request and each push to `main`: it type-checks, lints, builds, runs every test and
 the browser check, and builds the documentation, which fails on a dead link. A push to `main` that passes also publishes `bundles/`
 to GitHub Pages: the apps, `site/index.html` as the front page, and the documentation under `docs/`.
 
@@ -87,6 +88,6 @@ While the major number is 0, a breaking change raises the minor number instead.
 To hand out more than the pages:
 
 1. Commit. `npm run release` refuses a working tree with changes that are not committed.
-2. It type-checks, builds from nothing, runs every test and the browser check, and writes `release/rsl-<version>/` and
+2. It type-checks, lints, builds from nothing, runs every test and the browser check, and writes `release/rsl-<version>/` and
    `release/rsl-<version>.tar.gz`: the pages, the license and notices, the guides, the source archive and checksums.
 3. Hand out the archive, or the folder as a whole, so that the source stays with the pages.

@@ -26,7 +26,7 @@ const commit = git("rev-parse", "HEAD");
 // start from nothing, so that no stale file can end up in a bundle
 for (const p of workspaces) rmSync(join(root, p, "dist"), { recursive: true, force: true });
 rmSync(join(root, "bundles"), { recursive: true, force: true });
-for (const script of ["typecheck", "build", "test-all", "bundle", "smoke"]) run("npm", "run", script);
+for (const script of ["typecheck", "lint", "build", "test-all", "bundle", "smoke"]) run("npm", "run", script);
 
 rmSync(join(root, "release"), { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

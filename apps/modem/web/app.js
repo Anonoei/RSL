@@ -452,7 +452,7 @@
     });
     levels = rsl.ui.levelControl({ levels: rsl.block.LEVELS, instructor: INSTRUCTOR, change: relevel });
     openAddress();
-    const clock = rsl.ui.clock({
+    rsl.ui.clock({
         time: pace.time, updates: pace.updates, paused: () => paused, run, threaded: host.threaded,
         report: (text) => { if (!settling) $("achieved").textContent = text; },
     });

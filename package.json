@@ -17,7 +17,8 @@
     "test": "node --test --test-skip-pattern=\"/\\[slow\\]/\" packages/*/tests/*.test.js apps/*/tests/*.test.js",
     "test-all": "node --test packages/*/tests/*.test.js apps/*/tests/*.test.js",
     "api": "typedoc",
-    "docs": "node tools/gen-docs.js && vitepress build docs"
+    "docs": "node tools/gen-docs.js && vitepress build docs",
+    "lint": "eslint ."
   },
   "homepage": "https://github.com/Anonoei/RSL",
   "repository": {
@@ -28,15 +29,19 @@
     "url": "https://github.com/Anonoei/RSL/issues"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-swc": "^0.4.1",
     "@swc/core": "^1.16.22",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "marked": "^18.0.0",
     "rollup": "^4.70.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "typedoc-vitepress-theme": "^1.1.4",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vitepress": "^1.6.4"
   },
   "workspaces": [

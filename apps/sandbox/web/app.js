@@ -958,7 +958,6 @@
         $("author").hidden = !INSTRUCTOR;
         widgets.push({ id: "readings", title: "All readings", el: $("w-readings"), zone: "content" },
             { id: "nodes", title: "All blocks", el: $("w-nodes"), zone: "content" });
-        const one = (...tabs) => ({ groups: [{ tabs }] });
         const l = rsl.ui.layout({
             page: "sandbox", main: document.querySelector("main"), aside: $("aside"), content: $("content"), widgets, instructor: INSTRUCTOR,
             defaults: PROFILES.advanced.defaults,

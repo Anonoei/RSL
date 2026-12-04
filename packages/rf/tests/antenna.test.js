@@ -4,7 +4,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGolden } from "../../../tests/helpers.js";
-import * as block from "@rsl/block";
 import * as rf from "@rsl/rf";
 
 const near = (a, b, tol, msg = "") => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} != ${b} (tol ${tol})`);

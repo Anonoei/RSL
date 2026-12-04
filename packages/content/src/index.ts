@@ -26,7 +26,7 @@ export function parse(text: string, name: string): any {
     if (json === undefined) throw new Error(`${name}: is not a content file (it has to be one rsl.content.add(...) call)`);
     let object: unknown;
     try { object = JSON.parse(json); }
-    catch (e) { throw new Error(`${name}: the content is not valid JSON (${(e as Error).message})`); }
+    catch (e) { throw new Error(`${name}: the content is not valid JSON (${(e as Error).message})`, { cause: e }); }
     if (!object || typeof object !== "object" || Array.isArray(object)) throw new Error(`${name}: the content has to be an object`);
     return object;
 }

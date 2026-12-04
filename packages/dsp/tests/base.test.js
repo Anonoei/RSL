@@ -12,7 +12,6 @@ function ftrunc(num, decimals) {
 
 describe("rsl.dsp", () => {
     let arr, result, expect;
-    let N = 10;
     let points = 4;
     let sps = 4;
 

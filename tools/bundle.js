@@ -37,7 +37,7 @@ function inline(page) {
         try { return readFileSync(file, "utf8"); }
         catch (err) {
             if (err.code !== "ENOENT") throw err;
-            throw new Error(`${page}: missing ${relative(root, file)} (run \`npm run build\` first)`);
+            throw new Error(`${page}: missing ${relative(root, file)} (run \`npm run build\` first)`, { cause: err });
         }
     };
     const styled = html.replace(STYLE, (tag, q1, q2, href) => {
@@ -53,7 +53,7 @@ function inline(page) {
         try { code = readFileSync(file, "utf8"); }
         catch (err) {
             if (err.code !== "ENOENT") throw err;
-            throw new Error(`${page}: missing ${relative(root, file)} (run \`npm run build\` first)`);
+            throw new Error(`${page}: missing ${relative(root, file)} (run \`npm run build\` first)`, { cause: err });
         }
         return `<script${before}${after}>\n${minify(code)}\n</script>`;
     });

@@ -7,7 +7,7 @@
         "module": "esnext",
         "moduleResolution": "bundler",
 
-        "lib": ["es2020", "dom", "dom.iterable"],
+        "lib": ["es2020", "es2022.error", "dom", "dom.iterable"],
 
         "allowJs": true,
         "declaration": true,

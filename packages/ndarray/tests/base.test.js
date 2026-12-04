@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as rsl from "@rsl/ndarray";
 
 describe("rsl.ndarray base", () => {
-    let arr, result, expect;
+    let arr, expect;
     it('should generate an array', () => {
         expect = [[0,1],[2,3],[4,5]];
         arr = new rsl.ndarray(expect);

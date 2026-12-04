@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as rsl from "@rsl/ndarray";
 
 describe("rsl.ndarray helpers", () => {
-    let arr, result, expect;
+    let arr, expect;
     it('should make zeros 1d', () => {
         arr = rsl.zeros([4]);
         expect = [0,0,0,0];

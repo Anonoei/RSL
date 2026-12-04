@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as rsl from "@rsl/ndarray";
 
 describe("rsl.ndarray utils", () => {
-    let arr, result, expect;
+    let arr, expect;
     it('should find 3d shape', () => {
         arr = [[[0,0],[1,1],[2,2],[3,3]],[[4,4],[5,5],[6,6],[7,7]]];
         expect = [2,4,2];

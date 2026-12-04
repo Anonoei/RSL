@@ -7,7 +7,7 @@ import * as block from "@rsl/block";
 import * as dsp from "@rsl/dsp";
 import { ndarray } from "@rsl/ndarray";
 import * as rf from "@rsl/rf";
-import { near, db, BINS, slices, agree } from "./helpers.js";
+import { near, db, BINS, agree } from "./helpers.js";
 
 const tx = (g, extra = {}) => g.add("tx", new block.ModSource({ symbolRate: 1e6, sps: 8, fc: 1.2e9, powerDbm: -10, seed: 3, ...extra }));
 
