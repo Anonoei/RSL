@@ -137,8 +137,8 @@ export function atLevel(doc: GraphDoc, policy: Policy, item: string, level: Leve
 
 /**
  * Whether a page at `level` offers the blocks to add. Above basic it does wherever blocks can be added; at basic only
- * where the scenario is about adding them: it has a goal, or a palette of its own.
+ * where the scenario is about adding them: it has a goal, a palette of its own, or no blocks to begin with.
  */
-export function paletteAt(policy: Policy, level: Level, goal?: Goal): boolean {
-    return policy.structure === "free" && (level !== "basic" || !!goal || policy.palette !== null);
+export function paletteAt(policy: Policy, level: Level, goal?: Goal, blank = false): boolean {
+    return policy.structure === "free" && (level !== "basic" || blank || !!goal || policy.palette !== null);
 }

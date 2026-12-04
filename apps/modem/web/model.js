@@ -870,7 +870,8 @@
             const count = (n) => n < 1e4 ? String(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0)}k` : `${(n / 1e6).toFixed(2)}M`;
             const errors = [
                 ["Bit errors", b.bits ? `${count(b.errors)} / ${count(b.bits)}` : "waiting", "bitErrors"],
-                ["BER", b.bits ? (b.errors / b.bits).toExponential(2) : "-", "ber"],
+                // no errors yet is not an error ratio of zero: 3 / bits is the 95 % upper bound
+                ["BER", !b.bits ? "-" : b.errors ? (b.errors / b.bits).toExponential(2) : `< ${(3 / b.bits).toExponential(0)}`, "ber"],
                 ["Bad frames", `${b.badBlocks} / ${b.blocks}`, "badFrames"],
                 // without frame sync the demapper still holds its last value, which says nothing about now
                 ["MER", blocks.fs.locked || !blocks.fs.params.enabled ? Number.isFinite(blocks.dem.merDb) ? `${blocks.dem.merDb.toFixed(1)} dB` : "-" : "-", "mer"],

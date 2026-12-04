@@ -369,7 +369,8 @@ function allReadings(built: Built, id: string): [string, string, string][] {
     const stats = (b as unknown as { stats?: { bits: number; errors: number; blocks: number; badBlocks: number; lost: number } } | undefined)?.stats;
     if (stats && "errors" in stats) {
         out.push(["Bit errors", stats.bits ? `${stats.errors} / ${stats.bits}` : "waiting", "bitErrors"],
-            ["BER", stats.bits ? (stats.errors / stats.bits).toExponential(2) : "-", "ber"],
+            // no errors yet is not an error ratio of zero: 3 / bits is the 95 % upper bound
+            ["BER", !stats.bits ? "-" : stats.errors ? (stats.errors / stats.bits).toExponential(2) : `< ${(3 / stats.bits).toExponential(0)}`, "ber"],
             ["Bad frames", `${stats.badBlocks} / ${stats.blocks}`, "badFrames"], ["Lost bits", String(stats.lost), "lost"]);
     }
     const own = (b as unknown as { readings?: () => [string, string, string][] } | undefined)?.readings?.();

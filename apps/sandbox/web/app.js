@@ -592,7 +592,7 @@
 
     /** the panels of the level in force. A scenario's own layout is shown for it; the person's comes back afterwards */
     function arrange() {
-        lay.setAvailable("palette", marking() || SB.paletteAt(scenario.policy, level(), scenario.lesson.goal) || (privileged() && level() !== "basic"));
+        lay.setAvailable("palette", marking() || SB.paletteAt(scenario.policy, level(), scenario.lesson.goal, scenario.id === "free") || (privileged() && level() !== "basic"));
         lay.setAvailable("author", marking());
         // after what is available, so that the layout of the level places those panels where it says
         lay.setProfile(PROFILES[level()]);

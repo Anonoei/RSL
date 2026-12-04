@@ -26,6 +26,9 @@ describe("modem demo model", () => {
         const m = run({});
         assert.equal(m.blocks.ber.stats.errors, 0);
         assert.ok(m.blocks.ber.stats.bits > 20000, `${m.blocks.ber.stats.bits}`);
+        // no errors counted bounds the ratio, it does not show it to be zero
+        const [, ber] = m.stats().find(([label]) => label === "BER");
+        assert.match(ber, /^< \de-\d+$/);
         for (const s of m.stages) {
             const views = m.views(s.id);
             assert.ok(views.length > 0, s.id);

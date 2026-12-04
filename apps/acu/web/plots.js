@@ -121,7 +121,7 @@
         const { ctx, w, h } = setup(canvas);
         const bearing = (x) => `${Math.round((((o.meridian + x) % 360) + 360) % 360)}°`;
         const pw = Math.max(1, w - 54), step = [10, 15, 30, 45].find((s) => 2 * o.half / s <= pw / 42) || 45;
-        const a = axes(ctx, w, h, [-o.half, o.half], [-12, 90], { xstep: step, ystep: 15, xformat: bearing });
+        const a = axes(ctx, w, h, [-o.half, o.half], [-26, 90], { xstep: step, ystep: 15, xformat: bearing });
         const x0 = a.X(0), y0 = a.Y(0);
         // the Earth
         ctx.fillStyle = css("--ground"); ctx.fillRect(a.m.l, y0, a.pw, a.m.t + a.ph - y0);

@@ -31,6 +31,10 @@ describe("sandbox item levels", () => {
         }
         assert.equal(SB.paletteAt(SB.builtin("wiring").policy, "basic", SB.builtin("wiring").lesson.goal), true);
     });
+    it('should offer the palette on the empty canvas at every level', () => {
+        const s = SB.builtin("free");
+        assert.equal(SB.paletteAt(s.policy, "basic", s.lesson.goal, true), true);
+    });
     it('should check the level cap of a scenario', () => {
         const s = load();
         assert.equal(SB.check({ ...s, policy: { ...s.policy, maxLevel: "advanced" } }).policy.maxLevel, "advanced");

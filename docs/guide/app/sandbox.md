@@ -396,8 +396,8 @@ them import it.
 | Advanced | **Blocks** wherever they can be added, the other plots and readings, the **Time**, **Updates** and compare controls, **Import…**, **Load content** and **Keys** |
 | Expert | the same, packed more tightly, with **All blocks** and **All readings** |
 
-A higher level only adds. At Basic, **Blocks** is still there in a scenario that lets blocks be added and has a goal or
-a palette of its own. A setting that the scenario sets, locks or has in its goal, or that was changed from its starting
+A higher level only adds. At Basic, **Blocks** is still there on the empty canvas, and in a scenario that lets blocks be
+added and has a goal or a palette of its own. A setting that the scenario sets, locks or has in its goal, or that was changed from its starting
 value, is shown at any level, as is an item listed in `show`. True values have no level. **Students see** lists what is
 on the page at the current level.
 
