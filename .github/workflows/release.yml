@@ -1,0 +1,61 @@
+name: Release
+
+# publishing a release on GitHub builds its tag and attaches the three pages to it
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check that the tag matches the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node tools/version.js --tag "$TAG"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test-all
+      - run: npm run bundle
+      # Ubuntu's AppArmor keeps a browser from making the user namespaces its sandbox is built on
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages
+          path: |
+            bundles/sandbox.html
+            bundles/acu.html
+            bundles/modem.html
+          if-no-files-found: error
+
+  # only this job may write to the repository, and it runs none of its code
+  attach:
+    name: Attach the pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages
+          path: pages
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" pages/sandbox.html pages/acu.html pages/modem.html --repo "$GITHUB_REPOSITORY" --clobber

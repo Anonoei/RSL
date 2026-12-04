@@ -12,6 +12,7 @@
     "bundle": "node tools/bundle.js",
     "smoke": "node tools/smoke.js",
     "release": "node tools/release.js",
+    "set-version": "node tools/version.js",
     "bench": "node tools/bench.js",
     "test": "node --test --test-skip-pattern=\"/\\[slow\\]/\" packages/*/tests/*.test.js apps/*/tests/*.test.js",
     "test-all": "node --test packages/*/tests/*.test.js apps/*/tests/*.test.js",

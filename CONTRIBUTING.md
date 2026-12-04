@@ -29,6 +29,7 @@ tests for this).
 | `npm run bench` | times simulation steps and plot data; `?perf=1` on a page's address shows drawing times |
 | `npm run api` | the API reference in `docs/api/` |
 | `npm run docs` | the documentation site in `bundles/docs/` (VitePress); needs a build |
+| `npm run set-version` | shows the version, or sets it everywhere (see [Versions](#versions)) |
 | `npm run release` | everything that is handed out, in `release/` |
 
 Tests run against the built packages, so build after changing a source file.
@@ -66,10 +67,26 @@ Four spaces, lines up to about 120 characters, comments that say what the code c
 Contributions are accepted under GPL-3.0-or-later. Code or data from elsewhere needs terms compatible with that, and an
 entry in `THIRD-PARTY.md`.
 
+## Versions
+The whole repository has one [semantic version](https://semver.org), `MAJOR.MINOR.PATCH`, and a release is tagged `v`
+and that version. What the numbers promise covers the library's exports, the format of content files, saved graphs and
+the parameters of shared links:
+- **major:** one of those stops working as it did;
+- **minor:** something is added;
+- **patch:** something is fixed.
+
+While the major number is 0, a breaking change raises the minor number instead.
+
 ## Making a release
-1. Set the same `version` in `package.json` and in every `packages/*/package.json` (and in their `@rsl/*`
-   dependencies), then run `npm install` to update the lock file.
-2. Commit. `npm run release` refuses a working tree with changes that are not committed.
-3. It type-checks, builds from nothing, runs every test and the browser check, and writes `release/rsl-<version>/` and
+1. `npm run set-version -- patch` (or `minor`, `major`, or a version such as `1.0.0-rc.1`) writes the version into every
+   `package.json`, the dependencies between them and the lock file. Without an argument it checks that they agree.
+2. Commit and push.
+3. On GitHub, publish a release with a new tag `v<version>` on that commit. The release workflow checks the tag against
+   the version, tests and bundles it, and attaches `sandbox.html`, `acu.html` and `modem.html` to the release.
+
+To hand out more than the pages:
+
+1. Commit. `npm run release` refuses a working tree with changes that are not committed.
+2. It type-checks, builds from nothing, runs every test and the browser check, and writes `release/rsl-<version>/` and
    `release/rsl-<version>.tar.gz`: the pages, the license and notices, the guides, the source archive and checksums.
-4. Hand out the archive, or the folder as a whole, so that the source stays with the pages.
+3. Hand out the archive, or the folder as a whole, so that the source stays with the pages.

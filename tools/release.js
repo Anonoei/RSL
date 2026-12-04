@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
+import { version } from "./version.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -18,10 +19,7 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 const fail = (why) => { console.error(`release: ${why}`); process.exit(1); };
 
 const workspaces = ["packages", "apps"].flatMap(dir => readdirSync(join(root, dir)).map(name => `${dir}/${name}`));
-for (const file of ["package.json", ...workspaces.map(p => `${p}/package.json`)]) {
-    const { version } = JSON.parse(readFileSync(join(root, file), "utf8"));
-    if (version !== pkg.version) fail(`${file} has version ${version}, the root has ${pkg.version}`);
-}
+try { version(); } catch (err) { fail(err.message); }
 if (git("status", "--porcelain")) fail("the working tree has changes that are not committed (see `git status`)");
 const commit = git("rev-parse", "HEAD");
 
