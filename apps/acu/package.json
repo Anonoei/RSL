@@ -1,7 +1,7 @@
 {
     "name": "acu",
     "private": true,
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "RSL ACU: satellite antenna controller simulator",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -27,10 +27,10 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/block": "0.2.0",
-        "@rsl/dsp": "0.2.0",
-        "@rsl/rf": "0.2.0",
-        "@rsl/satellite": "0.2.0"
+        "@rsl/block": "0.3.0",
+        "@rsl/dsp": "0.3.0",
+        "@rsl/rf": "0.3.0",
+        "@rsl/satellite": "0.3.0"
     },
     "devDependencies": {
         "@rollup/plugin-node-resolve": "^16.0.3",

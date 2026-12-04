@@ -1,7 +1,7 @@
 {
     "name": "@rsl/ndarray",
     "private": true,
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Typed-array numeric core with a NumPy-like API",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",

@@ -1,7 +1,7 @@
 {
     "name": "rsl",
     "private": true,
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "All of the RSL library in one bundle",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -26,15 +26,15 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/block": "0.2.0",
-        "@rsl/content": "0.2.0",
-        "@rsl/dsp": "0.2.0",
-        "@rsl/fft": "0.2.0",
-        "@rsl/modem": "0.2.0",
-        "@rsl/ndarray": "0.2.0",
-        "@rsl/rf": "0.2.0",
-        "@rsl/satellite": "0.2.0",
-        "@rsl/ui": "0.2.0"
+        "@rsl/block": "0.3.0",
+        "@rsl/content": "0.3.0",
+        "@rsl/dsp": "0.3.0",
+        "@rsl/fft": "0.3.0",
+        "@rsl/modem": "0.3.0",
+        "@rsl/ndarray": "0.3.0",
+        "@rsl/rf": "0.3.0",
+        "@rsl/satellite": "0.3.0",
+        "@rsl/ui": "0.3.0"
     },
     "devDependencies": {
         "@rollup/plugin-node-resolve": "^16.0.3",

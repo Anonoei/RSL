@@ -1,7 +1,7 @@
 {
     "name": "modem",
     "private": true,
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "RSL Modem: a digital link from bits to bits",
     "license": "GPL-3.0-or-later",
     "author": "Anonoei",
@@ -17,12 +17,12 @@
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "@rsl/block": "0.2.0",
-        "@rsl/dsp": "0.2.0",
-        "@rsl/modem": "0.2.0",
-        "@rsl/ndarray": "0.2.0",
-        "@rsl/rf": "0.2.0",
-        "@rsl/ui": "0.2.0"
+        "@rsl/block": "0.3.0",
+        "@rsl/dsp": "0.3.0",
+        "@rsl/modem": "0.3.0",
+        "@rsl/ndarray": "0.3.0",
+        "@rsl/rf": "0.3.0",
+        "@rsl/ui": "0.3.0"
     },
     "files": [
         "dist",
