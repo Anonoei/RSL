@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Tables of readings and true values. */
 import { element } from "./dom.js";
 
-/** rows of [label, value] as a table; `theirs(row)`, if given, adds the pinned run's value beside each */
+/** rows of [label, value] as a table; `theirs(row)`, if given, adds the pinned run's value beside each
+ * @param {any[][]} rows
+ * @param {{caption?: string, theirs?: (row: any[]) => any}} [o] */
 export function readingsTable(rows, { caption, theirs } = {}) {
     const table = element("table");
     if (caption) { const c = element("caption"); c.appendChild(element("h2", caption)); table.appendChild(c); }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The instructor's "Students see" list: a tick for each item of a block (or of another owner), and "hide all". */
 import { element, tick, keepFocus } from "./dom.js";
 

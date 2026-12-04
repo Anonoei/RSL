@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Canvas plots of the antenna console's own (the analyzer is the shared spectrum view): beacon strip, sky, pattern cut, footprint, belt, constellation. */
 (function () {
     const { css, niceStep, setup: baseSetup } = rsl.ui;
@@ -153,7 +154,7 @@
         const ordered = o.sats.filter((s) => s.y >= 0).sort((p, q) => p.x - q.x);
         const below = new Set();
         for (const s of ordered) { if (a.X(s.x) - above < 13 && s.kind !== "selected" && s.y > 8) below.add(s.id); else above = a.X(s.x); }
-        for (const s of ordered.sort((p, q) => (p.kind === "selected") - (q.kind === "selected"))) {
+        for (const s of ordered.sort((p, q) => Number(p.kind === "selected") - Number(q.kind === "selected"))) {
             const x = a.X(s.x), y = a.Y(s.y), selected = s.kind === "selected";
             const color = selected ? css("--warn") : s.kind === "dim" ? css("--faint") : css("--fg");
             ctx.fillStyle = ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, selected ? 5 : 3, 0, 2 * Math.PI);
@@ -191,5 +192,5 @@
         ctx.fillStyle = css("--fg"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(message, a.m.l + 6, a.m.t + 4);
     }
 
-    window.AcuPlots = { strip, sky, pattern, map, belt, constellation };
+    /** @type {any} */ (window).AcuPlots = { strip, sky, pattern, map, belt, constellation };
 })();

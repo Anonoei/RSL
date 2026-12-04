@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "npm run build -w @rsl/content -w @rsl/ndarray -w @rsl/fft -w @rsl/dsp -w @rsl/block -w @rsl/modem -w @rsl/rf -w @rsl/satellite -w @rsl/ui -w rsl -w acu -w sandbox",
-    "typecheck": "tsc -p tsconfig.check.json",
+    "typecheck": "tsc -p tsconfig.check.json && tsc -p tsconfig.js.json",
     "bundle": "node tools/bundle.js",
     "smoke": "node tools/smoke.js",
     "release": "node tools/release.js",

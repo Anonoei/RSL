@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The graph editor: blocks as boxes on an SVG canvas, wires between their ports. It edits a graph document and says what
  * changed; it knows nothing about running the graph. */
 (function (root) {
@@ -235,7 +236,7 @@
             if (drag) { if (drag.moved) h.changed("move", { id: drag.id }); drag = null; }
             else if (wire) {
                 const target = document.elementFromPoint(e.clientX, e.clientY);
-                const data = (target && target.dataset) || {}, to = data.node, osc = wire.osc;
+                const data = (target && /** @type {HTMLElement} */ (target).dataset) || {}, to = data.node, osc = wire.osc;
                 const from = wire.from; wire = null; drawWire();
                 if (to && to !== from && h.rules().canRewire({ from, to })) {
                     // an oscillator goes to an oscillator input and a signal to a signal input: nothing else connects
@@ -276,5 +277,5 @@
         const center = () => { const r = svg.getBoundingClientRect(); return { x: (r.width / 2 - view.x) / view.k - W / 2, y: (r.height / 2 - view.y) / view.k - H / 2 }; };
         return { render, fit, zoom, center, clearEdge: () => { selectedEdge = null; selectedOsc = null; } };
     }
-    root.SandboxEditor = { create, W, H };
+    /** @type {any} */ (root).SandboxEditor = { create, W, H };
 })(window);

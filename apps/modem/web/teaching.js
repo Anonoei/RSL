@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /*
  * Views that show how something works, worked out from plain arrays: symbols and waveforms as [i, q, ...], points as the
  * constellation's [i, q, ...]. Nothing here knows the link.
@@ -237,7 +238,7 @@
                     out[k][0] += sign * amp * Math.cos(phase - h * w) / N; out[k][1] += sign * amp * Math.sin(phase - h * w) / N;
                 });
             }
-            const level = ([re, im]) => Math.max(-80, 10 * Math.log10(Math.max(re * re + im * im, 1e-20)) + 30);
+            const level = (/** @type {number[]} */ [re, im]) => Math.max(-80, 10 * Math.log10(Math.max(re * re + im * im, 1e-20)) + 30);
             x.push(dbm - 3.01); tone.push(level(out[0])); third.push(level(out[1]));
         }
         // the straight lines that small signals follow, which cross at the third-order intercept
@@ -250,7 +251,7 @@
 
     /** where the signal sits after each stage: [{label, fc, width}] in Hz */
     function frequencyPlan(stages) {
-        const top = Math.max(...stages.map((s) => s.fc + s.width / 2)), unit = top >= 1e9 ? [1e9, "GHz"] : [1e6, "MHz"];
+        const top = Math.max(...stages.map((s) => s.fc + s.width / 2)), unit = /** @type {[number, string]} */ (top >= 1e9 ? [1e9, "GHz"] : [1e6, "MHz"]);
         const round = (v) => Number((v / unit[0]).toFixed(3));
         // stages in a row that leave it where it was share a line
         const groups = [];

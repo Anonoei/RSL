@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* How much of a page is shown. The page gives the levels, lowest first (each includes the ones before it). A lesson
  * says where it starts and how far students may go, and the address can say both: ?level and ?max. */
 import { element } from "./dom.js";
@@ -10,6 +11,8 @@ const lower = (levels, a, b) => (rank(levels, a) <= rank(levels, b) ? a : b);
 /**
  * The level in force. `asked` and `max` are the viewer's and the link's choice, `lesson` is {level, maxLevel}; anything
  * unknown counts as absent. The instructor may look at any level. Returns {level, start, cap, offered}.
+ * @param {string[]} levels
+ * @param {{asked?: string | null, max?: string | null, start?: string | null, lesson?: {level?: string, maxLevel?: string}, instructor?: boolean}} [o]
  */
 export function resolveLevel(levels, { asked, max, start, lesson = {}, instructor = false } = {}) {
     const known = (v) => (levels.includes(v) ? v : undefined);
@@ -58,12 +61,12 @@ export function levelControl(o) {
 
     function apply() {
         now = resolveLevel(levels, { asked, max, start, lesson, instructor: instructor && !preview });
-        for (const b of box.children) {
+        for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (box.children)) {
             b.hidden = !now.offered.includes(b.dataset.level);
-            b.setAttribute("aria-pressed", b.dataset.level === now.level);
+            b.setAttribute("aria-pressed", String(b.dataset.level === now.level));
         }
         box.hidden = now.offered.length < 2;
-        for (const e of document.querySelectorAll("header.appbar [data-min], #keys [data-min]")) e.hidden = rank(levels, now.level) < rank(levels, e.dataset.min);
+        for (const e of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("header.appbar [data-min], #keys [data-min]"))) e.hidden = rank(levels, now.level) < rank(levels, e.dataset.min);
         document.body.dataset.level = now.level;
         if (instructor) { startList.value = now.start; maxList.value = now.cap; }
     }

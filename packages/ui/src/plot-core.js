@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Shared by every canvas plot: theme colors, canvas set-up and the optional timing panel. */
 const colors = new Map();
 // theme colors are read once: asking for the computed style on every use forces style recalculation

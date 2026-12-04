@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Settings as text, for a page address. The pages say which controls exist; nothing here knows a particular model. */
 
 /** the settings in `values` that differ from `base`, as "id:value,id:value" */

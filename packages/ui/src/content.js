@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 // The "Load content" button of the pages; reading the files is done by rsl.content.
 import { load } from "@rsl/content";
 

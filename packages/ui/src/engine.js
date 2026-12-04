@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /*
  * Runs a page's engine in a Web Worker, or in the page when that is not possible. An engine is an object whose methods
  * take and return only what can be posted. The worker is built from the page's own <script data-worker> tags: from
@@ -17,7 +18,7 @@ function serve(factory) {
 }
 
 function source(factory) {
-    const parts = [...document.querySelectorAll("script[data-worker]")].map((s) => (s.src ? `importScripts(${JSON.stringify(s.src)});` : s.textContent));
+    const parts = [.../** @type {NodeListOf<HTMLScriptElement>} */ (document.querySelectorAll("script[data-worker]"))].map((s) => (s.src ? `importScripts(${JSON.stringify(s.src)});` : s.textContent));
     return `${parts.join("\n;\n")}\n;(${serve})(${JSON.stringify(factory)});`;
 }
 

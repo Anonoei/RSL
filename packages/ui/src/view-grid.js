@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Cards of plots: each canvas follows the pointer for its read-out, and redraws are held to one per frame. */
 import { element } from "./dom.js";
 import { view as drawView } from "./plots.js";

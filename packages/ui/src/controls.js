@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The settings panel: a control for each parameter spec, with the padlock rules and the instructor's lock ticks. */
 import { element, padlock, tick, fmt } from "./dom.js";
 import { fitValue } from "./address.js";

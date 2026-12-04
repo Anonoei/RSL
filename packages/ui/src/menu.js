@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The one popup menu: under a button, or at a point (a right click). */
 import { element } from "./dom.js";
 

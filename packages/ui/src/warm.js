@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Runs models up to the point where their plots mean something, a slice at a time so the page stays responsive. */
 
 /**

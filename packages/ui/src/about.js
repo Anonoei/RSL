@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The About dialog: version, copyright, the warranty and license notices, and where the source is. The pages work
  * offline, so the third-party notices are part of the script; the license is linked. */
 import { element } from "./dom.js";

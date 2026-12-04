@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* The layout of a page as plain data, and the operations on it. No DOM here, so it can be tested in Node.
  *
  * {v: 1, sidebar: {collapsed, width}, zones: {aside: [Row], content: [Row]}, hidden: [id], max: id | null}

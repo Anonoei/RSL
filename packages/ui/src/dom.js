@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* Small DOM helpers shared by the pages. */
 
 export const $ = (id) => document.getElementById(id);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
+// @ts-check
 /* What a spectrum analyzer adds to a trace: markers placed by the viewer, and the largest and mean values since a hold began. */
 
 const same = (a, b) => a.length === b.length && a.every((s, k) => s.freq.length === b[k].freq.length && s.freq[0] === b[k].freq[0] && s.freq[s.freq.length - 1] === b[k].freq[b[k].freq.length - 1]);
