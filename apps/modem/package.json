@@ -12,15 +12,39 @@
     },
     "type": "module",
     "scripts": {
+        "build": "rollup -c && tsc -p tsconfig.json --emitDeclarationOnly",
         "test": "node --test tests/*.test.js",
         "prepack": "node ../../tools/copy-license.js"
     },
     "dependencies": {
-        "rsl": "0.2.0"
+        "@rsl/block": "0.2.0",
+        "@rsl/dsp": "0.2.0",
+        "@rsl/modem": "0.2.0",
+        "@rsl/ndarray": "0.2.0",
+        "@rsl/rf": "0.2.0",
+        "@rsl/ui": "0.2.0"
     },
     "files": [
+        "dist",
+        "src",
         "web",
         "content",
         "THIRD-PARTY.md"
-    ]
+    ],
+    "main": "dist/modem.esm.js",
+    "module": "dist/modem.esm.js",
+    "types": "dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/modem.esm.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "devDependencies": {
+        "@rollup/plugin-node-resolve": "^16.0.3",
+        "@rollup/plugin-swc": "^0.4.1",
+        "@swc/core": "^1.16.22",
+        "typescript": "^6.0.3"
+    }
 }

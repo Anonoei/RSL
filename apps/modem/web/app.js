@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /*
- * The modem page: wires the settings, plots and readings to a running link. The model is in model.js. The link runs in
+ * The modem page: wires the settings, plots and readings to a running link. The model is in ../src. The link runs in
  * an engine (in a worker where possible; ?workers=0 keeps it in the page); `model` here is never run, and answers only
  * what depends on the settings.
  */

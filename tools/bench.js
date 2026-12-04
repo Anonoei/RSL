@@ -6,10 +6,8 @@ import { readFileSync } from "node:fs";
 import rsl from "../packages/rsl/dist/rsl.esm.js";
 
 globalThis.rsl = rsl;
-await import("../apps/modem/web/teaching.js");
-await import("../apps/modem/web/model.js");
-const { Modem } = globalThis;
-Modem.addContent(globalThis.rsl.content.parse(readFileSync(new URL("../apps/modem/content/lessons.js", import.meta.url), "utf8"), "lessons.js"));
+const Modem = await import("../apps/modem/dist/modem.esm.js");
+Modem.addContent(rsl.content.parse(readFileSync(new URL("../apps/modem/content/lessons.js", import.meta.url), "utf8"), "lessons.js"));
 const sandbox = await import("../apps/sandbox/dist/sandbox.esm.js");
 await import("../apps/sandbox/tests/content.js");
 const { Simulator } = await import("../apps/acu/dist/acu.esm.js");

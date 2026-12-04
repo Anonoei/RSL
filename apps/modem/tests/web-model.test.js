@@ -5,10 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import rsl from "../../../packages/rsl/dist/rsl.esm.js";
 
-globalThis.rsl = rsl;
-await import("../web/teaching.js");
-await import("../web/model.js");
-const { Modem } = globalThis;
+import * as Modem from "../dist/modem.esm.js";
 const content = new URL("../content/lessons.js", import.meta.url);
 Modem.addContent?.(rsl.content.parse(readFileSync(content, "utf8"), "lessons.js"), "lessons.js");
 

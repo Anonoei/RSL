@@ -194,7 +194,7 @@ function empty(ctx: CanvasRenderingContext2D, w: number, h: number, msg: string)
     ctx.fillText(msg, w / 2, h / 2);
 }
 
-// ---------------------------------------------------------------- generic views (see apps/modem/web/model.js)
+// ---------------------------------------------------------------- generic views (see apps/modem/src/model.ts)
 /** what the legends call the run in the second color */
 let compareName = "your copy";
 export function setCompareName(name: string) { compareName = name; }

@@ -34,7 +34,7 @@ export default [
         files: ["apps/*/web/*.js", "apps/*/content/*.js"],
         languageOptions: {
             sourceType: "script",
-            globals: Object.fromEntries(["rsl", "Acu", "AcuPlots", "Modem", "ModemTeach", "Sandbox", "SandboxEditor"].map((n) => [n, "readonly"])),
+            globals: Object.fromEntries(["rsl", "Acu", "AcuPlots", "Modem", "Sandbox", "SandboxEditor"].map((n) => [n, "readonly"])),
         },
     },
 ];

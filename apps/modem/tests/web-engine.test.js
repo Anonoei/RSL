@@ -4,12 +4,8 @@
 // returns can be posted.
 import test from "node:test";
 import assert from "node:assert/strict";
-import rsl from "../../../packages/rsl/dist/rsl.esm.js";
 
-globalThis.rsl = rsl;
-await import("../web/teaching.js");
-await import("../web/model.js");
-const { Modem } = globalThis;
+import * as Modem from "../dist/modem.esm.js";
 
 const request = { see: { hide: [], show: [] }, privileged: true, stage: "carrier", passband: false, overview: true, readings: true,
     cards: ["source", "mf"], owners: ["carrier", "@link"], context: { level: "expert", lesson: {}, values: Modem.valuesFor(), locks: [], highlight: [], show: [], selected: "carrier" } };

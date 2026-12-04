@@ -3,12 +3,9 @@
 // The views that show how the link works.
 import test from "node:test";
 import assert from "node:assert/strict";
-import rsl from "../../../packages/rsl/dist/rsl.esm.js";
 
-globalThis.rsl = rsl;
-await import("../web/teaching.js");
-await import("../web/model.js");
-const { Modem, ModemTeach } = globalThis;
+import * as Modem from "../dist/modem.esm.js";
+const ModemTeach = Modem.teach;
 
 const qpsk = Float64Array.from([1, 1, -1, 1, -1, -1, 1, -1], (v) => v / Math.SQRT2);
 
