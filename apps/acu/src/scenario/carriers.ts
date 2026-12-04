@@ -42,6 +42,9 @@ export function carrierAt(c: Carrier, tS: number): { offsetHz: number; on: boole
 const pick = <T>(r: RNG, a: T[]) => a[r.int(0, a.length)]!;
 const range = (r: RNG, lo: number, hi: number) => lo + r.uniform() * (hi - lo);
 
+/** the draws from the television carriers' 0.3 up to this are vacant transponders */
+const VACANT_BELOW = 0.55;
+
 /** fill one transponder of width `bwHz`; ids are prefixed with `id` */
 export function makeCarriers(r: RNG, id: string, bwHz: number): Carrier[] {
     const kind = r.uniform();
@@ -74,5 +77,6 @@ export function makeCarriers(r: RNG, id: string, bwHz: number): Carrier[] {
     const total = weights.reduce((a, b) => a + b, 0), obo = range(r, 3, 5);
     const load = Math.min(1, out.reduce((a, c) => a + Math.max(c.symbolRate * (1 + c.rolloff), 0.3e6), 0) / usable / 0.7);
     out.forEach((c, i) => { c.powerDb = db(weights[i]! / total) - obo + db(Math.max(load, 0.2)); });
-    return out.sort((a, b) => a.offsetHz - b.offsetHz);
+    // more stand vacant than that. Their traffic is drawn and then dropped, so every other transponder keeps its own
+    return kind < VACANT_BELOW ? [] : out.sort((a, b) => a.offsetHz - b.offsetHz);
 }
