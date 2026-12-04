@@ -228,7 +228,7 @@ input:not([type=checkbox]):not([type=range]), textarea { background: var(--bg); 
 input[type=range], input[type=checkbox] { padding: 0; }
 
 
-/* ---- the layout: a sidebar and a main area of rows of tabbed groups (see layout.js) */
+/* ---- the layout: a sidebar and a main area of tabbed groups in rows and columns (see layout.js) */
 main { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: var(--aside-w, 300px) 14px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); position: relative; overflow: hidden; }
 main > aside { grid-column: 1; }
 main > .sidesplit { grid-column: 2; }
@@ -257,6 +257,13 @@ aside.zone, #content.zone, .menu, dialog, textarea { overscroll-behavior: contai
 .gbtns button:hover { color: var(--fg); background: var(--grid); }
 .gbody { padding: var(--pad) var(--gap); min-height: 0; flex: 1 1 auto; overflow: visible; }
 .row.sized .gbody, .group.max .gbody { display: flex; flex-direction: column; overflow: auto; }
+/* a column split into rows: they share a height that has been given, and a row with its own height keeps it */
+.stack { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.stack > .row { flex: 1 0 auto; }
+.stack > .row.sized { flex: 1 1 0; min-height: 60px; }
+.stack > .row.fixed { flex: 0 1 auto; }
+.stack > .row.fixed:last-child { flex-grow: 1; }
+.stack > .row.folded { flex: 0 0 auto; height: auto !important; min-height: 0; }
 .group.folded .gbody { display: none; }
 .group.folded { flex-grow: 0 !important; align-self: flex-start; }
 .group .gbody > .card, .group .gbody > .panel { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; }
@@ -267,17 +274,13 @@ aside.zone, #content.zone, .menu, dialog, textarea { overscroll-behavior: contai
 .hsplit::before { left: 25%; right: 25%; top: 5px; height: 2px; }
 .vsplit::before { top: 15%; bottom: 15%; left: 5px; width: 2px; }
 .sidesplit::before { top: 40px; bottom: 15%; left: 6px; width: 2px; }
+.hsplit > .drop::before { content: none; }
 .hsplit:hover::before, .vsplit:hover::before, .sidesplit:hover::before, .hsplit:focus-visible::before, .vsplit:focus-visible::before, .sidesplit:focus-visible::before, .active::before { opacity: 1; }
 .hsplit:focus-visible, .vsplit:focus-visible, .sidesplit:focus-visible { outline: none; }
 .sidesplit { align-self: stretch; cursor: col-resize; display: flex; justify-content: center; align-items: flex-start; }
 .sidetoggle { position: relative; z-index: 1; width: 18px; height: 28px; padding: 0; font-size: 9px; line-height: 1; border-radius: var(--radius-s); color: var(--dim); }
 .sidetoggle:hover { color: var(--fg); border-color: var(--accent); }
 main.dragging .group { outline: 1px dashed var(--line); outline-offset: -3px; }
-/* a page of fixed columns, whose cards can be dragged into another order (see sortable.js) */
-.movable { cursor: grab; }
-h2.movable::before { margin-right: 6px; }
-.sort-over { box-shadow: 0 -3px 0 var(--accent) !important; }
-.sort-over.after { box-shadow: 0 3px 0 var(--accent) !important; }
 .drop { position: absolute; z-index: 6; pointer-events: none; background: color-mix(in srgb, var(--accent) 20%, transparent); border: 2px solid var(--accent); border-radius: var(--radius-s); }
 .group.max { position: fixed; inset: var(--max-top, 56px) 8px 8px 8px; z-index: 20; flex: none !important; height: auto !important; box-shadow: 0 10px 48px #0009; overflow: hidden; }
 .menu { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; min-width: 210px; max-height: 80vh; overflow-y: auto; box-shadow: 0 6px 24px #0006; display: grid; }
@@ -318,6 +321,8 @@ h2.movable::before { margin-right: 6px; }
     aside.zone, #content.zone { overflow: visible; padding: 10px 16px 0; }
     main > .sidesplit, .hsplit, .vsplit { display: none; }
     .row { flex-direction: column; height: auto !important; }
+    .stack { flex: none !important; }
+    .stack > .row { flex: none; }
     .group { flex: none !important; margin-bottom: 12px; }
     .row.sized > .group { overflow: visible; }
 }

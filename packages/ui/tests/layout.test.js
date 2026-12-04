@@ -6,7 +6,9 @@ import * as L from "../src/layout-model.js";
 
 const W = [{ id: "task", zone: "aside" }, { id: "settings", zone: "aside" }, { id: "overview", zone: "content" }, { id: "stage", zone: "content" }, { id: "log", zone: "content" }];
 const start = () => L.normalize({}, W);
-const ids = (s, zone) => s.zones[zone].map(r => r.groups.map(g => g.tabs.join("+")).join("|"));
+const cell = (g) => (g.rows ? `[${g.rows.map(row).join(" / ")}]` : g.tabs.join("+"));
+const row = (r) => r.groups.map(cell).join("|");
+const ids = (s, zone) => s.zones[zone].map(row);
 
 test("an empty layout puts every widget in its own row in its zone, and a bad one is repaired", () => {
     assert.deepEqual(ids(start(), "aside"), ["task", "settings"]);
@@ -32,9 +34,11 @@ test("dropping on the middle of a group joins its tabs, and on an edge splits it
     assert.deepEqual(ids(s, "content"), ["overview+stage|log"]);
     assert.equal(s.zones.content[0].groups[0].w + s.zones.content[0].groups[1].w, 1, "the width is shared");
     s = L.move(s, "stage", { anchor: "log", edge: "bottom" });
-    assert.deepEqual(ids(s, "content"), ["overview|log", "stage"]);
+    assert.deepEqual(ids(s, "content"), ["overview|[log / stage]"]);
     s = L.move(s, "stage", { anchor: "overview", edge: "top" });
-    assert.deepEqual(ids(s, "content"), ["stage", "overview|log"]);
+    assert.deepEqual(ids(s, "content"), ["[stage / overview]|log"], "above one with a neighbor: its column splits");
+    s = L.move(s, "stage", { anchor: "overview", edge: "top", depth: 0 });
+    assert.deepEqual(ids(s, "content"), ["stage", "overview|log"], "a stack left with one row is merged back");
     s = L.move(s, "task", { zone: "content", edge: "start" });
     assert.deepEqual([ids(s, "aside"), ids(s, "content")[0]], [["settings"], "task"]);
 });
@@ -96,9 +100,31 @@ test("a layout survives being written into an address, and a damaged address giv
 
 test("a widget can be given a row of its own from a shared group or from beside another", () => {
     let s = L.move(start(), "stage", { anchor: "overview", edge: "center" });
-    s = L.move(s, "stage", { anchor: "stage", edge: "bottom", own: true });
+    s = L.move(s, "stage", { anchor: "stage", edge: "bottom", depth: 0 });
     assert.deepEqual(ids(s, "content"), ["overview", "stage", "log"]);
     s = L.move(start(), "stage", { anchor: "overview", edge: "right" });
-    s = L.move(s, "stage", { anchor: "stage", edge: "bottom", own: true });
+    s = L.move(s, "stage", { anchor: "stage", edge: "bottom", depth: 0 });
     assert.deepEqual(ids(s, "content"), ["overview", "stage", "log"]);
+});
+
+test("columns and rows split inside each other, are sized at their own depth, and merge when emptied", () => {
+    let s = L.move(start(), "log", { anchor: "overview", edge: "right" });
+    s = L.move(s, "stage", { anchor: "log", edge: "bottom" });
+    assert.deepEqual(ids(s, "content"), ["overview|[log / stage]"]);
+    s = L.move(s, "task", { anchor: "stage", edge: "left" });
+    s = L.move(s, "settings", { anchor: "task", edge: "bottom" });
+    assert.deepEqual(ids(s, "content"), ["overview|[log / [task / settings]|stage]"]);
+    assert.equal(find(s, "settings").path.length, 3);
+    assert.deepEqual(L.neighbors(s, "settings"), { above: "task", below: null, left: "overview" });
+    assert.deepEqual(L.decode(L.encode(s), W), s);
+    s = L.setHeight(s, "settings", 200, 1);
+    assert.equal(find(s, "task").path[1].row.h, 200);
+    assert.equal(find(s, "task").path[0].row.h, null);
+    s = L.setWeights(s, "task", [3, 1], 1);
+    assert.deepEqual(find(s, "stage").path[1].row.groups.map(g => g.w), [3, 1]);
+    // a row as wide as an inner one goes into that stack
+    const t = L.move(s, "stage", { anchor: "log", edge: "bottom", depth: 1 });
+    assert.deepEqual(ids(t, "content"), ["overview|[log / stage / task / settings]"]);
+    for (const id of ["task", "settings", "log"]) s = L.hide(s, id);
+    assert.deepEqual(ids(s, "content"), ["overview|stage"]);
 });

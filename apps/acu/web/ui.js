@@ -18,7 +18,7 @@
     const shows = (item, level = levels.level) => Acu.shows(marked(), level, item);
     const pages = () => Acu.STEPS.filter((id) => id === askedTab || Acu.pagesFor(marked(), levels.level).includes(id));
     let sim, falls = { key: "", rows: [], times: [] }, margins = { key: "", points: [] }, beaconLevels = [], tick = 0, logShown = "", picks = [], signalKeys = null;
-    let page, peak = "beacon", values, locks = new Set(), highlight = new Set(), tracker = null, lesson, scenario, ready = false;
+    let page, lay, values, locks = new Set(), highlight = new Set(), tracker = null, lesson, scenario, ready = false;
 
     const num = (id) => Number($(id).value);
     const options = (el, list) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); };
@@ -32,7 +32,25 @@
     };
     /** page names that an older address may still ask for */
     const OLD_PAGES = { select: "antenna", point: "antenna" };
-    const PEAKING = { beacon: "Beacon", beam: "Beam close-up" };
+    /** the layout's widgets: [id, title, element, zone]. A panel of the lesson's has its id */
+    const WIDGETS = [
+        ["satellites", "Satellites", "#sats-card", "aside"], ["operations", "Operations", "#ops-card", "aside"],
+        ["task", "Task", "#task", "aside"], ["log", "Messages", "#log-card", "aside"],
+        ["sky", "Sky", '[data-panel="sky"]'], ["analyzer", "Spectrum analyzer", '[data-panel="analyzer"]'],
+        ["controller", "Antenna position", '[data-panel="controller"]'], ["beacon", "Beacon receiver", '[data-panel="beacon"]'],
+        ["beam", "Beam close-up", '[data-panel="beam"]'], ["receiver", "Receiver", "#receiver-card"],
+        ["uplink", "Uplink", '[data-panel="uplink"]'], ["noc", "Network operations (NOC)", "#noc-card"],
+        ["station", "Station", "#station-card"], ["summary", "Antenna", "#summary-card"], ["footprint", "Footprint", '[data-panel="footprint"]'],
+    ];
+    const EVERY_PAGE = ["operations", "task", "log"];
+    /** the widgets of each page; expert has them all */
+    const ON_PAGE = {
+        setup: ["satellites", ...EVERY_PAGE, "station", "summary", "footprint"],
+        antenna: ["satellites", ...EVERY_PAGE, "sky", "controller", "analyzer", "beacon", "beam"],
+        receive: [...EVERY_PAGE, "analyzer", "receiver"],
+        transmit: [...EVERY_PAGE, "uplink", "noc", "analyzer"],
+        expert: WIDGETS.map(([id]) => id),
+    };
     const ROUTINE_HELP = {
         acquire: "Search around the target for the beacon, then peak on it",
         stepTrack: "Peak azimuth and elevation by small moves, and mark the peak",
@@ -511,69 +529,54 @@
         saveAddress();
     }
 
-    /** where expert puts each card: two columns beside the rail, the uplink's table getting the wide one */
-    const DENSE = { "dense-main": ['[data-panel="sky"]', "#slot-antenna", '[data-panel="uplink"]', "#noc-card", "#station-card", "#summary-card", '[data-panel="footprint"]'],
-        "dense-side": ['[data-panel="controller"]', "#peaking", "#receiver-card"] };
-    const homes = [];
-    function dense(on) {
-        if (on === !!homes.length) return;
-        if (!on) { for (const { card, home } of homes.splice(0)) home.replaceWith(card); return; }
-        for (const [id, list] of Object.entries(DENSE)) for (const selector of list) {
-            const card = document.querySelector(selector), home = document.createComment("");
-            card.before(home);
-            homes.push({ card, home });
-            $(id).appendChild(card);
-        }
+    /** a page's first arrangement. Rows that hold plots are given heights that put them on a desktop window together */
+    function defaults(name) {
+        const group = (tabs, w) => ({ w, tabs: [].concat(tabs), active: [].concat(tabs)[0] });
+        const row = (h, ...groups) => ({ h, groups }), one = (id, h = null) => row(h, group(id, 1));
+        // the controller's height, which closes up on a short window (see the page's styles), and what that leaves
+        const room = Math.max(640, window.innerHeight - 190), top = window.innerHeight > 950 ? 450 : 400, rest = Math.max(300, room - top);
+        const pointing = row(top, group("sky", 2), group("controller", 1));
+        const content = {
+            setup: [row(null, group("station", 1), group("footprint", 2)), one("summary")],
+            antenna: [pointing, row(rest, group("analyzer", 2), group(["beacon", "beam"], 1))],
+            receive: [row(room, group("analyzer", 3), group("receiver", 2))],
+            transmit: [row(null, group("uplink", 2), group("noc", 1)), one("analyzer", 380)],
+            expert: [pointing, row(rest, group("analyzer", 2), group(["beacon", "beam"], 1)), row(null, group("uplink", 2), group("noc", 1)),
+                one("receiver"), row(null, group("station", 1), group("summary", 1), group("footprint", 1))],
+        };
+        return { sidebar: { width: 340 }, zones: { aside: ["satellites", ...EVERY_PAGE].map((id) => one(id)), content: content[name] } };
     }
 
-    let order = null;
+    /** the widgets of the page in force, as far as the level and the lesson offer them. Each set of them is arranged,
+        and remembered, on its own */
     function placePages() {
+        const name = expert() ? "expert" : page;
         document.querySelector("main").dataset.page = expert() ? "all" : page;
-        dense(expert());
-        for (const el of document.querySelectorAll(".page")) el.hidden = expert() || el.dataset.page !== page;
-        // one analyzer, with its settings, serves every page that has a place for it
-        $(`slot-${expert() ? "antenna" : page}`)?.appendChild(document.querySelector('[data-panel="analyzer"]'));
-        order?.apply(expert() ? "expert" : "");
-        // the position and STOP follow wherever the controller may be out of sight
-        $("mini").hidden = !expert() && page === "antenna";
+        const offered = (id) => (id === "log" ? shows("messages") : !Acu.PANELS.includes(id) || shows(id));
+        const widgets = ON_PAGE[name].filter(offered);
+        lay.setProfile({ name: `${name}:${widgets.join()}`, widgets, defaults: defaults(name) });
+        showMini();
     }
+    /** the position and STOP follow wherever the controller may be out of sight */
+    const showMini = () => { $("mini").hidden = !expert() && visible("stop"); };
 
     /** puts on the page what the level and the lesson call for */
     function arrange() {
         for (const e of document.querySelectorAll("[data-item]")) e.classList.toggle("below", !shows(e.dataset.item));
-        for (const e of document.querySelectorAll(".panel[data-panel]")) e.classList.toggle("below", !shows(e.dataset.panel));
         $("more-parts")?.remove();
         const next = rsl.block.LEVELS[rsl.block.LEVELS.indexOf(levels.level) + 1];
         const hidden = levels.level === "basic" ? [...Acu.PANELS, ...Acu.EXTRAS].filter((x) => !shows(x) && shows(x, next)).length : 0;
         const more = levels.more(hidden, "part");
-        if (more) { more.id = "more-parts"; $("rail").appendChild(more); }
+        if (more) { more.id = "more-parts"; $("mini").before(more); }
         if (page && !pages().includes(page)) page = lesson.tab ?? "antenna";
         if (page) placePages();
-        stepBar(); peakBar();
+        stepBar();
     }
     function relevel() {
         arrange(); applyMarks(); applyLocks(); showKey(); stationControls();
         $("overridebox").hidden = !privileged();
         if (!privileged() && sim.uplink.override) { sim.uplink.override = $("override").checked = false; sim.touch(); }
         redrawAll(); saveAddress();
-    }
-
-    /** which of the two peaking aids is in its place */
-    function showPeaking(id) {
-        peak = id;
-        peakBar();
-        if (sim) draw();
-    }
-    function peakBar() {
-        const refocus = rsl.ui.keepFocus($("peakbar"));
-        const offered = Object.keys(PEAKING).filter((id) => shows(id));
-        if (!offered.includes(peak)) peak = offered[0];
-        $("peakbar").replaceChildren(...offered.map((id) => rsl.ui.stageButton({ id: `peak-${id}`, label: PEAKING[id], pressed: id === peak,
-            highlighted: highlight.has(id), locked: locks.has(id), onclick: () => showPeaking(id) })));
-        // expert has room for both
-        $("peakbar").hidden = expert() || offered.length < 2;
-        for (const id in PEAKING) document.querySelector(`.panel[data-panel="${id}"]`).hidden = !expert() && id !== peak;
-        refocus();
     }
 
     /** the station's settings, as the same controls the modem page uses */
@@ -681,9 +684,10 @@
         rsl.ui.showTask(lesson, INSTRUCTOR);
         rsl.ui.showSolved(lesson.goal ? "unsolved" : null);
         levels.lesson(lesson, { keep: keepLevel });
-        peak = highlight.has("beam") && !highlight.has("beacon") ? "beam" : "beacon";
         showPage(tab ?? lesson.tab ?? "antenna");
         arrange(); showKey(); stationControls(); build();
+        // a lesson about the close-up opens with it in front of the beacon receiver
+        if (highlight.has("beam") && !highlight.has("beacon")) lay.use(rsl.ui.layoutModel.activate(lay.get(), "beam"));
         scenario.sat = sim.acu.selected;
         applyMarks(); applyLocks(); saveAddress();
         loadedFrom = source();
@@ -695,12 +699,15 @@
         const asked = OLD_PAGES[q.get("tab")] ?? q.get("tab");
         const tab = Acu.STEPS.includes(asked) ? asked : undefined;
         $("task-slot").replaceWith(rsl.ui.taskCard());
-        // the cards can be dragged by their headings into another order, or into another column that is on screen
-        order = rsl.ui.sortable({
-            key: "rsl-acu-order", columns: [...document.querySelectorAll("main .col")],
-            items: ":scope > .card, :scope > .slot, :scope > #peaking", handle: "h2, #peakbar", change: () => redrawAll(),
+        const main = document.querySelector("main");
+        lay = rsl.ui.layout({
+            page: "acu", main, aside: main.querySelector("aside"), content: $("content"), defaults: defaults("antenna"),
+            widgets: WIDGETS.map(([id, title, selector, zone = "content"]) => ({ id, title, el: document.querySelector(selector), zone })),
+            redraw: () => { if (sim) redrawAll(); },
         });
-        $("layout-button").onclick = () => rsl.ui.openMenu($("layout-button"), [{ label: "Reset layout", run: () => { order.reset(); placePages(); redrawAll(); } }]);
+        lay.mountMenu($("layout-button"));
+        // folding, hiding or switching a panel changes whether STOP is in sight
+        document.addEventListener("rsl-layout", () => showMini());
         listLessons();
         const adder = rsl.ui.contentButton(Acu.addContent, contentLoaded);
         document.querySelector("header.appbar .tools").append(adder);
@@ -779,7 +786,7 @@
         }
         const dialog = rsl.ui.keysDialog([
             ["← → ↑ ↓", "Jog azimuth and elevation (hold to keep moving)"], ["[ ]", "Jog polarization"], ["Space", "Stop, wherever the focus is"],
-            ["0 1 2 3", "Setup, Antenna, Receive, Transmit"],
+            ["0 1 2 3", "Setup, Antenna, Receive, Transmit"], ["B", "Show or hide the sidebar"],
             ["Tab", "Move between settings; arrows adjust a slider"], ["Enter", "Press the focused button (hold it on a jog button)"], ["Esc", "Leave a setting"], ["?", "This list"],
         ], $("keys-button"));
         // Space is the stop key even on a control, which therefore does not also take it (a checkbox still toggles)
@@ -791,7 +798,7 @@
         window.addEventListener("keydown", space, true); window.addEventListener("keyup", space, true);
         rsl.ui.keys({ ...Object.fromEntries(Object.entries(JOG).map(([k, v]) => [k, jog(v)])),
             ...Object.fromEntries(Acu.STEPS.map((id, i) => [String(i), () => { if (!expert() && pages().includes(id)) showPage(id); }])),
-            "?": () => { if (levels.reached("advanced")) dialog.showModal(); } }, { dialog, repeat: () => false });
+            b: () => lay.toggleSidebar(), "?": () => { if (levels.reached("advanced")) dialog.showModal(); } }, { dialog, repeat: () => false });
         // wherever the focus has gone since the key went down (a release does nothing during a routine)
         window.addEventListener("keyup", (e) => { const k = JOG[e.key]; if (k) sim.acu.release(k[0]); });
         window.addEventListener("blur", () => { for (const a of Acu.AXES) sim.acu.release(a); });

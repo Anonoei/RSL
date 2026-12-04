@@ -167,7 +167,8 @@ Press `?` on the page for this list.
 A key whose control is not shown at the current level does nothing.
 
 ## Arranging the page
-Drag a panel by its title bar onto another panel to share it as tabs, or onto an edge to put it beside, above or below. Drag the
+Drag a panel by its title bar onto another panel to share it as tabs, or onto an edge to split that panel's place into columns or rows, as in a code editor; drop it
+on the gap under a row to give it a row of that width. Drag the
 dividers to resize. Each panel's `⋯` menu does the same from the keyboard (dragging does not work on touch screens).
 **Layout** in the header hides and shows panels and resets the arrangement. The browser remembers one
 arrangement for each level.

@@ -8,7 +8,7 @@
 <title>RSL ACU</title>
 <link rel="stylesheet" href="../../../packages/ui/dist/ui.css">
 <style>
-    /* this page: a fixed console. Colors, controls and cards come from ui.css; the grid is the page's own */
+    /* this page: the console. Colors, controls, cards and the layout come from ui.css */
     .panel, #task, #log-card { padding: 8px 12px; }
     .panel > h2 { margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
     .panel > h2 .tick { text-transform: none; letter-spacing: 0; }
@@ -26,43 +26,30 @@
     #tpinfo { color: var(--dim); }
     #mini { margin-left: auto; font-variant-numeric: tabular-nums; }
 
-    main { grid-template-columns: 300px minmax(0, 1fr); gap: 10px; padding: 10px 16px; }
-    .col, .page { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
-    /* a column that a short window cannot hold scrolls by itself */
-    .col { overflow-y: auto; overscroll-behavior: contain; }
-    .col > .card { flex: none; }
-    main > #rail { grid-column: 1; }
-    main > .page { grid-column: 2; display: grid; grid-template-rows: minmax(0, 1fr); gap: 10px; }
-    .page[data-page="antenna"] { grid-template-columns: minmax(0, 1fr) 320px; }
-    .page[data-page="receive"] { grid-template-columns: minmax(0, 1fr) 380px; }
-    .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 320px; }
-    .page[data-page="setup"] { grid-template-columns: 360px minmax(0, 1fr); }
-    .slot { display: flex; flex-direction: column; min-height: 320px; }
-
-    /* a card that takes the height there is, and a plot that takes what its card has left */
-    .col > .card.grow, .slot > .card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 240px; }
-    .plot { position: relative; flex: 1 1 0; min-height: 100px; }
+    /* the layout names each panel in its title bar, so a card's heading is left for what stands beside the name */
+    .panel > h2 > .t, #log-card > h2, .panel:not(.key) > h2:not(:has(> :not(.t))) { display: none; }
+    /* a card takes the height of its panel, and its plot or list what the card has left. In a panel that has been given a
+       height they shrink to a size that can still be read, and below it the panel scrolls */
+    .group .gbody { display: flex; flex-direction: column; }
+    .gbody > :is(.panel, #log-card):not([hidden]) { display: flex; flex-direction: column; flex: 1 0 auto; }
+    .plot { position: relative; flex: 1 1 var(--ph, 220px); min-height: 100px; }
     .plot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    [data-panel="sky"] .plot { --ph: 220px; }
+    [data-panel="analyzer"] .plot { --ph: 280px; }
+    [data-panel="beacon"] .plot, [data-panel="beam"] .plot { --ph: 160px; min-height: 80px; }
+    #receiver-card .plot { --ph: 300px; min-height: 180px; }
+    [data-panel="footprint"] .plot { --ph: 440px; }
     canvas { display: block; }
     #belt { cursor: pointer; }
 
-    /* the sky is a strip above the spectrum, which gets the rest of the column */
-    .col > .card.grow[data-panel="sky"] { flex: 0 0 clamp(210px, 32%, 340px); min-height: 0; }
-    #slot-antenna { flex: 1 0 auto; }
-    /* the rail: satellites (on the setup and antenna pages), the task and the messages */
-    .col > #sats-card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 170px; }
-    main:is([data-page="receive"], [data-page="transmit"]) #sats-card { display: none; }
-    #sats { flex: 1; min-height: 0; overflow: auto; }
+    #sats { max-height: 340px; overflow: auto; }
     #sats th { position: sticky; top: 0; background: var(--panel); }
     #sats tr[data-id] { cursor: pointer; }
     #sats tr[data-id]:hover { background: var(--grid); }
     #sats tr.selected, #sats tr.selected:hover { background: var(--accent); color: var(--panel); }
     #sats tr.selected .warn { color: inherit; }
-    .col > #task { max-height: 40%; overflow-y: auto; flex: 0 1 auto; min-height: 90px; font-size: 13px; }
-    #log { height: 90px; overflow: auto; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
-    main:is([data-page="receive"], [data-page="transmit"]) .col > #log-card { flex: 1 1 0; display: flex; flex-direction: column; min-height: 130px; }
-    main:is([data-page="receive"], [data-page="transmit"]) #log { flex: 1; height: auto; min-height: 0; }
-    #task::before { content: "Task"; display: block; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+    #task { font-size: 13px; }
+    #log { height: 120px; overflow: auto; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
     td:first-child, th:first-child { text-align: left; }
     td, th { padding: 2px 4px; }
 
@@ -85,16 +72,8 @@
     #routines button { font-size: var(--fs-s); padding: 3px 4px; }
     #goto-box { margin-top: 6px; font-size: var(--fs-s); }
     #goto-box input { width: 72px; }
-    /* the beacon receiver and the beam close-up share a place */
-    .col > #peaking { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; min-height: 210px; }
-    #peaking > .side button { flex: 1; }
-    #peaking > .card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    #peaking .plot { min-height: 80px; }
     #pattern { display: block; width: 100%; height: 110px; flex: none; }
     #truth { margin-top: 4px; }
-    /* the instructor's close-up holds more than the column has left: it takes what it needs, and the column scrolls */
-    .col > #peaking:has(#pattern:not([hidden])) { flex: none; }
-    #peaking:has(#pattern:not([hidden])) .plot { flex: none; height: 180px; }
     #alarms .acked { opacity: 0.6; }
     #alarms button, #remedies button { font-size: var(--fs-xs); padding: 0 5px; }
     #testout, #alarms { font-size: var(--fs-s); }
@@ -108,18 +87,14 @@
     .scroll { overflow-x: auto; }
     .kv .kvh { color: var(--fg); font-weight: 600; margin-top: 8px; }
     .kv .kvh:first-child { margin-top: 0; }
-    .col > #receiver-card .plot { flex: none; height: 300px; }
     #clock { color: var(--dim); font-variant-numeric: tabular-nums; }
     #station .ctl select { width: 100%; }
 
     /* room for one line: the position stays on the antenna page, the mode and STOP stay everywhere */
     @media (max-width: 1500px) { #tpinfo, #minipos { display: none; } }
     /* a short window: everything on the antenna page closes up, so that the beacon stays in sight */
-    @media (max-height: 850px) and (min-width: 901px) {
+    @media (max-height: 950px) and (min-width: 901px) {
         .bar2 { padding-block: 3px 4px; }
-        main { padding-block: 8px; gap: 8px; }
-        .col, main > .page { gap: 8px; }
-        .panel, #task, #log-card { padding: 6px 10px; }
         .panel > h2 { margin-bottom: 3px; }
         #lastmsg { height: 1.4em; -webkit-line-clamp: 1; margin: 0; }
         #position td { font-size: 13px; line-height: 1.3; }
@@ -129,66 +104,40 @@
         #routines { margin-top: 5px; gap: 3px; }
         #routines button { padding-block: 1px; }
         #goto-box { margin-top: 3px; }
-        .col > #peaking { min-height: 185px; }
-        #peaking .plot { min-height: 70px; }
-        #peaking .bar { margin-top: 3px; }
-        .col > #receiver-card .plot { height: 220px; }
+        .bar { margin-top: 3px; }
     }
     @media (max-width: 1200px) {
-        main { grid-template-columns: 230px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
         #sats table { font-size: var(--fs-xs); }
         #sats th:nth-child(2), #sats td:nth-child(2) { display: none; }
         #position td { font-size: var(--fs-s); padding-inline: 2px; }
         #position td.delta { font-size: var(--fs-xs); }
-        main > .page { gap: 8px; }
-        .page[data-page="antenna"] { grid-template-columns: minmax(0, 1fr) 290px; }
-        .page[data-page="receive"], .page[data-page="transmit"] { grid-template-columns: minmax(0, 1fr) 280px; }
-        .page[data-page="setup"] { grid-template-columns: 300px minmax(0, 1fr); }
+    }
+    @media (min-width: 901px) {
+        :is(.row.sized, .group.max) .gbody > :is(.panel, #log-card):not([hidden]) { flex: 1 1 0; }
+        :is(.row.sized, .group.max) .plot { flex-basis: 0; }
+        :is(.row.sized, .group.max) #sats { flex: 1 1 0; max-height: none; min-height: 100px; }
+        :is(.row.sized, .group.max) #log { flex: 1 1 0; height: auto; min-height: 60px; }
     }
     /* a level leaves these out */
     .below { display: none !important; }
-    .dense:empty { display: none; }
-    #more-parts { flex: none; align-self: flex-start; }
-    /* expert, on a wide screen: every page's cards at once, and the window scrolls. The messages and the other shared
-       cards stay on the left, pointing is at the top, and the other pages follow below it */
-    @media (min-width: 901px) {
-        html:has(body[data-level="expert"]) { height: auto; }
-        body[data-level="expert"] { display: block; height: auto; min-height: 100dvh; overflow: auto; }
-        body[data-level="expert"] main { display: grid; grid-template-columns: 270px minmax(0, 1fr) 360px; align-items: start; gap: var(--gap); overflow: visible; padding: var(--gap) 16px; }
-        body[data-level="expert"] main .col { overflow: visible; gap: var(--gap); }
-        body[data-level="expert"] main > #rail { grid-column: 1; }
-        body[data-level="expert"] main > #dense-main { grid-column: 2; }
-        body[data-level="expert"] main > #dense-side { grid-column: 3; }
-        body[data-level="expert"] main .col > .card, body[data-level="expert"] main :is(#task, #peaking, .slot, .slot > .card) { flex: none; max-height: none; }
-        body[data-level="expert"] main { grid-template-columns: 300px minmax(0, 1fr) 360px; }
-        body[data-level="expert"] main > .col > #sats-card { flex: none; }
-        body[data-level="expert"] main #sats { max-height: 260px; }
-        body[data-level="expert"] main #log { flex: none; height: 200px; }
-        body[data-level="expert"] main .plot { flex: none; height: 230px; }
-        body[data-level="expert"] main [data-panel="sky"] .plot { height: 200px; }
-        body[data-level="expert"] main #peaking .plot { height: 150px; }
-    }
+    #more-parts { flex: none; }
     @media (max-width: 900px) {
-        /* one column, and the page scrolls as a whole */
+        /* one column, and the page scrolls as a whole: the satellites, then pointing, then the rest */
         main { display: flex; flex-direction: column; overflow: visible; padding-inline: 16px; gap: 10px; }
-        .col, main > .page { display: contents; }
-        .col > .card, .col > .card.grow, .col > .card.grow[data-panel="sky"], .col > #sats-card, .col > #task, .col > #peaking, .col > #log-card { flex: none; max-height: none; }
-        .slot, .slot > .card { flex: none; }
+        main > aside.zone, main > #content.zone { display: contents; }
+        main .hsplit { display: none; }
+        main .row { order: 5; }
+        main .row:has(#sats-card) { order: 1; }
+        main .row:has([data-panel="controller"]) { order: 2; }
+        main .row:has([data-panel="sky"], [data-panel="uplink"], #station-card) { order: 3; }
+        main .row:has([data-panel="analyzer"]) { order: 4; }
+        main .row:has(#task) { order: 6; }
+        main .row:has(#log-card) { order: 7; }
         #sats { max-height: 220px; }
         #sats table, #position td { font-size: 13px; }
         #sats th:nth-child(2), #sats td:nth-child(2) { display: table-cell; }
-        .plot, .col > #receiver-card .plot { flex: none; height: 280px; }
-        #peaking .plot { flex: none; height: 180px; }
-        [data-panel="sky"] .plot { height: 220px; }
-        #sats-card { order: 1; }
-        [data-panel="controller"] { order: 2; }
-        [data-panel="sky"], [data-panel="uplink"], #station-card { order: 3; }
-        .slot { order: 4; }
-        #peaking, #receiver-card, #noc-card, #summary-card, [data-panel="footprint"] { order: 5; }
-        main[data-page="setup"] #sats-card { order: 4; }
-        #task { order: 6; }
-        main > #rail > #log-card { order: 7; }
-        main:is([data-page="receive"], [data-page="transmit"]) #log { flex: none; height: 110px; }
+        .plot { flex: none; height: var(--ph, 280px); }
+        #log { height: 110px; }
     }
 </style>
 </head>
@@ -207,7 +156,7 @@
     <div id="mini"><span id="minipos"></span> <span id="minimode"></span> <button id="stop2" title="Space">STOP</button></div>
 </nav>
 <main>
-<div class="col" id="rail">
+<aside>
     <section class="card panel" id="sats-card" data-panel="satellites">
         <h2><span class="t">Satellites</span></h2>
         <div id="sats"></div>
@@ -224,16 +173,13 @@
     </section>
     <div id="task-slot"></div>
     <section class="card" id="log-card" data-item="messages"><h2>Messages</h2><div id="log"></div></section>
-</div>
-
-<div class="page" data-page="antenna">
-    <div class="col">
-        <section class="card panel grow" data-panel="sky">
+</aside>
+<div id="content">
+    <section class="card panel" data-panel="sky">
             <h2><span class="t">Sky</span></h2>
             <div class="plot" title="Click a satellite to select it. Hollow: no payload in this band."><canvas id="belt"></canvas></div>
         </section>
-        <div class="slot" id="slot-antenna">
-            <section class="card panel" data-panel="analyzer">
+    <section class="card panel" data-panel="analyzer">
                 <h2><span class="t">Spectrum analyzer</span></h2>
                 <div class="plot"><canvas id="spectrum"></canvas></div>
                 <div class="bar" id="analyzer-bar">
@@ -249,10 +195,7 @@
                     <button id="full" data-item="analyzer-more">Full band</button><button id="tobeacon" data-item="analyzer-more">Beacon</button><button id="auto">Auto level</button>
                 </div>
             </section>
-        </div>
-    </div>
-    <div class="col">
-        <section class="card panel" data-panel="controller">
+    <section class="card panel" data-panel="controller">
             <h2><span class="t">Antenna position</span> <span id="mode"></span></h2>
             <div id="lastmsg" aria-live="polite"></div>
             <table id="position">
@@ -278,39 +221,25 @@
                 </form>
             </details>
         </section>
-        <div id="peaking">
-            <div class="side" id="peakbar" role="group" aria-label="Peaking aid"></div>
-            <section class="card panel" data-panel="beacon">
+    <section class="card panel" data-panel="beacon">
                 <h2><span class="t">Beacon receiver</span></h2>
                 <div class="plot"><canvas id="strip"></canvas></div>
                 <div class="bar"><button id="mark" title="Store the present beacon level as the peak (arms the TX interlock)">Mark peak</button></div>
             </section>
-            <section class="card panel" data-panel="beam">
+    <section class="card panel" data-panel="beam">
                 <h2><span class="t">Beam close-up</span> <select id="zoom" aria-label="Zoom"><option value="1">±1°</option><option value="3">±3°</option><option value="5" selected>±5°</option><option value="10">±10°</option><option value="45">±45°</option></select></h2>
                 <div class="plot"><canvas id="sky"></canvas></div>
                 <canvas id="pattern" hidden></canvas>
                 <div class="kv" id="truth"></div>
             </section>
-        </div>
-    </div>
-</div>
-
-<div class="page" data-page="receive" hidden>
-    <div class="col"><div class="slot" id="slot-receive" style="flex: 1"></div></div>
-    <div class="col">
-        <section class="card panel" id="receiver-card" data-panel="receiver">
+    <section class="card panel" id="receiver-card" data-panel="receiver">
             <h2><span class="t">Receiver</span></h2>
             <div class="bar"><label>Signal <select id="signal"></select></label>
                 <label data-item="analyzer-more">Show <select id="rxview"><option value="constellation">Constellation</option><option value="margin">Margin over time</option></select></label></div>
             <div class="plot"><canvas id="constellation"></canvas></div>
             <div class="kv" id="readouts"></div>
         </section>
-    </div>
-</div>
-
-<div class="page" data-page="transmit" hidden>
-    <div class="col">
-        <section class="card panel" data-panel="uplink">
+    <section class="card panel" data-panel="uplink">
             <h2><span class="t">Uplink</span></h2>
             <div class="bar">
                 <button id="tx">Transmit</button>
@@ -319,27 +248,14 @@
             </div>
             <div class="scroll"><table id="carriers"></table></div>
         </section>
-        <div class="slot" id="slot-transmit" style="flex: 1"></div>
-    </div>
-    <div class="col">
-        <section class="card panel" id="noc-card">
-            <h2>Network operations (NOC)</h2>
+    <section class="card panel" id="noc-card">
+            <h2><span class="t">Network operations (NOC)</span></h2>
             <div class="kv" id="noc"></div>
         </section>
-    </div>
+    <section class="card panel" id="station-card"><h2><span class="t">Station</span></h2><div id="station"></div></section>
+    <section class="card panel" id="summary-card"><h2><span class="t">Antenna</span></h2><div class="kv" id="summary"></div></section>
+    <section class="card panel" data-panel="footprint"><h2><span class="t">Footprint</span></h2><div class="plot"><canvas id="map"></canvas></div></section>
 </div>
-
-<div class="page" data-page="setup" hidden>
-    <div class="col">
-        <section class="card panel" id="station-card"><h2>Station</h2><div id="station"></div></section>
-        <section class="card panel" id="summary-card"><h2>Antenna</h2><div class="kv" id="summary"></div></section>
-    </div>
-    <div class="col">
-        <section class="card panel grow" data-panel="footprint"><h2><span class="t">Footprint</span></h2><div class="plot"><canvas id="map"></canvas></div></section>
-    </div>
-</div>
-<div class="col dense" id="dense-main"></div>
-<div class="col dense" id="dense-side"></div>
 </main>
 <script src="../../../packages/rsl/dist/rsl.iife.js"></script>
 <script src="../dist/acu.iife.js"></script>

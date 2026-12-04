@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
-/* The layout manager: puts a page's widgets into a sidebar and a main area, as tabbed groups in rows, with draggable
- * dividers, a collapsible sidebar, maximize, hide and presets. The data and its operations are in layout-model.js. */
+/* The layout manager: puts a page's widgets into a sidebar and a main area, as tabbed groups in rows and columns that
+ * split to any depth, with draggable dividers, a collapsible sidebar, maximize, hide and presets. The data and its operations are in layout-model.js. */
 import * as M from "./layout-model.js";
 import { openMenu } from "./menu.js";
 
@@ -93,7 +93,7 @@ export function layout(o) {
         const placed = new Set();
         for (const zone of M.ZONES) {
             const nodes = [];
-            state.zones[zone].forEach((row) => { nodes.push(rowEl(row, zone, placed), hsplit(row)); });
+            state.zones[zone].forEach((row) => { nodes.push(rowEl(row, zone, placed, 0), hsplit(row, 0)); });
             zones[zone].replaceChildren(...nodes);
             zones[zone].classList.toggle("empty", !nodes.length);
         }
@@ -102,20 +102,35 @@ export function layout(o) {
         redraw();
     }
 
-    function rowEl(row, zone, placed) {
-        const r = el("div", "row"), anchor = row.groups[0].tabs[0], total = row.groups.reduce((a, g) => a + g.w, 0);
-        if (row.h) { r.style.height = `${row.h}px`; r.classList.add("sized"); }
+    /** depth: how many stacks are around it; sized: it is in a stack that has been given a height */
+    function rowEl(row, zone, placed, depth, sized = false) {
+        const r = el("div", "row"), total = row.groups.reduce((a, g) => a + g.w, 0);
+        if (row.h) r.style.height = `${row.h}px`;
+        r.classList.toggle("sized", !!row.h || sized);
+        r.classList.toggle("fixed", !!row.h);
+        r.classList.toggle("folded", row.groups.every(g => g.c));
         row.groups.forEach((g, i) => {
-            if (i) r.appendChild(vsplit(row, i));
-            r.appendChild(groupEl(g, total, placed));
+            if (i) r.appendChild(vsplit(row, i, depth));
+            const cell = g.rows ? stackEl(g, zone, placed, depth + 1, !!row.h || sized) : groupEl(g, placed);
+            cell.style.flex = `${g.w / total} 1 0`;   // shares that add up to 1, or the row would not be filled
+            r.appendChild(cell);
         });
-        r.dataset.anchor = anchor;
         return r;
     }
 
-    function groupEl(g, total, placed) {
+    /** a column of rows, in the place of a group */
+    function stackEl(stack, zone, placed, depth, sized) {
+        const s = el("div", "stack");
+        stack.rows.forEach((row, i) => {
+            if (i) s.appendChild(hsplit(stack.rows[i - 1], depth, row));
+            s.appendChild(rowEl(row, zone, placed, depth, sized));
+        });
+        return s;
+    }
+
+    function groupEl(g, placed) {
         const sec = el("section", "group card"), head = el("div", "ghead"), tabs = el("div", "tabs"), body = el("div", "gbody");
-        sec.dataset.anchor = g.tabs[0]; sec.style.flex = `${g.w / total} 1 0`;   // shares that add up to 1, or the row would not be filled
+        sec.dataset.anchor = g.tabs[0];
         sec.classList.toggle("folded", !!g.c); sec.classList.toggle("max", !!state.max && g.tabs.includes(state.max));
         tabs.setAttribute("role", "tablist"); tabs.classList.toggle("one", g.tabs.length === 1);
         for (const id of g.tabs) {
@@ -145,7 +160,7 @@ export function layout(o) {
         head.draggable = true;
         dragSource(head, active);
         sec.append(head, body);
-        dropTarget(sec, head);
+        dropTarget(sec, (e) => aim(sec, head, e));
         return sec;
     }
 
@@ -159,8 +174,9 @@ export function layout(o) {
             { label: "Move up", disabled: !n.above, run: () => apply(s => M.move(s, id, { anchor: n.above, edge: "top" })) },
             { label: "Move down", disabled: !n.below, run: () => apply(s => M.move(s, id, { anchor: n.below, edge: "bottom" })) },
             { label: "Put beside the one before it", disabled: !(n.above), run: () => apply(s => M.move(s, id, { anchor: n.above, edge: "right" })) },
+            { label: "Put below the one to its left", disabled: !n.left, run: () => apply(s => M.move(s, id, { anchor: n.left, edge: "bottom" })) },
             { label: "Share a panel with the one before it", disabled: !(n.left || n.above), run: () => apply(s => M.move(s, id, { anchor: n.left ?? n.above, edge: "center" })) },
-            { label: "Give it a row of its own", disabled: at.group.tabs.length < 2 && at.row.groups.length < 2, run: () => apply(s => M.move(s, id, { anchor: id, edge: "bottom", own: true })) },
+            { label: "Give it a row of its own", disabled: at.group.tabs.length < 2 && at.path.length < 2 && at.row.groups.length < 2, run: () => apply(s => M.move(s, id, { anchor: id, edge: "bottom", depth: 0 })) },
             { label: side ? "Move to the main area" : "Move to the sidebar", run: () => apply(s => M.move(s, id, { zone: side ? "content" : "aside", edge: "end" })) },
         ]);
     }
@@ -187,46 +203,48 @@ export function layout(o) {
         tab.ondragend = () => { dragging = null; clearDrop(); o.main.classList.remove("dragging"); };
     }
     function clearDrop() { drop?.remove(); drop = null; }
-    /** the part of a group under the pointer: the tab strip and the middle join the tabs, the edges split it */
+    /** the part of a group under the pointer: the title bar and the middle join the tabs, the nearest edge splits it */
     function aim(group, head, e) {
         const r = group.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, anchor = group.dataset.anchor;
         if (head.contains(e.target) || e.clientY < head.getBoundingClientRect().bottom) {
             const tab = e.target.closest?.(".tab");
             return { anchor, edge: "center", before: tab && tab.dataset.id !== dragging ? tab.dataset.id : undefined, box: [0, 0, 1, 1] };
         }
-        if (x < 0.22) return { anchor, edge: "left", box: [0, 0, 0.5, 1] };
-        if (x > 0.78) return { anchor, edge: "right", box: [0.5, 0, 0.5, 1] };
-        if (y < 0.22) return { anchor, edge: "top", box: [0, 0, 1, 0.5] };
-        if (y > 0.78) return { anchor, edge: "bottom", box: [0, 0.5, 1, 0.5] };
-        return { anchor, edge: "center", box: [0, 0, 1, 1] };
+        const [near, edge] = [[x, "left"], [1 - x, "right"], [y, "top"], [1 - y, "bottom"]].sort((a, b) => a[0] - b[0])[0];
+        if (near > 0.3) return { anchor, edge: "center", box: [0, 0, 1, 1] };
+        return { anchor, edge, box: { left: [0, 0, 0.5, 1], right: [0.5, 0, 0.5, 1], top: [0, 0, 1, 0.5], bottom: [0, 0.5, 1, 0.5] }[edge] };
     }
-    function dropTarget(group, head) {
-        group.ondragover = (e) => {
-            if (!dragging) return;
+    /** makes `node` take drops: `target(e)` gives where the widget would go (with `box`, the part of the node to mark), or null */
+    function dropTarget(node, target) {
+        node.ondragover = (e) => {
+            const t = dragging && target(e);
+            if (!t) return;
             e.preventDefault(); e.stopPropagation();
-            const t = aim(group, head, e);
-            if (!drop) { drop = el("div", "drop"); }
-            if (drop.parentNode !== group) group.appendChild(drop);
+            drop ||= el("div", "drop");
+            if (drop.parentNode !== node) node.appendChild(drop);
             const [x, y, w, h] = t.box;
             Object.assign(drop.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
         };
-        group.ondragleave = (e) => { if (!group.contains(e.relatedTarget)) clearDrop(); };
-        group.ondrop = (e) => {
-            if (!dragging) return;
+        node.ondragleave = (e) => { if (!node.contains(e.relatedTarget)) clearDrop(); };
+        node.ondrop = (e) => {
+            const t = dragging && target(e);
+            if (!t) return;
             e.preventDefault(); e.stopPropagation();
-            const t = aim(group, head, e), id = dragging;
+            const { box, ...where } = t, id = dragging;
             clearDrop(); dragging = null; o.main.classList.remove("dragging");
-            apply(s => M.move(s, id, { anchor: t.anchor, edge: t.edge, before: t.before }));
+            apply(s => M.move(s, id, where));
         };
     }
+    // an empty part of a zone: the widget becomes a row at its start (above the first row) or at its end
     for (const zone of M.ZONES) {
-        // an empty part of a zone: the widget becomes a row at its end
-        zones[zone].ondragover = (e) => { if (dragging && e.target === zones[zone]) e.preventDefault(); };
-        zones[zone].ondrop = (e) => {
-            if (!dragging || e.target !== zones[zone]) return;
+        const z = zones[zone];
+        z.ondragover = (e) => { if (dragging && e.target === z) e.preventDefault(); };
+        z.ondrop = (e) => {
+            if (!dragging || e.target !== z) return;
             e.preventDefault();
-            const id = dragging; dragging = null; o.main.classList.remove("dragging");
-            apply(s => M.move(s, id, { zone, edge: "end" }));
+            const id = dragging, first = z.firstElementChild, edge = first && e.clientY < first.getBoundingClientRect().top ? "start" : "end";
+            dragging = null; o.main.classList.remove("dragging");
+            apply(s => M.move(s, id, { zone, edge }));
         };
     }
 
@@ -254,36 +272,49 @@ export function layout(o) {
         return bar;
     }
 
-    /** between two groups of a row: shifts width from one to the other */
-    function vsplit(row, i) {
-        const anchor = row.groups[0].tabs[0], bar = el("div");
-        return divider(bar, "vertical", "Width of the widgets beside it", `v:${row.groups[i].tabs[0]}`, {
+    /** between two cells of a row: shifts width from one to the other */
+    function vsplit(row, i, depth) {
+        const anchor = M.lead(row), bar = el("div");
+        return divider(bar, "vertical", "Width of the widgets beside it", `v:${M.lead(row.groups[i])}:${depth}`, {
             start() {
-                const r = bar.parentElement, gs = [...r.querySelectorAll(":scope > .group")], px = gs.map(g => g.getBoundingClientRect().width);
+                const r = bar.parentElement, gs = [...r.querySelectorAll(":scope > .group, :scope > .stack")], px = gs.map(g => g.getBoundingClientRect().width);
                 const move = (dx) => {
                     const total = px[i - 1] + px[i], a = Math.max(120, Math.min(total - 120, px[i - 1] + dx)), now = px.slice();
                     now[i - 1] = a; now[i] = total - a;
                     gs.forEach((g, k) => { g.style.flex = `${now[k]} 1 0`; });
                     move.now = now;
                 };
-                move.done = () => { if (move.now) apply(s => M.setWeights(s, anchor, move.now)); };
+                move.done = () => { if (move.now) apply(s => M.setWeights(s, anchor, move.now, depth)); };
                 return move;
             },
-            reset: () => apply(s => M.setWeights(s, anchor, row.groups.map(() => 1))),
+            reset: () => apply(s => M.setWeights(s, anchor, row.groups.map(() => 1), depth)),
         });
     }
 
-    /** below a row: its bottom edge, which sets its height */
-    function hsplit(row) {
-        const anchor = row.groups[0].tabs[0], bar = el("div");
-        return divider(bar, "horizontal", "Height of the widgets above", `h:${anchor}`, {
+    /**
+     * Below a row: its bottom edge, which sets its height; a widget dropped on it gets a row there. next: the row under it
+     * in the same stack, which gives up or takes the height if it has one of its own.
+     */
+    function hsplit(row, depth, next) {
+        const anchor = M.lead(row), bar = el("div");
+        dropTarget(bar, () => ({ anchor, edge: "bottom", depth, box: [0, 0, 1, 1] }));
+        return divider(bar, "horizontal", "Height of the widgets above", `h:${anchor}:${depth}`, {
             start() {
-                const r = bar.previousElementSibling, h0 = r.getBoundingClientRect().height;
-                const move = (dx, dy) => { const h = Math.max(60, h0 + dy); r.style.height = `${h}px`; r.classList.add("sized"); move.h = h; };
-                move.done = () => { if (move.h) apply(s => M.setHeight(s, anchor, move.h)); };
+                const r = bar.previousElementSibling, h0 = r.getBoundingClientRect().height, below = next?.h ? bar.nextElementSibling : null;
+                const b0 = below?.getBoundingClientRect().height;
+                const size = (node, h) => { node.style.height = `${h}px`; node.classList.add("sized", "fixed"); };
+                const move = (dx, dy) => {
+                    move.h = Math.max(60, below ? Math.min(h0 + b0 - 60, h0 + dy) : h0 + dy);
+                    size(r, move.h);
+                    if (below) { move.b = h0 + b0 - move.h; size(below, move.b); }
+                };
+                move.done = () => {
+                    if (!move.h) return;
+                    apply(s => { const t = M.setHeight(s, anchor, move.h, depth); return below ? M.setHeight(t, M.lead(next), move.b, depth) : t; });
+                };
                 return move;
             },
-            reset: () => apply(s => M.setHeight(s, anchor, null)),
+            reset: () => apply(s => M.setHeight(s, anchor, null, depth)),
         });
     }
 

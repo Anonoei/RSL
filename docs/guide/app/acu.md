@@ -102,15 +102,18 @@ antenna's position).
 | Page | What is on it |
 |---|---|
 | Setup | Station settings (band, sky seed, site, antenna, rain, wind), antenna figures, satellite list, footprint |
-| Antenna | Satellite list, sky, spectrum analyzer, antenna controller, and the beacon receiver or the beam close-up (switched in one place) |
+| Antenna | Satellite list, sky, spectrum analyzer, antenna controller, and the beacon receiver or the beam close-up (two tabs of one panel) |
 | Receive | Spectrum analyzer, receiver (constellation and link budget) |
 | Transmit | Uplink carriers, spectrum analyzer, network operations (NOC) report |
 
 The analyzer is the same one on every page that shows it, with the same settings. At Basic and Advanced the Antenna
 page fits a desktop window without scrolling; a narrow screen puts everything in one column.
 
-Drag a card by its heading to move it up, down or into another column on screen. The browser remembers the order;
-**Layout**, **Reset layout** puts it back. Dragging does not work on touch screens.
+Each page is a layout of panels. Drag a panel by its title bar onto another to share its place as tabs, or onto an edge to
+split it into columns or rows; drop it on the gap under a row to give it a full row. Drag
+the dividers to change widths and heights (the plots and lists follow), and use the buttons in the title bar to fold,
+maximize or hide it. **B** folds the sidebar away. The browser remembers each page's layout; **Layout** brings back a
+hidden panel, and **Reset layout** the page's first arrangement. Dragging a panel does not work on touch screens.
 
 ## Analyzer and receiver views
 The analyzer's **Show** switches between the spectrum and a **waterfall**, with the newest sweep at the top: watch a
@@ -126,7 +129,7 @@ its modcod needs, and the share of the time it was locked. Add rain or wind, or 
 |---|---|
 | Basic | the pages the lesson works on; the satellite list, sky, position, drive, jog and stop, beacon receiver and Mark peak; the analyzer's center, span and auto level; the demodulator readings on Receive |
 | Advanced | all four pages, **Operations**, **Messages**, the automatic routines, **Go to a position**, the **Beam close-up**, the whole analyzer bar (with the waterfall), the margin over time, receive polarization and transponder, the link budget, **Time**, **Updates**, **Keys** and **Load content** |
-| Expert | every card of every page at once, with the beacon receiver and beam close-up both shown; the window scrolls on a desktop |
+| Expert | every card of every page at once, with the beacon receiver and beam close-up both shown; the main area scrolls |
 
 A higher level only adds. A part that a lesson highlights or needs is there at Basic too: **Operations** in the lessons
 about logging in, faults and stowing, for example, or the routines in **Peak the antenna**. **Free practice** starts at

@@ -16,5 +16,4 @@ export { readingsTable, truthTable, setHtml, keyValues } from "./readings.js";
 export { warmer } from "./warm.js";
 export { levelControl, resolveLevel } from "./level.js";
 export { collapse } from "./collapse.js";
-export { sortable } from "./sortable.js";
 export { engine } from "./engine.js";

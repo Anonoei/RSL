@@ -79,8 +79,8 @@ The digital up-converter, DAC and ADC put out a **real** IF signal. Filters, cab
 take it as it is. Amplifiers, mixers, frequency converters and the other blocks whose model needs I and Q refuse it, so
 bring it back with a **Digital down-converter** first.
 
-Drag a panel by its title bar to share it as tabs or to put it beside, above or below another, and drag the dividers
-to resize. **Layout** in the header hides and shows panels and resets the arrangement.
+Drag a panel by its title bar onto another to share its place as tabs, or onto an edge to split it into columns or
+rows; drop it on the gap under a row to give it a row of that width. Drag the dividers to resize. **Layout** in the header hides and shows panels and resets the arrangement.
 
 ## Scenarios
 - **Satellite:** the whole bent-pipe link, the transmit path, the uplink and the receive path.
