@@ -363,7 +363,9 @@ function allReadings(built: Built, id: string): [string, string, string][] {
     if (m.domain === "baseband" || m.domain === "real-if") {
         out.push(["Sample rate", `${(m.Fs / 1e6).toPrecision(4)} MHz`, "rate"]);
         if (m.fc) out.push(["Center", m.fc >= 1e9 ? `${(m.fc / 1e9).toPrecision(5)} GHz` : `${(m.fc / 1e6).toPrecision(5)} MHz`, "center"]);
-        if (m.noiseTemp) out.push(["Noise temperature", `${m.noiseTemp.toFixed(0)} K`, "noiseTemp"]);
+        // referred to this point, so behind much gain it is very large: no row of digits that mean nothing
+        const t = m.noiseTemp;
+        if (t) out.push(["Noise temperature", `${t < 1e6 ? t.toFixed(0) : t.toExponential(2)} K`, "noiseTemp"]);
     }
     const stats = (b as unknown as { stats?: { bits: number; errors: number; blocks: number; badBlocks: number; lost: number } } | undefined)?.stats;
     if (stats && "errors" in stats) {

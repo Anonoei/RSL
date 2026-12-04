@@ -49,3 +49,11 @@ test("engine: runs, compares with a pinned copy and refuses a bad setting", () =
     engine.load(null);
     assert.equal(engine.tick(1, 1e9, r).frame, null);
 });
+
+test("readings: a noise temperature behind much gain is not written out digit by digit", () => {
+    const b = SB.build(structuredClone(SB.builtin("link").doc));
+    b.step(2);
+    const of = (id) => SB.readings(b, id).find(([, , key]) => key === "noiseTemp")[1];
+    assert.match(of("twta"), /^\d\.\d\de\+\d+ K$/);
+    assert.match(of("satrx"), /^\d+ K$/);
+});
