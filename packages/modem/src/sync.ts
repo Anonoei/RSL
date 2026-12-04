@@ -48,6 +48,12 @@ export class MatchedFilter extends Stage {
     private fir: dsp.FIR | null = null;
     private built = "";
     reset() { this.built = ""; this.fir = null; }
+    /** the filter's taps at `sps` samples per symbol, with the present parameters */
+    taps(sps: number) {
+        const h = pulseTaps(String(this.params.shape), sps, { beta: this.num("beta"), bt: this.num("bt"), span: this.num("span") });
+        const k = 1 / Math.sqrt(sps * energy(h));
+        return h.map(v => v * k);
+    }
     process1(f: Frame): Frame {
         if (!this.params.enabled) return f;
         const sps = f.meta.sps;
@@ -55,9 +61,7 @@ export class MatchedFilter extends Stage {
         const key = `${sps}|` + ["shape", "beta", "bt", "span"].map(k => this.params[k]).join("|");
         if (key !== this.built) {
             this.built = key;
-            const h = pulseTaps(String(this.params.shape), sps, { beta: this.num("beta"), bt: this.num("bt"), span: this.num("span") });
-            const k = 1 / Math.sqrt(sps * energy(h));
-            this.fir = new dsp.FIR(h.map(v => v * k));
+            this.fir = new dsp.FIR(this.taps(sps));
         }
         return { data: this.fir!.process(f.data), meta: { ...f.meta, delay: f.meta.delay + (this.fir!.taps.length - 1) / 2 / f.meta.Fs } };
     }
@@ -65,8 +69,8 @@ export class MatchedFilter extends Stage {
         if (!this.params.enabled) return b;
         const sps = b.meta.sps;
         if (!sps) throw new Error("MatchedFilter needs meta.sps");
-        const h = pulseTaps(String(this.params.shape), sps, { beta: this.num("beta"), bt: this.num("bt"), span: this.num("span") }), k = 1 / Math.sqrt(sps * energy(h));
-        return scalePsd(b, firPower(h.map(v => v * k), null, b.signal.length), withMeta(b.meta, { delay: b.meta.delay + (h.length - 1) / 2 / b.meta.Fs }));
+        const h = this.taps(sps);
+        return scalePsd(b, firPower(h, null, b.signal.length), withMeta(b.meta, { delay: b.meta.delay + (h.length - 1) / 2 / b.meta.Fs }));
     }
     describe(): Description {
         return {

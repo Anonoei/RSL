@@ -96,7 +96,7 @@ export const STAGES: [string, string, string, string | null][] = [
     ["interleaver", "tx", "Interleaver", "il"], ["framer", "tx", "Framer", "frm"], ["mapper", "tx", "Symbol mapper", "map"],
     ["shaper", "tx", "Pulse shaping", "shp"], ["mod", "tx", "Modulator", "mod"], ["txpath", "tx", "Modem output", null],
     ["buc", "tx", "Up-converter", "buc"], ["pa", "tx", "Power amplifier", "pa"],
-    ["channel", "channel", "Channel", "chan"], ["filter", "channel", "Channel filter", "filt"],
+    ["filter", "channel", "Channel filter", "filt"], ["channel", "channel", "Channel", "chan"],
     ["lnb", "rx", "LNB", "lnb"], ["demod", "rx", "Demodulator", "demod"], ["agc", "rx", "AGC", "agc"], ["mf", "rx", "Matched filter", "mf"], ["timing", "rx", "Timing recovery", "tim"], ["equalizer", "rx", "Equalizer", "eq"],
     ["freq", "rx", "Frequency acquisition", "fa"], ["carrier", "rx", "Carrier recovery", "car"], ["framesync", "rx", "Frame sync", "fs"],
     ["demapper", "rx", "Demapper", "dem"], ["deinterleaver", "rx", "De-interleaver", "dil"], ["decoder", "rx", "FEC decoder", "dec"],

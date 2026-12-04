@@ -283,7 +283,7 @@ export function create(settings: Settings = {}, { lock = [] as string[], overrid
 
     /** the delay the signal has gathered after each stage */
     function delayView() {
-        // in the order the signal takes, which is not always the order the page lists the stages in
+        // in the order the signal takes: the page lists the sampled IF's stages after the modem output they make up
         const named = new Map(stages.filter(s => !["reference", "txpath"].includes(s.id)).map(s => [s.node, s.label]));
         const rows = Object.keys(blocks).filter(id => named.has(id) && has(id) && ["baseband", "real-if"].includes(meta(id).domain))
             .map(id => ({ label: named.get(id)!, value: meta(id).delay * 1e6 }));
@@ -292,7 +292,7 @@ export function create(settings: Settings = {}, { lock = [] as string[], overrid
 
     /** the matched filter at one sampling instant: each input sample times its tap, and the sum */
     function filterStep(sps: number) {
-        const taps = Array.from(blocks.shp.taps()), n = taps.length, x = newest("agc", 40 * sps + n), count = x.length / 2 - n;
+        const taps = Array.from(blocks.mf.taps(sps)), n = taps.length, x = newest("agc", 40 * sps + n), count = x.length / 2 - n;
         const at = (k: number) => taps.reduce((a, t, j) => a + t * x[2 * (k + j)], 0);
         // of the instants one symbol apart, the phase where the output is strongest
         let phase = 0, best = -1;
@@ -353,7 +353,11 @@ export function create(settings: Settings = {}, { lock = [] as string[], overrid
             if (w) out.push(T.transitions(w, sps, points));
         }
         if (stageId === "mf" && wave("mf")) out.push(T.transitions(wave("mf")!, sps, points));
-        if (stageId === "mf" && has("agc") && has("shp") && probe("agc").count >= 100 * sps) out.push(filterStep(sps), delayView());
+        if (stageId === "mf" && has("agc") && probe("agc").count >= 100 * sps) {
+            // switched off there is no filter to show at work
+            if (blocks.mf.params.enabled) out.push(filterStep(sps));
+            out.push(delayView());
+        }
         if (stageId === "timing" && wave("mf")) out.push(T.timingCurve(wave("mf")!, sps));
         const s = ["carrier", "demapper"].includes(stageId) && symbols("car");
         if (s) out.push(T.decisions(s, points), T.noiseHistogram(s, points));
@@ -601,7 +605,7 @@ export function create(settings: Settings = {}, { lock = [] as string[], overrid
         const spectrum = (node: string, title: string) => has(node) ? { ...spectrumView(node), title } : null;
         add("tx spectrum", "tx", spectrum("pa", "Output spectrum"));
         add("tx constellation", "tx", has("pa") ? analyzed("pa", "Output constellation (analyzer)") : null);
-        add("channel spectrum", "channel", spectrum("filt", "Spectrum into the receiver"));
+        add("channel spectrum", "channel", spectrum("chan", "Spectrum into the receiver"));
         add("rx spectrum", "rx", spectrum("mf", "Spectrum after the matched filter"));
         if (has("car")) {
             const x = probe("car").latest(Math.min(probe("car").count, 600)), i = new Float64Array(x.size), q = new Float64Array(x.size);

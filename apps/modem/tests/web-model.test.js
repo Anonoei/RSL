@@ -19,6 +19,23 @@ const all = () => true;
 const student = (hide = [], show = []) => ({ sees: (item) => rsl.block.sees({ hide, show }, item) });
 
 describe("modem demo model", () => {
+    it('should take the receiver\'s input spectrum after the channel\'s noise', () => {
+        const l = Modem.lesson("scrambler"), m = run({ ...l.base, ...l.live });
+        // idle data is one line at the carrier; 2 MHz away there is only noise
+        const beside = (id) => { const s = m.overview().find(v => v.id === id).segments[0]; return s.dbmPerHz[s.freq.findIndex(f => f >= s.fc + 2e6)]; };
+        assert.ok(beside("channel spectrum") > -100, `${beside("channel spectrum")}`);
+        assert.ok(beside("rx spectrum") < beside("channel spectrum") + 3);
+    });
+    it('should list the stages in the order the signal takes them', () => {
+        const m = run({}, 1), nodes = m.graph.ids();
+        const order = m.stages.filter(s => !["reference", "txpath", "ber"].includes(s.id)).map(s => nodes.indexOf(s.node));
+        assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    });
+    it('should show the receive filter\'s own taps at one instant, and none while it is off', () => {
+        const taps = (settings) => view(run(settings), "mf", "mf steps")?.series[1].y;
+        assert.notDeepEqual(taps({ "mf.match": false, "mf.shape": "gaussian" }), taps({}));
+        assert.equal(taps({ "mf.enabled": false }), undefined);
+    });
     it('should be error free by default, with views at every stage', () => {
         const m = run({});
         assert.equal(m.blocks.ber.stats.errors, 0);
