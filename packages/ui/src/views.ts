@@ -26,6 +26,7 @@ export interface SpectrumView extends Titled {
     yRange?: [number, number];
     outlines?: { lo: number; hi: number; label: string }[];
     parts?: (Segment & { name: string })[];
+    behind?: Segment & { name: string };
     lines?: { hz: number; label: string }[];
     /** added by the analyzer: its markers, and what it holds */
     marks?: number[];

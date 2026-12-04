@@ -319,6 +319,9 @@ const draw = {
             ctx.fillStyle = css("--mark", "#33405a"); ctx.fillRect(x0, f.m.t + f.ph - 14, x1 - x0, 14);
             if (x1 - x0 > 34) { ctx.fillStyle = css("--dim", "#8b95a5"); ctx.fillText(o.label, (x0 + x1) / 2, f.m.t + f.ph - 7); }
         }
+        // another signal to read this one against {name, freq, dbmPerHz}, faint, under everything
+        const behind = view.behind, faint = () => css("--dim", "#8b95a5");
+        if (behind) line(ctx, f, x(behind), behind.dbmPerHz, faint(), 1);
         if (pin) for (const s of pin.segments) line(ctx, f, x(s), s.dbmPerHz, pinned(), 1.4);
         if (view.held) for (const s of view.held.max) line(ctx, f, x(s), s.dbmPerHz, css("--bad", "#e05555"), 1);
         // what the trace is made of {name, freq, dbmPerHz}, under it
@@ -337,7 +340,8 @@ const draw = {
         if (view.held) for (const s of view.held.mean) line(ctx, f, x(s), s.dbmPerHz, css("--fg", "#d8dee9"), 1.2);
         if (view.held) legend(ctx, f, [[`largest of ${view.held.count}`, css("--bad", "#e05555")], ["mean", css("--fg", "#d8dee9")], ["now", live()]]);
         else if (view.parts) legend(ctx, f, [["total", live()], ...view.parts.map((p, k) => [p.name, partColors[k % 3]!] as [string, string])]);
-        else if (pin) legend(ctx, f, [["live", live()], [compareName, pinned()]]);
+        else if (pin || behind) legend(ctx, f, [["live", live()], ...(pin ? [[compareName, pinned()] as [string, string]] : []),
+            ...(behind ? [[behind.name, faint()] as [string, string]] : [])]);
         // markers read the mean while holding, or else the trace; the second one also against the first
         const shown = view.held ? view.held.mean : segs;
         const levelAt = (hz: number) => { const s = shown.find(s => hz >= s.freq[0]! && hz <= s.freq[s.freq.length - 1]!); return s ? s.dbmPerHz[nearest(s.freq, hz)]! : null; };

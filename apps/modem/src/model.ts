@@ -606,7 +606,10 @@ export function create(settings: Settings = {}, { lock = [] as string[], overrid
         add("tx spectrum", "tx", spectrum("pa", "Output spectrum"));
         add("tx constellation", "tx", has("pa") ? analyzed("pa", "Output constellation (analyzer)") : null);
         add("channel spectrum", "channel", spectrum("chan", "Spectrum into the receiver"));
-        add("rx spectrum", "rx", spectrum("mf", "Spectrum after the matched filter"));
+        // with what goes into the filter behind it: the flat noise that the filter cuts its own shape out of
+        const filtered = spectrum("mf", "Spectrum after the matched filter");
+        const input = filtered && has("agc") && blocks.mf.params.enabled ? spectrumView("agc").segments[0] : undefined;
+        add("rx spectrum", "rx", filtered && { ...filtered, ...(input && { behind: { ...input, name: "filter input" } }) });
         if (has("car")) {
             const x = probe("car").latest(Math.min(probe("car").count, 600)), i = new Float64Array(x.size), q = new Float64Array(x.size);
             for (let k = 0; k < x.size; k++) { i[k] = x.data[2 * k]; q[k] = x.data[2 * k + 1]; }
