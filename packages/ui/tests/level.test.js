@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveLevel } from "../src/level.js";
+import { resolveLevel } from "../dist/ui.esm.js";
 
 const L = ["basic", "advanced", "expert"];
 const at = (o) => resolveLevel(L, o);

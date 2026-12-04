@@ -3,7 +3,7 @@
 // Markers and holding on a spectrum.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzer } from "../src/analyzer.js";
+import { analyzer } from "../dist/ui.esm.js";
 
 const view = (levels, title = "Spectrum") => ({ title, segments: [{ freq: [0, 1], dbmPerHz: levels }] });
 

@@ -21,7 +21,7 @@ tests for this).
 | Command | Does |
 |---|---|
 | `npm run build` | builds every package and app into its `dist/`, and writes the type declarations |
-| `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked), and the JavaScript files that start with `// @ts-check` |
+| `npm run typecheck` | type-checks all sources without building (the bundler strips types unchecked), and the pages' JavaScript files that start with `// @ts-check` |
 | `npm test` | the tests, without those marked `[slow]`; needs a build |
 | `npm run test-all` | every test |
 | `npm run bundle` | the pages as single files in `bundles/`, minified |

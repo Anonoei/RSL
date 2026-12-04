@@ -1,13 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anonoei
 /* The page frame: the header's behavior, and the run loop. */
-import { aboutDialog } from "./about.js";
-import { element } from "./dom.js";
+import { aboutDialog } from "./about";
+import { $, element } from "./dom";
+
+export interface HeaderSpec {
+    title: string;
+    pick: { id: string; label: string };
+    layout?: boolean;
+    pause?: boolean;
+    time?: string;
+    extra?: string;
+    run?: string;
+    compare?: boolean;
+    strip?: string;
+}
+export interface PaceOptions {
+    times?: readonly number[];
+    time?: number;
+    updates?: readonly number[];
+    rate?: number;
+    legacy?(query: URLSearchParams): number | null;
+}
+export interface ClockOptions {
+    time(): number;
+    updates(): number;
+    paused(): boolean;
+    report?(text: string): void;
+    /** for a model in the page */
+    slice?(): number;
+    busy?(): boolean;
+    advance?(seconds: number): void;
+    draw?(): void;
+    /** for a model that runs elsewhere */
+    run?(seconds: number, budgetMs: number): Promise<number | null>;
+    threaded?(): boolean;
+}
 
 /** the pieces of the Run group that pages have in common */
 const RUN = {
     pause: `<button id="pause" class="primary" aria-label="Pause"><span class="ic" aria-hidden="true">⏸</span><span class="tx">Pause</span></button>`,
-    pace: (what) => `<label data-min="advanced" title="How much ${what} time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>`
+    pace: (what: string | undefined) => `<label data-min="advanced" title="How much ${what} time passes in one real second"><span class="tx">Time</span> <select id="time" aria-label="Time"></select></label>`
         + `<label data-min="advanced" title="How often the page advances and the plots are drawn"><span class="tx">Updates</span> <select id="updates" aria-label="Updates per second"></select></label>`,
 };
 const COMPARE = `<div class="hgroup compare" role="group" aria-label="Compare" data-more data-min="advanced"><span class="glabel">Compare</span>`
@@ -17,7 +50,7 @@ const COMPARE = `<div class="hgroup compare" role="group" aria-label="Compare" d
  * The header's markup. o: {title, pick: {id, label} (the lesson or scenario list), layout (a Layout button), pause,
  * time (what passes: "modem", "simulated"), run (more markup for the Run group), compare, strip (more instructor tools)}
  */
-function headerMarkup(o) {
+function headerMarkup(o: HeaderSpec) {
     return `<div class="bar1"><h1>${o.title}</h1>
 <label class="pick"><span class="tx">${o.pick.label}</span> <select id="${o.pick.id}" aria-label="${o.pick.label}"></select></label>
 <div class="hgroup tools" data-more>${o.layout ? `<button id="layout-button" title="Sidebar, widgets and layouts">Layout ▾</button>` : ""}<button id="keys-button" data-min="advanced" aria-keyshortcuts="?">Keys (?)</button></div>
@@ -30,8 +63,8 @@ function headerMarkup(o) {
  * Sets up the header: builds it from `spec` (see headerMarkup), if given. On a narrow screen the elements marked `data-more` move into the
  * menu behind the ⋯ button, and back again when the screen is wide. Adds the About button to the header's tools.
  */
-export function header(spec) {
-    if (spec) document.querySelector("header.appbar").innerHTML = headerMarkup(spec);
+export function header(spec?: HeaderSpec) {
+    if (spec) document.querySelector("header.appbar")!.innerHTML = headerMarkup(spec);
     const tools = document.querySelector("header.appbar .tools");
     if (tools) {
         const about = element("button", "ⓘ"), dialog = aboutDialog();
@@ -40,19 +73,20 @@ export function header(spec) {
     }
     const body = document.getElementById("more-body"), button = document.getElementById("more-button");
     if (!body || !button) return;
+    const more = body, trigger = button;
     const movers = [...document.querySelectorAll("[data-more]")].map(e => { const home = document.createComment(""); e.before(home); return { e, home }; });
     const narrow = matchMedia("(max-width: 700px)");
-    const close = () => { body.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
-    const place = () => { for (const { e, home } of movers) { if (narrow.matches) body.appendChild(e); else home.after(e); } close(); };
-    button.onclick = () => { const open = body.classList.toggle("open"); button.setAttribute("aria-expanded", open); };
-    document.addEventListener("pointerdown", (e) => { if (body.classList.contains("open") && !body.contains(e.target) && !button.contains(e.target) && !e.target.closest?.(".menu")) close(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && body.classList.contains("open") && !document.querySelector(".menu")) { close(); button.focus(); } });
+    const close = () => { more.classList.remove("open"); trigger.setAttribute("aria-expanded", "false"); };
+    const place = () => { for (const { e, home } of movers) { if (narrow.matches) more.appendChild(e); else home.after(e); } close(); };
+    button.onclick = () => { const open = more.classList.toggle("open"); trigger.setAttribute("aria-expanded", String(open)); };
+    document.addEventListener("pointerdown", (e) => { const at = e.target as Element; if (more.classList.contains("open") && !more.contains(at) && !trigger.contains(at) && !at.closest?.(".menu")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && more.classList.contains("open") && !document.querySelector(".menu")) { close(); trigger.focus(); } });
     narrow.addEventListener("change", place);
     place();
 }
 
 /** the Pause / Run button: an icon, and its word (which a narrow screen leaves out) */
-export function setPaused(button, paused) {
+export function setPaused(button: HTMLElement, paused: boolean) {
     button.innerHTML = `<span class="ic" aria-hidden="true">${paused ? "▶" : "⏸"}</span><span class="tx">${paused ? "Run" : "Pause"}</span>`;
     button.setAttribute("aria-label", paused ? "Run" : "Pause");
     button.classList.add("primary");
@@ -60,9 +94,9 @@ export function setPaused(button, paused) {
 
 // ------------------------------------------------------------------ time and updates
 /** a time scale (simulated seconds per real second) as text: "10×", "0.1×", "100 µs/s" */
-export function formatTime(scale) {
+export function formatTime(scale: number) {
     if (scale >= 0.1) return `${+scale.toPrecision(3)}×`;
-    for (const [unit, size] of [["ms", 1e-3], ["µs", 1e-6], ["ns", 1e-9]]) if (scale >= size * 0.999) return `${+(scale / size).toPrecision(3)} ${unit}/s`;
+    for (const [unit, size] of [["ms", 1e-3], ["µs", 1e-6], ["ns", 1e-9]] as const) if (scale >= size * 0.999) return `${+(scale / size).toPrecision(3)} ${unit}/s`;
     return `${scale.toExponential(0)}×`;
 }
 
@@ -71,7 +105,7 @@ export const TIMES = [1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3
 export const UPDATES = [1, 2, 4, 8, 12, 20];
 
 /** the entry of `list` closest to `v` on a logarithmic scale */
-export const nearest = (list, v) => list.reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
+export const nearest = (list: readonly number[], v: number) => list.reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
 
 /**
  * The two controls that set how fast a simulation runs, in the page's selects #time and #updates:
@@ -80,30 +114,30 @@ export const nearest = (list, v) => list.reduce((a, b) => (Math.abs(Math.log(b /
  * o: {times (the scales offered), time (default), updates (list), rate (default updates), legacy(query) -> scale or null}
  * Returns {time(), updates(), setTime(scale), step(by), write(query), onChange(fn)}.
  */
-export function pace(o = {}) {
+export function pace(o: PaceOptions = {}) {
     const q = new URLSearchParams(location.search), times = o.times ?? TIMES, ups = o.updates ?? UPDATES;
-    const tSel = document.getElementById("time"), uSel = document.getElementById("updates"), listeners = [];
-    tSel.replaceChildren(...times.map(v => new Option(formatTime(v), v)));
-    uSel.replaceChildren(...ups.map(v => new Option(`${v}/s`, v)));
+    const tSel = $<HTMLSelectElement>("time"), uSel = $<HTMLSelectElement>("updates"), listeners: (() => void)[] = [];
+    tSel.replaceChildren(...times.map(v => new Option(formatTime(v), String(v))));
+    uSel.replaceChildren(...ups.map(v => new Option(`${v}/s`, String(v))));
     const asked = q.has("time") ? Number(q.get("time")) : o.legacy?.(q) ?? null;
-    tSel.value = nearest(times, asked > 0 ? asked : o.time ?? times[0]);
+    tSel.value = String(nearest(times, asked !== null && asked > 0 ? asked : o.time ?? times[0]!));
     const u = Number(q.get("updates"));
-    uSel.value = ups.includes(u) ? u : o.rate ?? ups[0];
+    uSel.value = String(ups.includes(u) ? u : o.rate ?? ups[0]);
     for (const sel of [tSel, uSel]) sel.onchange = () => listeners.forEach(f => f());
     return {
         time: () => Number(tSel.value), updates: () => Number(uSel.value),
-        setTime(scale) { tSel.value = nearest(times, scale); },
+        setTime(scale: number) { tSel.value = String(nearest(times, scale)); },
         /** a new default (for a page whose natural speed depends on what it shows); also selected */
-        setDefault(scale) { o.time = scale; tSel.value = nearest(times, scale); },
+        setDefault(scale: number) { o.time = scale; tSel.value = String(nearest(times, scale)); },
         /** the next or previous scale on offer */
-        step(by) { const i = Math.max(0, Math.min(times.length - 1, tSel.selectedIndex + by)); if (i !== tSel.selectedIndex) { tSel.selectedIndex = i; listeners.forEach(f => f()); } },
+        step(by: number) { const i = Math.max(0, Math.min(times.length - 1, tSel.selectedIndex + by)); if (i !== tSel.selectedIndex) { tSel.selectedIndex = i; listeners.forEach(f => f()); } },
         /** writes the settings that differ from the page's defaults into a URLSearchParams */
-        write(query) {
+        write(query: URLSearchParams) {
             for (const name of ["time", "updates", "speed", "rate"]) query.delete(name);
-            if (Number(tSel.value) !== nearest(times, o.time ?? times[0])) query.set("time", tSel.value);
+            if (Number(tSel.value) !== nearest(times, o.time ?? times[0]!)) query.set("time", tSel.value);
             if (Number(uSel.value) !== (o.rate ?? ups[0])) query.set("updates", uSel.value);
         },
-        onChange: (f) => listeners.push(f),
+        onChange: (f: () => void) => listeners.push(f),
     };
 }
 
@@ -119,10 +153,10 @@ export function pace(o = {}) {
  * of slice, busy, advance and draw: it advances and draws. Only one is under way at a time, one that falls due meanwhile
  * starts as soon as it ends, and threaded() says whether the budget may take nearly the whole period.
  */
-export function clock(o) {
-    let last = performance.now(), asked = 0, done = 0, dirty = true, period = 0, id = 0, reported = last;
+export function clock(o: ClockOptions) {
+    let last = performance.now(), asked = 0, done = 0, dirty = true, period = 0, id: ReturnType<typeof setInterval> | undefined, reported = last;
     let busy = false, late = false;
-    const account = (want, got, now) => {
+    const account = (want: number, got: number, now: number) => {
         asked += want; done += got;
         if (now - reported >= 1000) {
             o.report?.(done < 0.9 * asked ? `(this machine manages ${formatTime(done / asked * o.time())})` : "");
@@ -137,7 +171,7 @@ export function clock(o) {
         const want = elapsed * o.time();
         busy = true;
         // a long budget would keep a changed setting waiting
-        o.run(want, o.threaded() ? Math.min(200, 0.85 * period) : Math.min(70, 0.7 * period))
+        o.run!(want, o.threaded!() ? Math.min(200, 0.85 * period) : Math.min(70, 0.7 * period))
             .then((got) => { if (got !== null) account(want, got, performance.now()); }, (e) => console.error(e))
             .finally(() => { busy = false; if (late) { late = false; elsewhere(); } });
     };
@@ -145,16 +179,16 @@ export function clock(o) {
         if (o.run) return elsewhere();
         const now = performance.now(), elapsed = Math.min(now - last, 4 * period) / 1000;
         last = now;
-        if (o.paused() || document.hidden || o.busy()) return;
-        const want = elapsed * o.time(), slice = o.slice(), budget = Math.min(70, 0.7 * period);
+        if (o.paused() || document.hidden || o.busy!()) return;
+        const want = elapsed * o.time(), slice = o.slice!(), budget = Math.min(70, 0.7 * period);
         let got = 0;
         while (want - got > 1e-12 && performance.now() - now < budget) {
             const t = Math.min(slice, want - got);
-            o.advance(t);
+            o.advance!(t);
             got += t; dirty = true;
         }
         account(want, got, now);
-        if (dirty) { dirty = false; o.draw(); }
+        if (dirty) { dirty = false; o.draw!(); }
     };
     // the period follows the Updates control
     const timer = setInterval(() => {

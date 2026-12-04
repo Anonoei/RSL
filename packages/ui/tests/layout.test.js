@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anonoei
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../src/layout-model.js";
+import { layoutModel as L } from "../dist/ui.esm.js";
 
 const W = [{ id: "task", zone: "aside" }, { id: "settings", zone: "aside" }, { id: "overview", zone: "content" }, { id: "stage", zone: "content" }, { id: "log", zone: "content" }];
 const start = () => L.normalize({}, W);
