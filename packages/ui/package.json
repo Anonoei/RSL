@@ -30,9 +30,9 @@
         "@rsl/content": "0.3.0"
     },
     "devDependencies": {
-        "@rollup/plugin-node-resolve": "^16.0.3",
-        "@rollup/plugin-swc": "^0.4.1",
-        "@swc/core": "^1.16.22",
+        "@rollup/plugin-node-resolve": "^16.1.0",
+        "@rollup/plugin-swc": "^0.5.1",
+        "@swc/core": "^1.16.32",
         "happy-dom": "^21.0.4",
         "rollup": "^4.70.0",
         "typescript": "^6.0.3"
