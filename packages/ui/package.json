@@ -34,7 +34,7 @@
         "@rollup/plugin-swc": "^0.4.1",
         "@swc/core": "^1.16.22",
         "happy-dom": "^21.0.4",
-        "rollup": "^4.70.0",
+        "rollup": "^5.2.1",
         "typescript": "^6.0.3"
     },
     "files": [
